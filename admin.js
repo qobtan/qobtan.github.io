@@ -179,7 +179,7 @@ function renderList() {
   $('#pcount').textContent = list.length + ' منتج';
   const lc = lowCount(); const nb = $('#nblow'); if (nb) { nb.hidden = !lc; nb.textContent = lc; }
   const lw = $('#lowwarn'); if (lw) { lw.hidden = !lc; lw.textContent = '⚠️ ' + lc + ' منتج المخزون بتاعه أقل من ٣ قطع: ' + (rows || []).filter(p => { const s = stkOf(p.id); return s !== null && s < 3; }).map(p => p.name).join('، '); }
-  $('#list').innerHTML = list.map(p => { const sk = stkOf(p.id); const low = sk !== null && sk < 3; return `<button class="pli ${low ? 'low' : ''}" type="button" data-open="${p.id}"><img src="${esc(p.img || 'logo.jpg')}" alt=""><span class="pn">${esc(p.name)}${p.detail ? `<small>${esc(p.detail)}</small>` : ''}<small class="stk ${low ? 'lowt' : ''}">${sk === null ? 'المخزون: مش مسجل' : (low ? '⚠️ ' : '') + 'المخزون: ' + sk + ' قطعة'}</small></span><b>${+p.price || 0} <em>ج</em></b><i>‹</i></button>`; }).join('') || '<div class="pempty">مفيش منتج بالاسم ده</div>';
+  $('#list').innerHTML = list.map(p => { const sk = stkOf(p.id); const low = sk !== null && sk < 3; return `<button class="pli ${low ? 'low' : ''}" type="button" data-open="${p.id}"><img src="${esc(p.img || 'logo.jpg')}" alt=""><span class="pn">${esc(p.name)}${p.offer ? '<em class="offchip">🔥 عرض</em>' : ''}${p.detail ? `<small>${esc(p.detail)}</small>` : ''}<small class="stk ${low ? 'lowt' : ''}">${sk === null ? 'المخزون: مش مسجل' : (low ? '⚠️ ' : '') + 'المخزون: ' + sk + ' قطعة'}</small></span><b>${+p.price || 0} <em>ج</em></b><i>‹</i></button>`; }).join('') || '<div class="pempty">مفيش منتج بالاسم ده</div>';
 }
 
 let ORD = false;
@@ -226,6 +226,11 @@ function card(p) {
   <input type="text" class="f-name" value="${esc(p.name)}">
   <label class="lbl">السعر (ج.م)</label>
   <input type="number" class="f-price" min="0" step="1" value="${+p.price || 0}">
+  <label class="lbl">عرض على المنتج</label>
+  <div class="offrow"><label class="offsw"><input type="checkbox" class="f-off"${p.offer ? ' checked' : ''}><span>شغّل العرض — يظهر وميض حوالين المنتج وشارة «عرض»</span></label></div>
+  <label class="lbl">السعر قبل الخصم (ج.م) — اختياري</label>
+  <input type="number" class="f-old" min="0" step="1" value="${p.old_price ? +p.old_price : ''}" placeholder="مثال: 120">
+  <div class="hint2" style="margin-top:4px">لو كتبت السعر القديم، العميل هيشوفه مشطوب جنب السعر الحالي.</div>
   <label class="lbl">القسم</label>
   <select class="f-cat"><option value="منظفات"${(p.cat || 'منظفات') === 'منظفات' ? ' selected' : ''}>🧴 منظفات</option><option value="عطور"${p.cat === 'عطور' ? ' selected' : ''}>🪔 عطور وبخور</option></select>
   <label class="lbl">تفاصيل قصيرة (مثال: 4 لتر) — اختياري</label>
@@ -273,10 +278,13 @@ async function saveCard(el) {
   const optsv = oc.length ? { title: ot, choices: oc } : null;
   await rpc('admin_set_opts', { p_pin: PIN, p_id: id, p_opts: optsv }).catch(() => null);
   const rc = await rpc('admin_set_cat', { p_pin: PIN, p_id: id, p_cat: catv }).catch(() => null);
+  const offel = el.querySelector('.f-off'), oldel = el.querySelector('.f-old');
+  const offv = !!(offel && offel.checked), oldv = (oldel && +oldel.value) || 0;
+  await rpc('admin_set_offer', { p_pin: PIN, p_id: id, p_offer: offv, p_old: oldv }).catch(() => null);
   const changed = r && r.ok && Array.isArray(r.data) ? r.data.length : 0;
   if (changed > 0) {
     const row = rows.find(x => x.id === id);
-    if (row) Object.assign(row, { opts: optsv, cat: catv, name: body.p_name, price: body.p_price, detail: body.p_detail, intro: body.p_intro, pts: [] });
+    if (row) Object.assign(row, { opts: optsv, cat: catv, name: body.p_name, price: body.p_price, detail: body.p_detail, intro: body.p_intro, pts: [], offer: offv, old_price: oldv || null });
     msg.className = 'msg ok'; msg.textContent = 'اتحفظ — ظهر في المتجر فورًا';
   } else { msg.className = 'msg err'; msg.textContent = 'فشل الحفظ — اتأكد من الرقم السري'; }
 }
