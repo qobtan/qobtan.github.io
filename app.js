@@ -107,11 +107,11 @@ function warmShare(p) {
     fetch('pr' + p.id + '.html', { method: 'HEAD', cache: 'no-store' }).then(r => localStorage.setItem(k, r.ok ? '1' : '0')).catch(() => {});
   } catch (e) {}
 }
-function sharePageUrl(p) { let ok = '0'; try { ok = localStorage.getItem('spl' + p.id) || '0'; } catch (e) {} return SITE + (ok === '1' ? 'pr' + p.id + '.html' : '?p=' + p.id); }
+function sharePageUrl(p) { let ok = '0'; try { ok = localStorage.getItem('spl' + p.id) || '1'; } catch (e) { ok = '1'; } return SITE + (ok === '0' ? '?p=' + p.id : 'pr' + p.id + '.html'); }
 function shareLink(p) {
   const k = 'spl' + p.id, fb = SITE + '?p=' + p.id;
   try { const c = localStorage.getItem(k); if (c === '1') return Promise.resolve(SITE + 'pr' + p.id + '.html'); if (c === '0') return Promise.resolve(fb); } catch (e) {}
-  return fetch('pr' + p.id + '.html', { method: 'HEAD', cache: 'no-store' }).then(r => { try { localStorage.setItem(k, r.ok ? '1' : '0'); } catch (e) {} return r.ok ? SITE + 'pr' + p.id + '.html' : fb; }).catch(() => fb);
+  return fetch('pr' + p.id + '.html', { method: 'HEAD', cache: 'no-store' }).then(r => { try { localStorage.setItem(k, r.ok ? '1' : '0'); } catch (e) {} return r.ok ? SITE + 'pr' + p.id + '.html' : fb; }).catch(() => SITE + 'pr' + p.id + '.html');
 }
 function shareProduct(p) {
   if (!p) return;
@@ -129,17 +129,34 @@ function openShare(p, url, txt) {
   d.innerHTML = '<div class="shsh-bg" data-shx="1"></div><div class="shsh-p">'
     + '<div class="shsh-t">مشاركة: ' + esc(p.name) + '</div>'
     + '<a class="shsh-o" href="https://wa.me/?text=' + encodeURIComponent(txt + '\n' + url) + '" target="_blank" rel="noopener"><i>💬</i>واتساب</a>'
-    + '<a class="shsh-o" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url) + '" target="_blank" rel="noopener"><i>f</i>فيسبوك</a>'
+    + '<a class="shsh-o" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url) + '" target="_blank" rel="noopener"><i>f</i>فيسبوك (بوست)</a>'
+    + '<button class="shsh-o" type="button" data-shmsg="' + esc(url) + '"><i>✉</i>ماسنجر (محادثة)</button>'
     + '<button class="shsh-o" type="button" data-shcopy="' + esc(url) + '"><i>🔗</i>نسخ اللينك</button>'
     + '<button class="shsh-x" type="button" data-shx="1">إلغاء</button></div>';
   document.body.appendChild(d);
   d.addEventListener('click', e => { if (e.target.closest('a')) setTimeout(closeShare, 400); });
 }
 function closeShare() { const d = document.getElementById('shsh'); if (d) d.remove(); }
-function copyTxt(v, btn) {
-  const done = () => { btn.innerHTML = '<i>✓</i>اتنسخ اللينك'; };
-  const fb = () => { try { const ta = document.createElement('textarea'); ta.value = v; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); } catch (e) { btn.innerHTML = '<i>🔗</i>' + v; } };
-  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done).catch(fb); else fb(); } catch (e) { fb(); }
+function copyRaw(v, cb) {
+  const fb = () => { try { const ta = document.createElement('textarea'); ta.value = v; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } catch (e) {} if (cb) cb(); };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(() => { if (cb) cb(); }).catch(fb); else fb(); } catch (e) { fb(); }
+}
+function copyTxt(v, btn) { copyRaw(v, () => { if (btn) btn.innerHTML = '<i>✓</i>اتنسخ اللينك'; }); }
+function showToast(t) {
+  const p = document.querySelector('#shsh .shsh-p'); if (!p) return;
+  let d = p.querySelector('.shsh-toast');
+  if (!d) { d = document.createElement('div'); d.className = 'shsh-toast'; p.appendChild(d); }
+  d.textContent = t; d.classList.add('on');
+}
+function openMessenger(url) {
+  let left = false; const onHide = () => { left = true; };
+  document.addEventListener('visibilitychange', onHide);
+  try { location.href = 'fb-messenger://share/?link=' + encodeURIComponent(url); } catch (e) {}
+  setTimeout(() => {
+    document.removeEventListener('visibilitychange', onHide);
+    if (left || document.hidden) return;
+    copyRaw(url, () => showToast('اللينك اتنسخ، الصقه في المحادثة'));
+  }, 1600);
 }
 function detailView(p) {
   const n = cart[p.id] || 0;
@@ -274,6 +291,7 @@ async function placeOrder(btn) {
 document.addEventListener('click', e => {
   const sx = e.target.closest('[data-shx]'); if (sx) { closeShare(); return; }
   const sc = e.target.closest('[data-shcopy]'); if (sc) { copyTxt(sc.dataset.shcopy, sc); return; }
+  const sm = e.target.closest('[data-shmsg]'); if (sm) { openMessenger(sm.dataset.shmsg); return; }
   const pl = e.target.closest('#place');
   if (pl) { placeOrder(pl); return; }
   const wa = e.target.closest('a.wa');
