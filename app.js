@@ -115,7 +115,14 @@ function shareLink(p) {
 }
 function shareImgUrl(p) {
   const abs = u => /^(https?:|data:)/.test(u) ? u : SITE + String(u).replace(/^\.?\//, '');
-  return Promise.resolve(p && p.img ? abs(p.img) : '');
+  const fb = p && p.img ? abs(p.img) : '';
+  const k = 'spi' + (p && p.id);
+  let c = null; try { c = sessionStorage.getItem(k); } catch (e) {}
+  if (c === '1') return Promise.resolve(SITE + 'share/p' + p.id + '.jpg');
+  if (c === '0') return Promise.resolve(fb);
+  return fetch('share/p' + p.id + '.jpg', { method: 'HEAD', cache: 'no-store' })
+    .then(r => { try { sessionStorage.setItem(k, r.ok ? '1' : '0'); } catch (e) {} return r.ok ? SITE + 'share/p' + p.id + '.jpg' : fb; })
+    .catch(() => fb);
 }
 function nativeShare(p, pkg) {
   if (!p || !window.AndroidFCM || !AndroidFCM.shareImg || appVer() < 12) return false;
