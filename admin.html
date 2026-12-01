@@ -293,6 +293,7 @@ a{color:var(--gold3)}
       <button class="mlink" type="button" data-go="chats"><span>💬</span><b>المحادثات<small>رسائل العملاء وردودك</small></b><i id="chbadge" class="nbadge" hidden style="position:static"></i></button>
       <button class="mlink" type="button" data-go="users"><span>📝</span><b>المسجلين<small>اللي سجلوا في التطبيق (اسم ورقم)</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="customers"><span>👥</span><b>العملاء<small>مين بيشتري منك وكام مرة</small></b><i>‹</i></button>
+      <button class="mlink" type="button" data-go="visits"><span>👁️</span><b>الزيارات<small>مين فتح التطبيق وامتى، والأحدث الأول</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="reviews"><span>⭐</span><b>آراء العملاء<small>اعتمد أو أخفي تقييمات، وضيف رأي وصلك</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="referrals"><span>🎁</span><b>دعوات الأصدقاء<small>مين دعا مين والخصومات المطبقة</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="expenses"><span>💸</span><b>المصروفات<small>إيجار، مرتبات، توصيل... وبتتخصم من المكسب</small></b><i>‹</i></button>
@@ -301,6 +302,12 @@ a{color:var(--gold3)}
     <div class="tabsec" id="sec-chats"><button class="backbar" type="button" data-go="more">‹ المزيد</button><div class="stitle">💬 المحادثات</div><div id="chatbox"></div></div>
     <div class="tabsec" id="sec-users"><button class="backbar" type="button" data-go="more">‹ المزيد</button><div class="stitle">📝 المسجلين</div><div id="usersbox"></div></div>
     <div class="tabsec" id="sec-customers"><button class="backbar" type="button" data-go="more">‹ المزيد</button><div class="stitle">👥 العملاء</div><div id="custbox"></div></div>
+    <div class="tabsec" id="sec-visits">
+      <button class="backbar" type="button" data-go="more">‹ المزيد</button>
+      <div class="stitle">👁️ الزيارات</div>
+      <div class="seg"><button type="button" class="on" data-vdays="0">النهارده</button><button type="button" data-vdays="7">آخر ٧ أيام</button><button type="button" data-vdays="all">الكل</button></div>
+      <div id="visitsbox"></div>
+    </div>
     <div class="tabsec" id="sec-reviews"><button class="backbar" type="button" data-go="more">‹ المزيد</button><div class="stitle">⭐ آراء العملاء</div><div id="revbox"></div></div>
     <div class="tabsec" id="sec-referrals"><button class="backbar" type="button" data-go="more">‹ المزيد</button><div class="stitle">🎁 دعوات الأصدقاء</div><div id="refbox"></div></div>
     <div class="tabsec" id="sec-expenses"><button class="backbar" type="button" data-go="more">‹ المزيد</button><div class="stitle">💸 المصروفات</div><div id="expbox"></div></div>
@@ -346,6 +353,6 @@ a{color:var(--gold3)}
   <button data-sec="materials" type="button"><span>📦</span>الخامات</button>
   <button data-sec="more" type="button"><span>☰</span>المزيد<i class="nbadge" id="nbchat" hidden></i></button>
 </nav>
-<script src="admin.js?v=111"></script>
+<script src="admin.js?v=112"></script>
 </body>
 </html>
