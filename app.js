@@ -156,15 +156,18 @@ function showToast(t) {
   let d = p.querySelector('.shsh-toast');
   if (!d) { d = document.createElement('div'); d.className = 'shsh-toast'; p.appendChild(d); }
   d.textContent = t; d.classList.add('on');
+  clearTimeout(d._t); d._t = setTimeout(() => d.classList.remove('on'), 3500);
 }
 function openMessenger(url) {
   let left = false; const onHide = () => { left = true; };
   document.addEventListener('visibilitychange', onHide);
+  let okCopy = null;
+  copyRaw(url, ok => { okCopy = ok; });
   try { location.href = 'fb-messenger://share/?link=' + encodeURIComponent(url); } catch (e) {}
   setTimeout(() => {
     document.removeEventListener('visibilitychange', onHide);
     if (left || document.hidden) return;
-    copyRaw(url, ok => showToast(ok ? 'اللينك اتنسخ، الصقه في المحادثة' : 'انسخ اللينك وابعته في المحادثة'));
+    showToast(okCopy === true ? 'اللينك اتنسخ، الصقه في المحادثة' : 'انسخ اللينك وابعته في المحادثة');
   }, 1600);
 }
 function detailView(p) {
