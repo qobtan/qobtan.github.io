@@ -108,14 +108,20 @@ function warmShare(p) {
   } catch (e) {}
 }
 function sharePageUrl(p) { let ok = '0'; try { ok = localStorage.getItem('spl' + p.id) || '0'; } catch (e) {} return SITE + (ok === '1' ? 'pr' + p.id + '.html' : '?p=' + p.id); }
+function shareLink(p) {
+  const k = 'spl' + p.id, fb = SITE + '?p=' + p.id;
+  try { const c = localStorage.getItem(k); if (c === '1') return Promise.resolve(SITE + 'pr' + p.id + '.html'); if (c === '0') return Promise.resolve(fb); } catch (e) {}
+  return fetch('pr' + p.id + '.html', { method: 'HEAD', cache: 'no-store' }).then(r => { try { localStorage.setItem(k, r.ok ? '1' : '0'); } catch (e) {} return r.ok ? SITE + 'pr' + p.id + '.html' : fb; }).catch(() => fb);
+}
 function shareProduct(p) {
   if (!p) return;
-  warmShare(p);
-  const url = sharePageUrl(p), txt = shareTxt(p);
+  const txt = shareTxt(p);
   if (navigator.share) {
-    try { navigator.share({ title: p.name, text: txt, url: url }).catch(err => { if (!err || err.name !== 'AbortError') openShare(p, url, txt); }); return; } catch (e) {}
+    const url = sharePageUrl(p);
+    warmShare(p);
+    try { navigator.share({ title: p.name, text: txt, url: url }).catch(err => { if (!err || err.name !== 'AbortError') shareLink(p).then(u => openShare(p, u, txt)); }); return; } catch (e) {}
   }
-  openShare(p, url, txt);
+  shareLink(p).then(u => openShare(p, u, txt)).catch(() => openShare(p, sharePageUrl(p), txt));
 }
 function openShare(p, url, txt) {
   closeShare();
