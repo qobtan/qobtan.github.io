@@ -12,6 +12,9 @@ let cart = store.get('cart', {});
 let info = store.get('info', { name: '', phone: '', address: '' });
 let CAT = 'منظفات';
 let tab = /tab=orders/.test(location.search) ? 'orders' : 'shop', q = '', det = null;
+let PEND = (function () { const m = /[?&]p=(\d+)/.exec(location.search); return m ? +m[1] : 0; })();
+if (PEND) { try { history.replaceState({ root: 1 }, '', location.pathname); } catch (e) {} }
+function applyPend() { if (!PEND) return false; if (!PRODUCTS.some(p => p.id === PEND)) return false; det = PEND; PEND = 0; return true; }
 const money = n => n + ' ج.م';
 let FEE = store.get('fee', 25);
 let CREDIT = 0, CREDPH = '', REVS = store.get('revs', null), IMGS = store.get('rimgs', []), IMGD = {};
@@ -94,6 +97,44 @@ function cartView() {
   }
 }
 
+/* ===== مشاركة المنتج: واتساب / فيسبوك / نسخ ===== */
+const SITE = 'https://qobtan.github.io/';
+const shareTxt = p => p.name + (p.price > 0 ? ' - ' + money(p.price) : '') + '\nمنظفات القبطان (توصيل داخل الفيوم)';
+function warmShare(p) {
+  try {
+    const k = 'spl' + p.id;
+    if (localStorage.getItem(k) !== null) return;
+    fetch('pr' + p.id + '.html', { method: 'HEAD', cache: 'no-store' }).then(r => localStorage.setItem(k, r.ok ? '1' : '0')).catch(() => {});
+  } catch (e) {}
+}
+function sharePageUrl(p) { let ok = '0'; try { ok = localStorage.getItem('spl' + p.id) || '0'; } catch (e) {} return SITE + (ok === '1' ? 'pr' + p.id + '.html' : '?p=' + p.id); }
+function shareProduct(p) {
+  if (!p) return;
+  warmShare(p);
+  const url = sharePageUrl(p), txt = shareTxt(p);
+  if (navigator.share) {
+    try { navigator.share({ title: p.name, text: txt, url: url }).catch(err => { if (!err || err.name !== 'AbortError') openShare(p, url, txt); }); return; } catch (e) {}
+  }
+  openShare(p, url, txt);
+}
+function openShare(p, url, txt) {
+  closeShare();
+  const d = document.createElement('div'); d.id = 'shsh';
+  d.innerHTML = '<div class="shsh-bg" data-shx="1"></div><div class="shsh-p">'
+    + '<div class="shsh-t">مشاركة: ' + esc(p.name) + '</div>'
+    + '<a class="shsh-o" href="https://wa.me/?text=' + encodeURIComponent(txt + '\n' + url) + '" target="_blank" rel="noopener"><i>💬</i>واتساب</a>'
+    + '<a class="shsh-o" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url) + '" target="_blank" rel="noopener"><i>f</i>فيسبوك</a>'
+    + '<button class="shsh-o" type="button" data-shcopy="' + esc(url) + '"><i>🔗</i>نسخ اللينك</button>'
+    + '<button class="shsh-x" type="button" data-shx="1">إلغاء</button></div>';
+  document.body.appendChild(d);
+  d.addEventListener('click', e => { if (e.target.closest('a')) setTimeout(closeShare, 400); });
+}
+function closeShare() { const d = document.getElementById('shsh'); if (d) d.remove(); }
+function copyTxt(v, btn) {
+  const done = () => { btn.innerHTML = '<i>✓</i>اتنسخ اللينك'; };
+  const fb = () => { try { const ta = document.createElement('textarea'); ta.value = v; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); } catch (e) { btn.innerHTML = '<i>🔗</i>' + v; } };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done).catch(fb); else fb(); } catch (e) { fb(); }
+}
 function detailView(p) {
   const n = cart[p.id] || 0;
   const rows = [['السعر', p.price > 0 ? money(p.price) : 'هيتأكد قريبًا']];
@@ -105,7 +146,7 @@ function detailView(p) {
   <div class="sum">${rows.map(r => `<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div>
   <div class="dctl">${ctl(p, true)}</div><button class="shr" data-share="${p.id}">مشاركة المنتج</button>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
 }
-function openP(id) { det = id; SEL = ''; history.pushState({ d: id }, ''); render(); scrollTo(0, 0); }
+function openP(id) { det = id; SEL = ''; history.pushState({ d: id }, ''); render(); scrollTo(0, 0); const p = PRODUCTS.find(x => x.id === id); if (p) warmShare(p); }
 function closeP() { det = null; render(); }
 addEventListener('popstate', () => { if (det !== null) closeP(); });
 let MYO = store.get('myorders', []);
@@ -225,15 +266,17 @@ async function placeOrder(btn) {
   }
 }
 document.addEventListener('click', e => {
+  const sx = e.target.closest('[data-shx]'); if (sx) { closeShare(); return; }
+  const sc = e.target.closest('[data-shcopy]'); if (sc) { copyTxt(sc.dataset.shcopy, sc); return; }
   const pl = e.target.closest('#place');
   if (pl) { placeOrder(pl); return; }
   const wa = e.target.closest('a.wa');
   if (wa && /Android/i.test(navigator.userAgent)) { e.preventDefault(); location.href = wa.href; return; }
   const t = e.target.closest('button');
   if (!t) { const c = e.target.closest('[data-open]'); if (c) openP(+c.dataset.open); return; }
-  if (t.dataset.back) { history.back(); }
+  if (t.dataset.back) { if (history.state && history.state.d) history.back(); else closeP(); }
   else if (t.dataset.offjump) { const c = document.querySelector('.card.off'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-  else if (t.dataset.share) { const p = PRODUCTS.find(x => x.id === +t.dataset.share); const txt = p.name + (p.price > 0 ? ' - ' + money(p.price) : '') + '\nمنظفات القبطان (توصيل داخل الفيوم)'; if (navigator.share) navigator.share({ title: p.name, text: txt, url: location.origin + location.pathname }).catch(() => {}); else window.open('https://wa.me/?text=' + encodeURIComponent(txt + '\n' + location.origin + location.pathname)); }
+  else if (t.dataset.share) { shareProduct(PRODUCTS.find(x => x.id === +t.dataset.share)); }
   else if (t.dataset.star) { const id = +t.dataset.oid, n = +t.dataset.star; RATE[id] = n; document.querySelectorAll('.star[data-oid="' + id + '"]').forEach(b => b.classList.toggle('on', +b.dataset.star <= n)); }
   else if (t.dataset.skiprate) { const id = +t.dataset.skiprate; MYO = MYO.filter(o => o.id !== id); store.set('myorders', MYO); MYDATA = (MYDATA || []).filter(o => o.id !== id); render(true); }
   else if (t.dataset.push) { enablePush(t); }
@@ -250,6 +293,7 @@ document.addEventListener('click', e => {
 
 const cachedLive = store.get('liveProducts', null);
 if (Array.isArray(cachedLive) && cachedLive.length) PRODUCTS = cachedLive;
+applyPend();
 render(); loadRevData(); if (tab === 'orders') loadMyOrders();
 async function liveProducts() {
   try {
@@ -259,6 +303,7 @@ async function liveProducts() {
     if (!Array.isArray(rows) || !rows.length) return;
     PRODUCTS = rows.map(x => ({ id: x.id, name: x.name, detail: x.detail || '', price: +x.price || 0, img: x.img || '', cat: x.cat || 'منظفات', offer: x.offer === true, old: +x.old_price || 0, opts: (x.opts && Array.isArray(x.opts.choices) && x.opts.choices.length) ? { title: x.opts.title || 'الاختيار', choices: x.opts.choices.map(String) } : null, desc: (x.intro || (Array.isArray(x.pts) && x.pts.length)) ? { intro: x.intro || '', pts: Array.isArray(x.pts) ? x.pts : [] } : null }));
     store.set('liveProducts', PRODUCTS);
+    applyPend();
     render(true);
   } catch (e) {}
 }
