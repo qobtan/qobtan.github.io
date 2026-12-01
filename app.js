@@ -158,8 +158,14 @@ function showToast(t) {
   d.textContent = t; d.classList.add('on');
   clearTimeout(d._t); d._t = setTimeout(() => d.classList.remove('on'), 3500);
 }
+function appVer() { try { return (window.AndroidFCM && AndroidFCM.ver) ? (parseInt(AndroidFCM.ver(), 10) || 0) : 0; } catch (e) { return 0; } }
 function openMessenger(url) {
-  copyRaw(url, ok => showToast(ok ? 'اللينك اتنسخ، افتح ماسنجر والصقه في المحادثة' : 'انسخ اللينك من الزرار اللي تحت والصقه في المحادثة'));
+  const copyMsg = ok => showToast(ok ? 'اللينك اتنسخ، افتح ماسنجر والصقه في المحادثة' : 'انسخ اللينك من الزرار اللي تحت والصقه في المحادثة');
+  if (window.AndroidFCM && appVer() >= 11) {
+    copyRaw(url, () => {});
+    try { location.href = 'fb-messenger://share/?link=' + encodeURIComponent(url); return; } catch (e) {}
+  }
+  copyRaw(url, copyMsg);
 }
 function detailView(p) {
   const n = cart[p.id] || 0;
