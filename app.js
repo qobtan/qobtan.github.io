@@ -159,16 +159,7 @@ function showToast(t) {
   clearTimeout(d._t); d._t = setTimeout(() => d.classList.remove('on'), 3500);
 }
 function openMessenger(url) {
-  let left = false; const onHide = () => { left = true; };
-  document.addEventListener('visibilitychange', onHide);
-  let okCopy = null;
-  copyRaw(url, ok => { okCopy = ok; });
-  try { location.href = 'fb-messenger://share/?link=' + encodeURIComponent(url); } catch (e) {}
-  setTimeout(() => {
-    document.removeEventListener('visibilitychange', onHide);
-    if (left || document.hidden) return;
-    showToast(okCopy === true ? 'اللينك اتنسخ، الصقه في المحادثة' : 'انسخ اللينك وابعته في المحادثة');
-  }, 1600);
+  copyRaw(url, ok => showToast(ok ? 'اللينك اتنسخ، افتح ماسنجر والصقه في المحادثة' : 'انسخ اللينك من الزرار اللي تحت والصقه في المحادثة'));
 }
 function detailView(p) {
   const n = cart[p.id] || 0;
