@@ -113,9 +113,20 @@ function shareLink(p) {
   try { const c = localStorage.getItem(k); if (c === '1') return Promise.resolve(SITE + 'pr' + p.id + '.html'); if (c === '0') return Promise.resolve(fb); } catch (e) {}
   return fetch('pr' + p.id + '.html', { method: 'HEAD', cache: 'no-store' }).then(r => { try { localStorage.setItem(k, r.ok ? '1' : '0'); } catch (e) {} return r.ok ? SITE + 'pr' + p.id + '.html' : fb; }).catch(() => SITE + 'pr' + p.id + '.html');
 }
+function shareImgUrl(p) {
+  const abs = u => /^(https?:|data:)/.test(u) ? u : SITE + String(u).replace(/^\.?\//, '');
+  return Promise.resolve(p && p.img ? abs(p.img) : '');
+}
+function nativeShare(p, pkg) {
+  if (!p || !window.AndroidFCM || !AndroidFCM.shareImg || appVer() < 12) return false;
+  const txt = shareTxt(p) + '\n' + sharePageUrl(p);
+  shareImgUrl(p).then(u => { try { AndroidFCM.shareImg(u || '', txt, pkg || ''); } catch (e) {} });
+  return true;
+}
 function shareProduct(p) {
   if (!p) return;
   const txt = shareTxt(p);
+  if (appVer() >= 12) { openShare(p, sharePageUrl(p), txt); return; }
   if (navigator.share) {
     const url = sharePageUrl(p);
     warmShare(p);
@@ -126,15 +137,20 @@ function shareProduct(p) {
 function openShare(p, url, txt) {
   closeShare();
   const d = document.createElement('div'); d.id = 'shsh';
+  openShare._p = p;
   d.innerHTML = '<div class="shsh-bg" data-shx="1"></div><div class="shsh-p">'
     + '<div class="shsh-t">مشاركة: ' + esc(p.name) + '</div>'
     + '<a class="shsh-o" href="https://wa.me/?text=' + encodeURIComponent(txt + '\n' + url) + '" target="_blank" rel="noopener"><i>💬</i>واتساب</a>'
     + '<a class="shsh-o" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url) + '" target="_blank" rel="noopener"><i>f</i>فيسبوك (بوست)</a>'
-    + '<button class="shsh-o" type="button" data-shmsg="' + esc(url) + '"><i>✉</i>ماسنجر (محادثة)</button>'
+    + '<button class="shsh-o" type="button" data-shmsg="' + esc(url) + '" data-shpkg="com.facebook.orca"><i>✉</i>ماسنجر (محادثة)</button>'
     + '<button class="shsh-o" type="button" data-shcopy="' + esc(url) + '"><i>🔗</i>نسخ اللينك</button>'
     + '<button class="shsh-x" type="button" data-shx="1">إلغاء</button></div>';
   document.body.appendChild(d);
-  d.addEventListener('click', e => { if (e.target.closest('a')) setTimeout(closeShare, 400); });
+  d.addEventListener('click', e => {
+    const wa = e.target.closest('a.shsh-o');
+    if (wa && nativeShare(openShare._p, 'com.whatsapp')) { e.preventDefault(); closeShare(); return; }
+    if (e.target.closest('a')) setTimeout(closeShare, 400);
+  });
 }
 function closeShare() { const d = document.getElementById('shsh'); if (d) d.remove(); }
 function copyRaw(v, cb) {
@@ -300,7 +316,7 @@ async function placeOrder(btn) {
 document.addEventListener('click', e => {
   const sx = e.target.closest('[data-shx]'); if (sx) { closeShare(); return; }
   const sc = e.target.closest('[data-shcopy]'); if (sc) { copyTxt(sc.dataset.shcopy, sc); return; }
-  const sm = e.target.closest('[data-shmsg]'); if (sm) { openMessenger(sm.dataset.shmsg); return; }
+  const sm = e.target.closest('[data-shmsg]'); if (sm) { if (nativeShare(openShare._p, sm.dataset.shpkg || '')) { closeShare(); return; } openMessenger(sm.dataset.shmsg); return; }
   const pl = e.target.closest('#place');
   if (pl) { placeOrder(pl); return; }
   const wa = e.target.closest('a.wa');
