@@ -25,14 +25,14 @@ async function checkPin(p) {
 
 
 function showSec(s) {
-  if (!['orders', 'products', 'profit', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats'].includes(s)) s = 'orders';
+  if (!['orders', 'products', 'profit', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits'].includes(s)) s = 'orders';
   document.querySelectorAll('.tabsec').forEach(e => e.classList.toggle('on', e.id === 'sec-' + s));
-  document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.sec === (['customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats'].includes(s) ? 'more' : s)));
+  document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.sec === (['customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits'].includes(s) ? 'more' : s)));
   try { localStorage.setItem('admsec', s); } catch (e) {}
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { showSec(b.dataset.sec); if (b.dataset.sec === 'orders') loadOrders(); if (b.dataset.sec === 'profit') loadProfit(); if (b.dataset.sec === 'materials') setMS(($('#recbox') && !$('#recbox').hidden) ? 'rec' : 'mat'); if (b.dataset.sec === 'products') loadStock(); }));
-document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); } });
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); } });
 function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'orders'; showSec(s0); if (s0 === 'profit') loadProfit(); if (s0 === 'materials') loadMats(); loadStock(); }
 
 // ===== الأرباح =====
@@ -461,7 +461,7 @@ document.addEventListener('change', async e => {
   else { o.status = prev; renderOrders(); toast('✗ مااتحفظش، جرّب تاني', true); }
 });
 async function adminRefresh() {
-  const s = (document.querySelector('.tabsec.on') || {}).id || 'sec-orders'; const f = { 'sec-orders': loadOrders, 'sec-products': async () => { await load(); await loadStock(); }, 'sec-profit': loadProfit, 'sec-materials': loadMats, 'sec-more': loadUsage, 'sec-customers': loadCustomers, 'sec-users': loadUsers, 'sec-expenses': loadExp, 'sec-referrals': loadRef, 'sec-reviews': loadRev }[s];
+  const s = (document.querySelector('.tabsec.on') || {}).id || 'sec-orders'; const f = { 'sec-orders': loadOrders, 'sec-products': async () => { await load(); await loadStock(); }, 'sec-profit': loadProfit, 'sec-materials': loadMats, 'sec-more': loadUsage, 'sec-customers': loadCustomers, 'sec-users': loadUsers, 'sec-expenses': loadExp, 'sec-referrals': loadRef, 'sec-reviews': loadRev, 'sec-visits': () => loadVisits() }[s];
   if (f) await f();
 }
 $('#reloadord').addEventListener('click', loadOrders);
@@ -769,6 +769,28 @@ async function loadUsage() {
   box.innerHTML = `<div class="ubox"><h3>📱 استخدام تطبيق العملاء</h3><div class="ugrid"><div><b>${+s.total || 0}</b><span>متصفحات فتحت التطبيق (الإجمالي)</span></div><div><b>${+s.today || 0}</b><span>فتحوه النهارده</span></div><div><b>${+s.week || 0}</b><span>فتحوه آخر ٧ أيام</span></div><div><b>${+s.ordered || 0}</b><span>عملاء عملوا أوردر</span></div><div><b>${+s.once || 0}</b><span>فتحوه مرة واحدة بس</span></div><div><b>${+s.repeat || 0}</b><span>رجعوا ٣ مرات أو أكتر</span></div></div><p>الرقم ده عدد <b>متصفحات</b> مش عدد أشخاص: نفس العميل ممكن يتعد أكتر من مرة لو فتح من واتساب ومن كروم ومن التطبيق، أو مسح بيانات المتصفح. العدّ بدأ ${since}.</p><p>«فتحوه مرة واحدة بس» غالبًا زيارات عابرة (متصفح واتساب أو لينك اتفتح بالغلط)، و«رجعوا ٣ مرات أو أكتر» دول اللي بيرجعوا فعلاً.</p></div>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#bnav [data-sec=more], [data-go=more]'); if (b) setTimeout(loadUsage, 50); });
+
+/* ===== الزيارات ===== */
+let VDAYS = 0;
+async function loadVisits(days) {
+  if (days !== undefined) VDAYS = +days || 0;
+  const box = $('#visitsbox'); if (!box) return;
+  document.querySelectorAll('#sec-visits [data-vdays]').forEach(b => b.classList.toggle('on', String(VDAYS) === b.dataset.vdays));
+  if (!box.querySelector('.pcard')) box.innerHTML = '<div class="hint2">بيحمّل...</div>';
+  const r = await rpc('admin_visits', { p_pin: PIN, p_days: VDAYS || null }).catch(() => null);
+  if (!r || !r.ok || !Array.isArray(r.data)) { box.innerHTML = '<div class="msg err">مشكلة في التحميل — جرّب تاني</div>'; return; }
+  const list = r.data;
+  if (!list.length) { box.innerHTML = '<div class="hint2">مفيش زيارات في الفترة دي.</div>'; return; }
+  const srcName = { whatsapp: 'واتساب', chrome: 'كروم', app: 'التطبيق', safari: 'سفاري', social: 'فيسبوك/انستجرام', unknown: 'غير معروف' };
+  const dt = s => new Date(s).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const withPhone = list.filter(v => v.phone).length;
+  box.innerHTML = `<div class="hint2">${list.length} زيارة · ${withPhone} منهم صاحب الزيارة عمل أوردر · الأحدث الأول</div>` + list.map(v => `<div class="pcard">
+    <div class="mh"><b>زيارة ${esc(String(v.did || '').slice(0, 6))}</b><span class="mrem">اتفتح ${+v.opens || 1} مرة</span></div>
+    <div class="msub">أول مرة: ${esc(dt(v.first_seen))} · آخر مرة: ${esc(dt(v.last_seen))}</div>
+    <div class="msub">المصدر: ${esc(srcName[v.src] || 'غير معروف')}${v.phone ? ' · 📞 ' + esc(v.phone) + ' (عمل أوردر)' : ''}</div>
+  </div>`).join('');
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#sec-visits [data-vdays]'); if (b) loadVisits(b.dataset.vdays === 'all' ? 0 : +b.dataset.vdays); });
 
 /* ===== سحب للتحديث ===== */
 (function () {
