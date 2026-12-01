@@ -120,9 +120,26 @@ function shareImgUrl(p) {
 function nativeShare(p, pkg) {
   if (!p || !window.AndroidFCM || !AndroidFCM.shareImg || appVer() < 12) return false;
   const txt = shareTxt(p) + '\n' + sharePageUrl(p);
+  copyRaw(txt, () => {});
+  try { lastShare = { p: p, at: Date.now() }; } catch (e) {}
   shareImgUrl(p).then(u => { try { AndroidFCM.shareImg(u || '', txt, pkg || ''); } catch (e) {} });
   return true;
 }
+function nativeShareText(p) {
+  if (!p || !window.AndroidFCM || !AndroidFCM.shareImg || appVer() < 12) return false;
+  const txt = shareTxt(p) + '\n' + sharePageUrl(p);
+  copyRaw(txt, () => {});
+  try { AndroidFCM.shareImg('', txt, ''); } catch (e) {}
+  return true;
+}
+let lastShare = null;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !lastShare) return;
+  if (Date.now() - lastShare.at > 120000) { lastShare = null; return; }
+  const p = lastShare.p; lastShare = null;
+  if (document.getElementById('shsh') || !p) return;
+  openShare(p, sharePageUrl(p), shareTxt(p));
+});
 function shareProduct(p) {
   if (!p) return;
   const txt = shareTxt(p);
@@ -140,13 +157,17 @@ function openShare(p, url, txt) {
   openShare._p = p;
   d.innerHTML = '<div class="shsh-bg" data-shx="1"></div><div class="shsh-p">'
     + '<div class="shsh-t">مشاركة: ' + esc(p.name) + '</div>'
+    + (appVer() >= 12 ? '<div class="shsh-hint">بنبعت صورة المنتج مع الكابشن (الاسم والسعر واللينك). لو التطبيق مش بيظهر الكابشن، هو متنسوخ على الموبايل — الصقه في الرسالة، أو دوس «مشاركة النص بس».</div>' : '')
     + '<a class="shsh-o" href="https://wa.me/?text=' + encodeURIComponent(txt + '\n' + url) + '" target="_blank" rel="noopener"><i>💬</i>واتساب</a>'
     + '<a class="shsh-o" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url) + '" target="_blank" rel="noopener"><i>f</i>فيسبوك (بوست)</a>'
     + '<button class="shsh-o" type="button" data-shmsg="' + esc(url) + '" data-shpkg="com.facebook.orca"><i>✉</i>ماسنجر (محادثة)</button>'
     + '<button class="shsh-o" type="button" data-shcopy="' + esc(url) + '"><i>🔗</i>نسخ اللينك</button>'
+    + (appVer() >= 12 ? '<button class="shsh-o" type="button" data-shtxt="1"><i>✎</i>مشاركة النص بس (الاسم والسعر واللينك)</button>' : '')
     + '<button class="shsh-x" type="button" data-shx="1">إلغاء</button></div>';
   document.body.appendChild(d);
   d.addEventListener('click', e => {
+    const st = e.target.closest('[data-shtxt]');
+    if (st) { nativeShareText(openShare._p); closeShare(); return; }
     const wa = e.target.closest('a.shsh-o');
     if (wa && nativeShare(openShare._p, 'com.whatsapp')) { e.preventDefault(); closeShare(); return; }
     if (e.target.closest('a')) setTimeout(closeShare, 400);

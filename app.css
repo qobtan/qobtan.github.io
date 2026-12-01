@@ -378,6 +378,7 @@ html,body{background:#0b141a !important}
 #shsh .shsh-t{color:#f5c945;font-weight:800;font-size:16px;text-align:center;margin:2px 0 14px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #shsh .shsh-o{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:13px 16px;border-radius:14px;background:#0b1b26;border:1px solid rgba(245,201,69,.28);color:#fff;font:inherit;font-weight:700;font-size:15.5px;text-decoration:none;cursor:pointer;text-align:start}
 #shsh .shsh-o i{font-style:normal;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#f5c945;color:#0b141a;font-weight:900;font-size:15px;flex:0 0 auto}
+#shsh .shsh-hint{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#1f2c34;color:#cfd8de;font-size:12.5px;line-height:1.75;text-align:right}
 #shsh .shsh-toast{position:absolute;left:50%;transform:translateX(-50%);bottom:58px;background:#f5c945;color:#0b141a;font-weight:800;font-size:13.5px;padding:8px 14px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #shsh .shsh-toast.on{opacity:1}
 #shsh .shsh-x{display:block;width:100%;margin-top:2px;padding:12px;border-radius:14px;background:transparent;border:0;color:#9fb3c8;font:inherit;font-weight:700;cursor:pointer}
