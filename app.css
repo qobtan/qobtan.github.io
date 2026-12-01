@@ -373,7 +373,7 @@ html,body{background:#0b141a !important}
 /* ===== share sheet v115 ===== */
 #shsh{position:fixed;inset:0;z-index:99995;display:flex;align-items:flex-end;justify-content:center}
 #shsh .shsh-bg{position:absolute;inset:0;background:rgba(0,0,0,.62)}
-#shsh .shsh-p{position:relative;width:100%;max-width:520px;background:#12212b;border:1px solid rgba(245,201,69,.35);border-bottom:0;border-top-left-radius:22px;border-top-right-radius:22px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.5);animation:shshup .18s ease-out}
+#shsh .shsh-p{position:relative;width:100%;max-width:520px;max-height:94vh;overflow-y:auto;overscroll-behavior:contain;background:#12212b;border:1px solid rgba(245,201,69,.35);border-bottom:0;border-top-left-radius:22px;border-top-right-radius:22px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.5);animation:shshup .18s ease-out}
 @keyframes shshup{from{transform:translateY(26px);opacity:.35}to{transform:none;opacity:1}}
 #shsh .shsh-t{color:#f5c945;font-weight:800;font-size:16px;text-align:center;margin:2px 0 14px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #shsh .shsh-o{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:13px 16px;border-radius:14px;background:#0b1b26;border:1px solid rgba(245,201,69,.28);color:#fff;font:inherit;font-weight:700;font-size:15.5px;text-decoration:none;cursor:pointer;text-align:start}
