@@ -138,10 +138,19 @@ function openShare(p, url, txt) {
 }
 function closeShare() { const d = document.getElementById('shsh'); if (d) d.remove(); }
 function copyRaw(v, cb) {
-  const fb = () => { try { const ta = document.createElement('textarea'); ta.value = v; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } catch (e) {} if (cb) cb(); };
-  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(() => { if (cb) cb(); }).catch(fb); else fb(); } catch (e) { fb(); }
+  let done = false;
+  const fin = ok => { if (done) return; done = true; if (cb) cb(ok); };
+  const legacy = () => { let ok = false; try { const ta = document.createElement('textarea'); ta.value = v; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy') !== false; ta.remove(); } catch (e) { ok = false; } fin(ok); };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(v).then(() => fin(true)).catch(legacy);
+      setTimeout(() => { if (!done) legacy(); }, 700);
+      return;
+    }
+  } catch (e) {}
+  legacy();
 }
-function copyTxt(v, btn) { copyRaw(v, () => { if (btn) btn.innerHTML = '<i>✓</i>اتنسخ اللينك'; }); }
+function copyTxt(v, btn) { copyRaw(v, ok => { if (btn) btn.innerHTML = ok ? '<i>✓</i>اتنسخ اللينك' : '<i>🔗</i>' + v; }); }
 function showToast(t) {
   const p = document.querySelector('#shsh .shsh-p'); if (!p) return;
   let d = p.querySelector('.shsh-toast');
@@ -155,7 +164,7 @@ function openMessenger(url) {
   setTimeout(() => {
     document.removeEventListener('visibilitychange', onHide);
     if (left || document.hidden) return;
-    copyRaw(url, () => showToast('اللينك اتنسخ، الصقه في المحادثة'));
+    copyRaw(url, ok => showToast(ok ? 'اللينك اتنسخ، الصقه في المحادثة' : 'انسخ اللينك وابعته في المحادثة'));
   }, 1600);
 }
 function detailView(p) {
