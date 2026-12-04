@@ -841,7 +841,47 @@ async function loadUsers() {
 /* ===== المحادثات ===== */
 let CHP = null, CHT = null;
 const chT = s => { const d = new Date(s); const n = new Date(); return (d.toDateString() === n.toDateString() ? '' : d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) + ' ') + d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }); };
-async function chatBadge() { if (!PIN) return; const r = await rpc('admin_chat_unread', { p_pin: PIN }).catch(() => null); const n = r && r.ok && typeof r.data === 'number' ? r.data : 0; [['#nbchat'], ['#chbadge']].forEach(([s]) => { const e = $(s); if (e) { e.textContent = n; e.hidden = !n; } }); }
+let LASTUN = null, LASTOID = null, AC = null;
+function beep() {
+  try { const a = new Audio('order.mp3'); a.volume = 1; a.play().catch(() => {}); } catch (e) {}
+  try {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    if (!AC) AC = new C(); if (AC.state === 'suspended') AC.resume();
+    const t0 = AC.currentTime; [0, 0.3, 0.6].forEach((o, i) => {
+      const os = AC.createOscillator(), g = AC.createGain();
+      os.type = 'square'; os.frequency.value = 900 + i * 240;
+      g.gain.setValueAtTime(0.0001, t0 + o); g.gain.exponentialRampToValueAtTime(0.28, t0 + o + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + o + 0.24);
+      os.connect(g); g.connect(AC.destination); os.start(t0 + o); os.stop(t0 + o + 0.26);
+    });
+  } catch (e) {}
+}
+function alarm(title, body, open) {
+  try { beep(); } catch (e) {}
+  try { if (navigator.vibrate) navigator.vibrate([500, 180, 500, 180, 800]); } catch (e) {}
+  let d = document.getElementById('alarmbar');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'alarmbar'; document.body.appendChild(d);
+    d.addEventListener('click', () => { d.hidden = true; const o = d.dataset.open || 'orders'; showSec(o); if (o === 'chats') { CHP = null; loadChats(); } else if (o === 'orders') loadOrders(); });
+  }
+  d.dataset.open = open || 'orders';
+  d.innerHTML = '<b>' + esc(title) + '</b><span>' + esc(body) + '</span>';
+  d.hidden = false;
+  clearTimeout(alarm.t); alarm.t = setTimeout(() => { d.hidden = true; }, 20000);
+  let f = 0; clearInterval(alarm.f); alarm.f = setInterval(() => { document.title = (f++ % 2 ? '' : '🔔 ') + 'إدارة المتجر'; if (f > 14) { clearInterval(alarm.f); document.title = 'إدارة المتجر'; } }, 900);
+}
+async function chatBadge() { if (!PIN) return; const r = await rpc('admin_chat_unread', { p_pin: PIN }).catch(() => null); const n = r && r.ok && typeof r.data === 'number' ? r.data : 0; [['#nbchat'], ['#chbadge'], ['#csbadge']].forEach(([s]) => { const e = $(s); if (e) { e.textContent = n; e.hidden = !n; } }); const bell = $('#csbell'); if (bell) bell.classList.toggle('on', n > 0); if (LASTUN !== null && n > LASTUN) alarm('رسالة جديدة من عميل 💬', n + (n === 1 ? ' رسالة مش مقروءة' : ' رسايل مش مقروءة'), 'chats'); LASTUN = n; }
+async function orderWatch() {
+  if (!PIN) return;
+  const r = await rpc('admin_list_orders', { p_pin: PIN }).catch(() => null);
+  if (!r || !r.ok || !Array.isArray(r.data) || !r.data.length) return;
+  const mx = r.data.reduce((m, o) => Math.max(m, +o.id || 0), 0);
+  const top = r.data.filter(o => +o.id === mx)[0];
+  if (LASTOID !== null && mx > LASTOID && top) alarm('طلب جديد #' + mx + ' 🛒', (top.customer_name || '') + ' - ' + (top.total || 0) + ' ج.م', 'orders');
+  LASTOID = mx;
+}
+setInterval(() => { if (!document.hidden && PIN) orderWatch(); }, 20000);
+setTimeout(() => { if (PIN) orderWatch(); }, 6000);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#csbell'); if (b) { const ab = document.getElementById('alarmbar'); if (ab) ab.hidden = true; CHP = null; showSec('chats'); loadChats(); } });
 async function loadChats() {
   const box = $('#chatbox'); if (CHP) { openChatThread(CHP.phone, CHP.name, true); return; }
   if (!box.innerHTML.trim()) box.innerHTML = '<div class="hint2">بيحمّل...</div>';
