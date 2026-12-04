@@ -353,7 +353,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button');
   if (!t) { const c = e.target.closest('[data-open]'); if (c) openP(+c.dataset.open); return; }
   if (t.dataset.back) { if (history.state && history.state.d) history.back(); else closeP(); }
-  else if (t.dataset.offjump) { const c = document.querySelector('.card.off'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  else if (t.dataset.offjump) { const p = PRODUCTS.filter(offOn)[0]; if (!p) return; const oc = p.cat || 'منظفات'; if (oc !== CAT) { CAT = oc; document.querySelectorAll('#cats .cat').forEach(x => x.classList.toggle('on', x.dataset.cat === CAT)); } if (q) { q = ''; const qi = $('#q'); if (qi) qi.value = ''; } openP(p.id); }
   else if (t.dataset.share) { shareProduct(PRODUCTS.find(x => x.id === +t.dataset.share)); }
   else if (t.dataset.star) { const id = +t.dataset.oid, n = +t.dataset.star; RATE[id] = n; document.querySelectorAll('.star[data-oid="' + id + '"]').forEach(b => b.classList.toggle('on', +b.dataset.star <= n)); }
   else if (t.dataset.skiprate) { const id = +t.dataset.skiprate; MYO = MYO.filter(o => o.id !== id); store.set('myorders', MYO); MYDATA = (MYDATA || []).filter(o => o.id !== id); render(true); }
