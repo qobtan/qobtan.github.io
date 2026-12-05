@@ -932,11 +932,11 @@ async function openChatThread(phone, name, quiet) {
   if (!quiet || !box.querySelector('.cth')) {
     const nm0 = String(name || phone || '?').trim(); const ini0 = esc(nm0.charAt(0) || '?');
     let h0 = 0; for (let i = 0; i < String(phone || '').length; i++) h0 = (h0 * 31 + String(phone).charCodeAt(i)) % 360;
-    box.innerHTML = `<div class="cth wa wa-full"><div class="chd wa-hd"><button type="button" id="chback" class="wa-back">‹</button><div class="wa-av" style="background:hsl(${h0},34%,40%)">${ini0}</div><div class="wa-hn"><b>${esc(nm0)}</b><small>${esc(phone)}</small></div><a class="wa-wa" href="https://wa.me/20${String(phone).replace(/^0/, '')}" target="_blank" rel="noopener" aria-label="واتساب">واتساب</a></div><div class="cl wa-body"></div><div class="cf wa-cf"><textarea id="cht" rows="1" placeholder="رسالة" maxlength="1000"></textarea><button type="button" id="chpk" class="wa-pk" aria-label="ملصقات وإيموجي">😊</button><button type="button" id="chmic" class="wa-mic" aria-label="تسجيل صوتي">🎤</button><button type="button" id="chsend" class="wa-send" aria-label="إرسال">➤</button></div><div class="pkp" hidden><div class="pkt"><button type="button" class="pkb on" data-k="st">ملصقات</button><button type="button" class="pkb" data-k="em">إيموجي</button></div><div class="pkg"></div></div><div class="cr" hidden><button type="button" id="chrc">🗑</button><span id="chrt">0:00</span><em>● بيسجّل...</em><button type="button" id="chrs">إرسال ➤</button></div></div>`;
+    box.innerHTML = `<div class="cth wa wa-full"><div class="chd wa-hd"><button type="button" id="chback" class="wa-back">‹</button><div class="wa-av" style="background:hsl(${h0},34%,40%)">${ini0}</div><div class="wa-hn"><b>${esc(nm0)}</b><small>${esc(phone)}</small></div><a class="wa-wa" href="https://wa.me/20${String(phone).replace(/^0/, '')}" target="_blank" rel="noopener" aria-label="واتساب">واتساب</a></div><div class="cl wa-body"></div><div class="cf wa-cf"><textarea id="cht" rows="1" placeholder="رسالة" maxlength="1000"></textarea><button type="button" id="chimg" class="wa-pk" aria-label="صورة">📎</button><button type="button" id="chpk" class="wa-pk" aria-label="ملصقات وإيموجي">😊</button><button type="button" id="chmic" class="wa-mic" aria-label="تسجيل صوتي">🎤</button><button type="button" id="chsend" class="wa-send" aria-label="إرسال">➤</button></div><div class="pkp" hidden><div class="pkt"><button type="button" class="pkb on" data-k="st">ملصقات</button><button type="button" class="pkb" data-k="em">إيموجي</button></div><div class="pkg"></div></div><div class="cr" hidden><button type="button" id="chrc">🗑</button><span id="chrt">0:00</span><em>● بيسجّل...</em><button type="button" id="chrs">إرسال ➤</button></div></div>`;
   }
   const r = await rpc('admin_chat_get', { p_pin: PIN, p_phone: phone }).catch(() => null); if (!r || !r.ok || !Array.isArray(r.data) || !CHP) return;
   const cl = box.querySelector('.cl'); if (!cl) return; const key = r.data.map(x => x.id).join(','); if (cl.dataset.k === key) return; cl.dataset.k = key; const end = cl.scrollHeight - cl.scrollTop - cl.clientHeight < 80 || !cl.dataset.f;
-  cl.innerHTML = r.data.map(x => `<div class="cm ${x.s}">${VREC.btn(x) || `<span>${esc(x.b)}</span>`}<i>${esc(chT(x.t))}${x.s === 'a' ? '<b class="tk">✓✓</b>' : ''}</i></div>`).join(''); if (end) { cl.scrollTop = cl.scrollHeight; cl.dataset.f = '1'; } chatBadge();
+  cl.innerHTML = r.data.map(x => `<div class="cm ${x.s}">${VREC.btn(x) || IMGF(x) || `<span>${esc(x.b)}</span>`}<i>${esc(chT(x.t))}${x.s === 'a' ? '<b class="tk">✓✓</b>' : ''}</i></div>`).join(''); if (end) { cl.scrollTop = cl.scrollHeight; cl.dataset.f = '1'; } chatBadge();
 }
 document.addEventListener('click', async e => {
   const c = e.target.closest && e.target.closest('[data-chat]'); if (c) { openChatThread(c.dataset.chat, c.dataset.nm); return; }
@@ -979,6 +979,66 @@ document.addEventListener('click', async e => {
      t.dispatchEvent(new Event('input',{bubbles:true})); return; }
    var tab=ev.target.closest('.pkb');
    if(tab){ var pan2=tab.closest('.pkp'); [].forEach.call(pan2.querySelectorAll('.pkb'),function(b){ b.classList.toggle('on', b===tab); }); fill(pan2.querySelector('.pkg'), tab.getAttribute('data-k')); }
+ });
+})();
+
+(function(){
+ if(window.__IMGS) return; window.__IMGS=1;
+ var SU='https://aiqfiiuozweqbqlgivqj.supabase.co', AK='sb_publishable_POz8lTd9lNj2xId7tzghHQ_dkEbX3n9';
+ window.IMGF=function(x){ var m=/^\[\[img\]\](https:\/\/\S+)$/.exec(String((x&&x.b)||'')); if(!m) return null; return '<img class="cimg" src="'+m[1].replace(/"/g,'')+'" alt="صورة" loading="lazy">'; };
+ function shrink(file,cb){
+   var img=new Image(), fr=new FileReader();
+   fr.onload=function(){ img.onload=function(){
+     var mx=1280, w=img.width, h=img.height;
+     if(w>mx||h>mx){ var s=Math.min(mx/w,mx/h); w=Math.round(w*s); h=Math.round(h*s); }
+     var c=document.createElement('canvas'); c.width=w; c.height=h;
+     try{ c.getContext('2d').drawImage(img,0,0,w,h); }catch(e){ return cb(file); }
+     c.toBlob(function(b){ cb(b||file); },'image/jpeg',0.72);
+   }; img.onerror=function(){ cb(file); }; img.src=fr.result; };
+   fr.onerror=function(){ cb(file); }; fr.readAsDataURL(file);
+ }
+ function phone(){ try{ if(typeof CHP!=='undefined' && CHP && CHP.phone) return CHP.phone; }catch(e){} try{ return (store.get('reg',{})||{}).phone||'x'; }catch(e){ return 'x'; } }
+ function up(blob,cb){
+   var path=String(phone()).replace(/[^0-9]/g,'')+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,7)+'.jpg';
+   fetch(SU+'/storage/v1/object/chatimg/'+path,{method:'POST',headers:{apikey:AK,Authorization:'Bearer '+AK,'Content-Type':'image/jpeg'},body:blob})
+     .then(function(r){ if(!r.ok) throw new Error('up'+r.status); cb(null, SU+'/storage/v1/object/public/chatimg/'+path); })
+     .catch(function(e){ cb(e); });
+ }
+ function busy(on){ var b=document.getElementById('imgbusy'); if(!on){ if(b) b.remove(); return; } if(b) return; b=document.createElement('div'); b.id='imgbusy'; b.innerHTML='<em>بترفع الصورة…</em>'; document.body.appendChild(b); }
+ async function sendImg(url){
+   try{
+     if(typeof PIN!=='undefined' && typeof CHP!=='undefined' && CHP && CHP.phone){
+       var r=await rpc('admin_chat_send',{p_pin:PIN,p_phone:CHP.phone,p_body:'[[img]]'+url}).catch(function(){return null;});
+       if(r&&r.ok){ var cl=document.querySelector('#chatbox .cl'); if(cl) cl.dataset.k=''; openChatThread(CHP.phone,CHP.name,true); } else alert('الصورة ماتبعتتش، جرّب تاني');
+       return;
+     }
+     var reg=store.get('reg',{})||{};
+     var res=await fetch(SU+'/rest/v1/rpc/chat_send',{method:'POST',headers:{apikey:AK,Authorization:'Bearer '+AK,'Content-Type':'application/json'},body:JSON.stringify({p_phone:reg.phone,p_did:localStorage.getItem('did')||'',p_body:'[[img]]'+url})});
+     if(!res.ok) alert('الصورة ماتبعتتش، جرّب تاني');
+   }catch(e){ alert('الصورة ماتبعتتش، جرّب تاني'); }
+ }
+ function ensure(){
+   if(document.getElementById('asheet')) return;
+   var s=document.createElement('div'); s.id='asheet'; s.hidden=true;
+   s.innerHTML='<button type="button" class="asb" data-pick="g"><b>🖼️</b><span>المعرض</span></button><button type="button" class="asb" data-pick="c"><b>📷</b><span>الكاميرا</span></button>';
+   document.body.appendChild(s);
+   var i1=document.createElement('input'); i1.type='file'; i1.accept='image/*'; i1.id='afile_g'; i1.hidden=true; document.body.appendChild(i1);
+   var i2=document.createElement('input'); i2.type='file'; i2.accept='image/*'; i2.setAttribute('capture','environment'); i2.id='afile_c'; i2.hidden=true; document.body.appendChild(i2);
+ }
+ document.addEventListener('change',function(ev){
+   var inp=ev.target;
+   if(!inp || (inp.id!=='afile_g' && inp.id!=='afile_c')) return;
+   var f=inp.files && inp.files[0]; inp.value=''; if(!f) return;
+   if(!/^image\//.test(f.type)) { alert('الملف ده مش صورة'); return; }
+   busy(true);
+   shrink(f,function(blob){ up(blob,function(err,url){ busy(false); if(err||!url){ alert('الصورة ماترفعتش، جرّب تاني'); return; } sendImg(url); }); });
+ });
+ document.addEventListener('click',function(ev){
+   var t=ev.target;
+   if(t.closest && t.closest('#chimg,#ch-img')){ ensure(); var s=document.getElementById('asheet'); if(s){ s.hidden=!s.hidden; } return; }
+   var b=t.closest && t.closest('.asb');
+   if(b){ var s2=document.getElementById('asheet'); if(s2) s2.hidden=true; var id=b.getAttribute('data-pick')==='c'?'afile_c':'afile_g'; var el=document.getElementById(id); if(el) el.click(); return; }
+   var s3=document.getElementById('asheet'); if(s3 && !s3.hidden && !t.closest('#asheet')) s3.hidden=true;
  });
 })();
 

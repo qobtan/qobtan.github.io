@@ -662,12 +662,12 @@ const VREC = {
   const rpcC = async (fn, b) => { const r = await fetch(SUPA_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ p_phone: (store.get('reg', {}) || {}).phone, p_did: localStorage.getItem('did') || '' }, b)) }); let d = null; try { d = await r.json(); } catch (e) {} if (!r.ok) throw new Error((d && d.message) || 'x'); return d; };
   let box = null, timer = null, last = '';
   const hm = s => new Date(s).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
-  const draw = L => { const key = JSON.stringify(L.map(x => x.id)); if (key === last) return; last = key; const m = box.querySelector('#ch-list'); const atEnd = m.scrollHeight - m.scrollTop - m.clientHeight < 80; m.innerHTML = L.length ? L.map(x => '<div class="cm ' + (x.s === 'c' ? 'me' : 'ad') + '">' + (VREC.btn(x) || '<span>' + esc(x.b) + '</span>') + '<i>' + hm(x.t) + (x.s === 'c' ? '<b class="tk">✓✓</b>' : '') + '</i></div>').join('') : '<div class="cm0">ابعتلنا رسالتك وهنرد عليك هنا 🎧</div>'; if (atEnd || m.dataset.f !== '1') { m.scrollTop = m.scrollHeight; m.dataset.f = '1'; } };
+  const draw = L => { const key = JSON.stringify(L.map(x => x.id)); if (key === last) return; last = key; const m = box.querySelector('#ch-list'); const atEnd = m.scrollHeight - m.scrollTop - m.clientHeight < 80; m.innerHTML = L.length ? L.map(x => '<div class="cm ' + (x.s === 'c' ? 'me' : 'ad') + '">' + (VREC.btn(x) || IMGF(x) || '<span>' + esc(x.b) + '</span>') + '<i>' + hm(x.t) + (x.s === 'c' ? '<b class="tk">✓✓</b>' : '') + '</i></div>').join('') : '<div class="cm0">ابعتلنا رسالتك وهنرد عليك هنا 🎧</div>'; if (atEnd || m.dataset.f !== '1') { m.scrollTop = m.scrollHeight; m.dataset.f = '1'; } };
   const pull = async () => { try { draw(await rpcC('chat_get', {})); } catch (e) { if (/not allowed/.test(e.message)) box.querySelector('#ch-list').innerHTML = '<div class="cm0">مش قادر أفتح المحادثة من الجهاز ده. كلم خدمة العملاء على واتساب.</div>'; } };
   window.openChat = () => {
     if (!(store.get('reg', null))) return; last = '';
     box = document.createElement('div'); box.id = 'chat';
-    box.innerHTML = '<div class="ch-h"><button type="button" id="ch-x">›</button><b>🎧 خدمة العملاء</b></div><div id="ch-list"></div><div class="ch-f"><textarea id="ch-t" rows="1" placeholder="اكتب رسالتك..." maxlength="1000"></textarea><button type="button" id="ch-pk" aria-label="ملصقات وإيموجي">😊</button><button type="button" id="ch-m" aria-label="رسالة صوتية">🎤</button><button type="button" id="ch-s">إرسال</button></div><div class="pkp" hidden><div class="pkt"><button type="button" class="pkb on" data-k="st">ملصقات</button><button type="button" class="pkb" data-k="em">إيموجي</button></div><div class="pkg"></div></div><div class="ch-r" hidden><button type="button" id="ch-rc">🗑</button><span id="ch-rt">0:00</span><em>● بيسجّل...</em><button type="button" id="ch-rs">إرسال ➤</button></div>';
+    box.innerHTML = '<div class="ch-h"><button type="button" id="ch-x">›</button><b>🎧 خدمة العملاء</b></div><div id="ch-list"></div><div class="ch-f"><textarea id="ch-t" rows="1" placeholder="اكتب رسالتك..." maxlength="1000"></textarea><button type="button" id="ch-img" aria-label="صورة">📎</button><button type="button" id="ch-pk" aria-label="ملصقات وإيموجي">😊</button><button type="button" id="ch-m" aria-label="رسالة صوتية">🎤</button><button type="button" id="ch-s">إرسال</button></div><div class="pkp" hidden><div class="pkt"><button type="button" class="pkb on" data-k="st">ملصقات</button><button type="button" class="pkb" data-k="em">إيموجي</button></div><div class="pkg"></div></div><div class="ch-r" hidden><button type="button" id="ch-rc">🗑</button><span id="ch-rt">0:00</span><em>● بيسجّل...</em><button type="button" id="ch-rs">إرسال ➤</button></div>';
     document.body.appendChild(box); document.body.style.overflow = 'hidden';
     const close = () => { clearInterval(timer); if (typeof rc !== 'undefined' && rc) rc.cancel(); box.querySelectorAll('.vp').forEach(b => { if (b._a) b._a.pause(); }); box.remove(); document.body.style.overflow = ''; box = null; };
     box.querySelector('#ch-x').onclick = close;
@@ -713,6 +713,66 @@ document.addEventListener('click', e => { const a = e.target && e.target.closest
      t.dispatchEvent(new Event('input',{bubbles:true})); return; }
    var tab=ev.target.closest('.pkb');
    if(tab){ var pan2=tab.closest('.pkp'); [].forEach.call(pan2.querySelectorAll('.pkb'),function(b){ b.classList.toggle('on', b===tab); }); fill(pan2.querySelector('.pkg'), tab.getAttribute('data-k')); }
+ });
+})();
+
+(function(){
+ if(window.__IMGS) return; window.__IMGS=1;
+ var SU='https://aiqfiiuozweqbqlgivqj.supabase.co', AK='sb_publishable_POz8lTd9lNj2xId7tzghHQ_dkEbX3n9';
+ window.IMGF=function(x){ var m=/^\[\[img\]\](https:\/\/\S+)$/.exec(String((x&&x.b)||'')); if(!m) return null; return '<img class="cimg" src="'+m[1].replace(/"/g,'')+'" alt="صورة" loading="lazy">'; };
+ function shrink(file,cb){
+   var img=new Image(), fr=new FileReader();
+   fr.onload=function(){ img.onload=function(){
+     var mx=1280, w=img.width, h=img.height;
+     if(w>mx||h>mx){ var s=Math.min(mx/w,mx/h); w=Math.round(w*s); h=Math.round(h*s); }
+     var c=document.createElement('canvas'); c.width=w; c.height=h;
+     try{ c.getContext('2d').drawImage(img,0,0,w,h); }catch(e){ return cb(file); }
+     c.toBlob(function(b){ cb(b||file); },'image/jpeg',0.72);
+   }; img.onerror=function(){ cb(file); }; img.src=fr.result; };
+   fr.onerror=function(){ cb(file); }; fr.readAsDataURL(file);
+ }
+ function phone(){ try{ if(typeof CHP!=='undefined' && CHP && CHP.phone) return CHP.phone; }catch(e){} try{ return (store.get('reg',{})||{}).phone||'x'; }catch(e){ return 'x'; } }
+ function up(blob,cb){
+   var path=String(phone()).replace(/[^0-9]/g,'')+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,7)+'.jpg';
+   fetch(SU+'/storage/v1/object/chatimg/'+path,{method:'POST',headers:{apikey:AK,Authorization:'Bearer '+AK,'Content-Type':'image/jpeg'},body:blob})
+     .then(function(r){ if(!r.ok) throw new Error('up'+r.status); cb(null, SU+'/storage/v1/object/public/chatimg/'+path); })
+     .catch(function(e){ cb(e); });
+ }
+ function busy(on){ var b=document.getElementById('imgbusy'); if(!on){ if(b) b.remove(); return; } if(b) return; b=document.createElement('div'); b.id='imgbusy'; b.innerHTML='<em>بترفع الصورة…</em>'; document.body.appendChild(b); }
+ async function sendImg(url){
+   try{
+     if(typeof PIN!=='undefined' && typeof CHP!=='undefined' && CHP && CHP.phone){
+       var r=await rpc('admin_chat_send',{p_pin:PIN,p_phone:CHP.phone,p_body:'[[img]]'+url}).catch(function(){return null;});
+       if(r&&r.ok){ var cl=document.querySelector('#chatbox .cl'); if(cl) cl.dataset.k=''; openChatThread(CHP.phone,CHP.name,true); } else alert('الصورة ماتبعتتش، جرّب تاني');
+       return;
+     }
+     var reg=store.get('reg',{})||{};
+     var res=await fetch(SU+'/rest/v1/rpc/chat_send',{method:'POST',headers:{apikey:AK,Authorization:'Bearer '+AK,'Content-Type':'application/json'},body:JSON.stringify({p_phone:reg.phone,p_did:localStorage.getItem('did')||'',p_body:'[[img]]'+url})});
+     if(!res.ok) alert('الصورة ماتبعتتش، جرّب تاني');
+   }catch(e){ alert('الصورة ماتبعتتش، جرّب تاني'); }
+ }
+ function ensure(){
+   if(document.getElementById('asheet')) return;
+   var s=document.createElement('div'); s.id='asheet'; s.hidden=true;
+   s.innerHTML='<button type="button" class="asb" data-pick="g"><b>🖼️</b><span>المعرض</span></button><button type="button" class="asb" data-pick="c"><b>📷</b><span>الكاميرا</span></button>';
+   document.body.appendChild(s);
+   var i1=document.createElement('input'); i1.type='file'; i1.accept='image/*'; i1.id='afile_g'; i1.hidden=true; document.body.appendChild(i1);
+   var i2=document.createElement('input'); i2.type='file'; i2.accept='image/*'; i2.setAttribute('capture','environment'); i2.id='afile_c'; i2.hidden=true; document.body.appendChild(i2);
+ }
+ document.addEventListener('change',function(ev){
+   var inp=ev.target;
+   if(!inp || (inp.id!=='afile_g' && inp.id!=='afile_c')) return;
+   var f=inp.files && inp.files[0]; inp.value=''; if(!f) return;
+   if(!/^image\//.test(f.type)) { alert('الملف ده مش صورة'); return; }
+   busy(true);
+   shrink(f,function(blob){ up(blob,function(err,url){ busy(false); if(err||!url){ alert('الصورة ماترفعتش، جرّب تاني'); return; } sendImg(url); }); });
+ });
+ document.addEventListener('click',function(ev){
+   var t=ev.target;
+   if(t.closest && t.closest('#chimg,#ch-img')){ ensure(); var s=document.getElementById('asheet'); if(s){ s.hidden=!s.hidden; } return; }
+   var b=t.closest && t.closest('.asb');
+   if(b){ var s2=document.getElementById('asheet'); if(s2) s2.hidden=true; var id=b.getAttribute('data-pick')==='c'?'afile_c':'afile_g'; var el=document.getElementById(id); if(el) el.click(); return; }
+   var s3=document.getElementById('asheet'); if(s3 && !s3.hidden && !t.closest('#asheet')) s3.hidden=true;
  });
 })();
 
