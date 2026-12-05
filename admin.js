@@ -855,19 +855,30 @@ function beep() {
     });
   } catch (e) {}
 }
+function hideAlarm() {
+  const d = document.getElementById('alarmbar');
+  if (d) d.style.display = 'none';
+  clearTimeout(alarm.t); clearInterval(alarm.f);
+  document.title = 'إدارة المتجر';
+}
 function alarm(title, body, open) {
   try { beep(); } catch (e) {}
   try { if (navigator.vibrate) navigator.vibrate([500, 180, 500, 180, 800]); } catch (e) {}
   let d = document.getElementById('alarmbar');
   if (!d) {
     d = document.createElement('div'); d.id = 'alarmbar'; document.body.appendChild(d);
-    d.addEventListener('click', () => { d.hidden = true; const o = d.dataset.open || 'orders'; showSec(o); if (o === 'chats') { CHP = null; loadChats(); } else if (o === 'orders') loadOrders(); });
+    d.addEventListener('click', () => {
+      const o = d.dataset.open || 'orders';
+      hideAlarm();
+      showSec(o);
+      if (o === 'chats') { CHP = null; loadChats(); } else if (o === 'orders') loadOrders();
+    });
   }
   d.dataset.open = open || 'orders';
   d.innerHTML = '<b>' + esc(title) + '</b><span>' + esc(body) + '</span>';
-  d.hidden = false;
-  clearTimeout(alarm.t); alarm.t = setTimeout(() => { d.hidden = true; }, 20000);
-  let f = 0; clearInterval(alarm.f); alarm.f = setInterval(() => { document.title = (f++ % 2 ? '' : '🔔 ') + 'إدارة المتجر'; if (f > 14) { clearInterval(alarm.f); document.title = 'إدارة المتجر'; } }, 900);
+  d.style.display = 'flex';
+  clearTimeout(alarm.t); alarm.t = setTimeout(hideAlarm, 8000);
+  let f = 0; clearInterval(alarm.f); alarm.f = setInterval(() => { document.title = (f++ % 2 ? '' : '🔔 ') + 'إدارة المتجر'; if (f > 10) { clearInterval(alarm.f); document.title = 'إدارة المتجر'; } }, 900);
 }
 async function chatBadge() { if (!PIN) return; const r = await rpc('admin_chat_unread', { p_pin: PIN }).catch(() => null); const n = r && r.ok && typeof r.data === 'number' ? r.data : 0; [['#nbchat'], ['#chbadge'], ['#csbadge']].forEach(([s]) => { const e = $(s); if (e) { e.textContent = n; e.hidden = !n; } }); const bell = $('#csbell'); if (bell) bell.classList.toggle('on', n > 0); if (LASTUN !== null && n > LASTUN) alarm('رسالة جديدة من عميل 💬', n + (n === 1 ? ' رسالة مش مقروءة' : ' رسايل مش مقروءة'), 'chats'); LASTUN = n; }
 async function orderWatch() {
@@ -881,14 +892,20 @@ async function orderWatch() {
 }
 setInterval(() => { if (!document.hidden && PIN) orderWatch(); }, 20000);
 setTimeout(() => { if (PIN) orderWatch(); }, 6000);
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#csbell'); if (b) { const ab = document.getElementById('alarmbar'); if (ab) ab.hidden = true; CHP = null; showSec('chats'); loadChats(); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#csbell'); if (b) { hideAlarm(); CHP = null; showSec('chats'); loadChats(); } });
 async function loadChats() {
   const box = $('#chatbox'); if (CHP) { openChatThread(CHP.phone, CHP.name, true); return; }
   if (!box.innerHTML.trim()) box.innerHTML = '<div class="hint2">بيحمّل...</div>';
   const r = await rpc('admin_chat_list', { p_pin: PIN }).catch(() => null);
   if (CHP) return;
   if (!r || !r.ok || !Array.isArray(r.data)) { box.innerHTML = '<div class="msg err">مشكلة في التحميل، جرّب تاني</div>'; return; }
-  box.innerHTML = r.data.length ? r.data.map(x => `<button type="button" class="cli ${x.unread ? 'un' : ''}" data-chat="${esc(x.phone)}" data-nm="${esc(x.name)}"><div class="cn"><b>${esc(x.name)}</b><small>${x.ls === 'a' ? 'إنت: ' : ''}${/^v:\d+$/.test(x.last) ? '🎤 رسالة صوتية' : esc(x.last)}</small></div><div style="text-align:left"><em>${esc(chT(x.at))}</em>${x.unread ? `<div class="ub">${+x.unread}</div>` : ''}</div></button>`).join('') : '<div class="hint2" style="padding:18px 4px;text-align:center">لسه مفيش رسايل من العملاء.</div>';
+  box.innerHTML = r.data.length ? `<div class="walist">` + r.data.map(x => {
+    const nm = String(x.name || x.phone || '?').trim();
+    const ini = esc(nm.charAt(0) || '?');
+    let h = 0; for (let i = 0; i < String(x.phone || '').length; i++) h = (h * 31 + String(x.phone).charCodeAt(i)) % 360;
+    const prev = x.ls === 'a' ? '<b class="wtk">✓ </b>' : '';
+    return `<button type="button" class="cli wa ${x.unread ? 'un' : ''}" data-chat="${esc(x.phone)}" data-nm="${esc(x.name)}"><div class="wa-av" style="background:hsl(${h},34%,40%)">${ini}</div><div class="cn"><b>${esc(nm)}</b><small>${prev}${/^v:\d+$/.test(x.last) ? '🎤 رسالة صوتية' : esc(x.last)}</small></div><div class="wa-meta"><em>${esc(chT(x.at))}</em>${x.unread ? `<span class="wa-ub">${+x.unread}</span>` : ''}</div></button>`;
+  }).join('') + `</div>` : '<div class="hint2" style="padding:18px 4px;text-align:center">لسه مفيش رسايل من العملاء.</div>';
   chatBadge();
 }
 
@@ -911,10 +928,14 @@ const VREC = {
 
 async function openChatThread(phone, name, quiet) {
   CHP = { phone, name }; const box = $('#chatbox');
-  if (!quiet || !box.querySelector('.cth')) { box.innerHTML = `<div class="cth"><div class="chd"><button type="button" id="chback">‹ كل المحادثات</button><b>${esc(name)}</b><a href="https://wa.me/20${String(phone).replace(/^0/, '')}" target="_blank" rel="noopener">واتساب</a></div><div class="cl"></div><div class="cf"><textarea id="cht" rows="1" placeholder="اكتب ردك..." maxlength="1000"></textarea><button type="button" id="chmic" aria-label="صوت">🎤</button><button type="button" id="chsend">إرسال</button></div><div class="cr" hidden><button type="button" id="chrc">🗑</button><span id="chrt">0:00</span><em>● بيسجّل...</em><button type="button" id="chrs">إرسال ➤</button></div></div>`; }
+  if (!quiet || !box.querySelector('.cth')) {
+    const nm0 = String(name || phone || '?').trim(); const ini0 = esc(nm0.charAt(0) || '?');
+    let h0 = 0; for (let i = 0; i < String(phone || '').length; i++) h0 = (h0 * 31 + String(phone).charCodeAt(i)) % 360;
+    box.innerHTML = `<div class="cth wa"><div class="chd wa-hd"><button type="button" id="chback" class="wa-back">‹</button><div class="wa-av" style="background:hsl(${h0},34%,40%)">${ini0}</div><div class="wa-hn"><b>${esc(nm0)}</b><small>${esc(phone)}</small></div><a class="wa-wa" href="https://wa.me/20${String(phone).replace(/^0/, '')}" target="_blank" rel="noopener" aria-label="واتساب">واتساب</a></div><div class="cl wa-body"></div><div class="cf wa-cf"><textarea id="cht" rows="1" placeholder="رسالة" maxlength="1000"></textarea><button type="button" id="chmic" class="wa-mic" aria-label="تسجيل صوتي">🎤</button><button type="button" id="chsend" class="wa-send" aria-label="إرسال">➤</button></div><div class="cr" hidden><button type="button" id="chrc">🗑</button><span id="chrt">0:00</span><em>● بيسجّل...</em><button type="button" id="chrs">إرسال ➤</button></div></div>`;
+  }
   const r = await rpc('admin_chat_get', { p_pin: PIN, p_phone: phone }).catch(() => null); if (!r || !r.ok || !Array.isArray(r.data) || !CHP) return;
   const cl = box.querySelector('.cl'); if (!cl) return; const key = r.data.map(x => x.id).join(','); if (cl.dataset.k === key) return; cl.dataset.k = key; const end = cl.scrollHeight - cl.scrollTop - cl.clientHeight < 80 || !cl.dataset.f;
-  cl.innerHTML = r.data.map(x => `<div class="cm ${x.s}">${VREC.btn(x) || `<span>${esc(x.b)}</span>`}<i>${esc(chT(x.t))}</i></div>`).join(''); if (end) { cl.scrollTop = cl.scrollHeight; cl.dataset.f = '1'; } chatBadge();
+  cl.innerHTML = r.data.map(x => `<div class="cm ${x.s}">${VREC.btn(x) || `<span>${esc(x.b)}</span>`}<i>${esc(chT(x.t))}${x.s === 'a' ? '<b class="tk">✓✓</b>' : ''}</i></div>`).join(''); if (end) { cl.scrollTop = cl.scrollHeight; cl.dataset.f = '1'; } chatBadge();
 }
 document.addEventListener('click', async e => {
   const c = e.target.closest && e.target.closest('[data-chat]'); if (c) { openChatThread(c.dataset.chat, c.dataset.nm); return; }
