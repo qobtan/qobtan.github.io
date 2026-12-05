@@ -928,6 +928,7 @@ const VREC = {
 
 async function openChatThread(phone, name, quiet) {
   CHP = { phone, name }; const box = $('#chatbox');
+  try { hideAlarm(); } catch (e) {}
   if (!quiet || !box.querySelector('.cth')) {
     const nm0 = String(name || phone || '?').trim(); const ini0 = esc(nm0.charAt(0) || '?');
     let h0 = 0; for (let i = 0; i < String(phone || '').length; i++) h0 = (h0 * 31 + String(phone).charCodeAt(i)) % 360;
