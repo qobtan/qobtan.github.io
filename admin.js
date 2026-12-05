@@ -932,7 +932,7 @@ async function openChatThread(phone, name, quiet) {
   if (!quiet || !box.querySelector('.cth')) {
     const nm0 = String(name || phone || '?').trim(); const ini0 = esc(nm0.charAt(0) || '?');
     let h0 = 0; for (let i = 0; i < String(phone || '').length; i++) h0 = (h0 * 31 + String(phone).charCodeAt(i)) % 360;
-    box.innerHTML = `<div class="cth wa wa-full"><div class="chd wa-hd"><button type="button" id="chback" class="wa-back">‹</button><div class="wa-av" style="background:hsl(${h0},34%,40%)">${ini0}</div><div class="wa-hn"><b>${esc(nm0)}</b><small>${esc(phone)}</small></div><a class="wa-wa" href="https://wa.me/20${String(phone).replace(/^0/, '')}" target="_blank" rel="noopener" aria-label="واتساب">واتساب</a></div><div class="cl wa-body"></div><div class="cf wa-cf"><div class="wa-in"><button type="button" id="chcam" class="wa-pk" aria-label="الكاميرا">📷</button><button type="button" id="chimg" class="wa-pk" aria-label="المعرض">📎</button><textarea id="cht" rows="1" placeholder="مراسلة" maxlength="1000"></textarea></div><button type="button" id="chmic" class="wa-mic" aria-label="تسجيل صوتي">🎤</button><button type="button" id="chsend" class="wa-send" aria-label="إرسال" style="display:none">➤</button></div><div class="cr" hidden><button type="button" id="chrc">🗑</button><span id="chrt">0:00</span><em>● بيسجّل...</em><button type="button" id="chrs">إرسال ➤</button></div></div>`;
+    box.innerHTML = `<div class="cth wa wa-full"><div class="chd wa-hd"><button type="button" id="chback" class="wa-back">‹</button><div class="wa-av" style="background:hsl(${h0},34%,40%)">${ini0}</div><div class="wa-hn"><b>${esc(nm0)}</b><small>${esc(phone)}</small></div><a class="wa-wa" href="https://wa.me/20${String(phone).replace(/^0/, '')}" target="_blank" rel="noopener" aria-label="واتساب">واتساب</a></div><div class="cl wa-body"></div><div class="cf wa-cf"><div class="wa-in"><button type="button" id="chcam" class="wa-pk" aria-label="الكاميرا"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8.6A2.6 2.6 0 0 1 5.6 6h1.5l1.1-1.5a2 2 0 0 1 1.6-.8h4.4a2 2 0 0 1 1.6.8L16.9 6h1.5A2.6 2.6 0 0 1 21 8.6v7.8A2.6 2.6 0 0 1 18.4 19H5.6A2.6 2.6 0 0 1 3 16.4z"/><circle cx="12" cy="12.4" r="3.3"/></svg></button><button type="button" id="chimg" class="wa-pk" aria-label="المعرض"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20.5 11.6 12.3 19.8a5.4 5.4 0 0 1-7.6-7.6l8.6-8.6a3.6 3.6 0 0 1 5.1 5.1l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></button><textarea id="cht" rows="1" placeholder="مراسلة" maxlength="1000"></textarea></div><button type="button" id="chmic" class="wa-mic" aria-label="تسجيل صوتي" data-mode="m"><svg class="ic-mic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3.2a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3z"/><path d="M5.2 11.2a6.8 6.8 0 0 0 13.6 0"/><path d="M12 18v3"/><path d="M8.6 21h6.8"/></svg><svg class="ic-send" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3.4 20.4 20.9 12a.65.65 0 0 0 0-1.1L3.4 2.6a.6.6 0 0 0-.83.72L5.1 9.5 14.6 12 5.1 14.5l-2.53 6.18a.6.6 0 0 0 .83.72z"/></svg></button><button type="button" id="chsend" class="wa-send" aria-label="إرسال" style="display:none"><svg class="ic-send" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3.4 20.4 20.9 12a.65.65 0 0 0 0-1.1L3.4 2.6a.6.6 0 0 0-.83.72L5.1 9.5 14.6 12 5.1 14.5l-2.53 6.18a.6.6 0 0 0 .83.72z"/></svg></button></div><div class="cr" hidden><button type="button" id="chrc">🗑</button><span id="chrt">0:00</span><em>● بيسجّل...</em><button type="button" id="chrs">إرسال ➤</button></div></div>`;
   }
   const r = await rpc('admin_chat_get', { p_pin: PIN, p_phone: phone }).catch(() => null); if (!r || !r.ok || !Array.isArray(r.data) || !CHP) return;
   const cl = box.querySelector('.cl'); if (!cl) return; const key = r.data.map(x => x.id).join(','); if (cl.dataset.k === key) return; cl.dataset.k = key; const end = cl.scrollHeight - cl.scrollTop - cl.clientHeight < 80 || !cl.dataset.f; const prevTop = cl.scrollTop;
@@ -1028,7 +1028,7 @@ document.addEventListener('click', async e => {
    var sc=t.closest('.cth')||t.closest('#chat'); if(!sc) return;
    var mic=sc.querySelector('#chmic')||sc.querySelector('#ch-m'); if(!mic) return;
    var has=t.value.trim().length>0;
-   mic.dataset.mode=has?'s':'m'; mic.textContent=has?'➤':'🎤';
+   mic.dataset.mode=has?'s':'m';
  });
  document.addEventListener('click', function(ev){
    var t=ev.target;
@@ -1042,7 +1042,59 @@ document.addEventListener('click', async e => {
      var sc=mic.closest('.cth')||mic.closest('#chat');
      var send=sc && (sc.querySelector('#chsend')||sc.querySelector('#ch-s'));
      if(send){ send.click(); }
-     setTimeout(function(){ mic.dataset.mode='m'; mic.textContent='🎤'; }, 400);
+     setTimeout(function(){ mic.dataset.mode='m'; }, 400);
    }
  }, true);
+})();
+/* full-screen image viewer (WhatsApp style) */
+(function () {
+  var ov = null, sc = 1, tx = 0, ty = 0, d0 = 0, s0 = 1, lastTap = 0, baseX = 0, baseY = 0;
+  function el() { return ov && ov.querySelector('img'); }
+  function apply() { var im = el(); if (!im) return; im.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')'; }
+  function reset() { sc = 1; tx = 0; ty = 0; }
+  function close() { if (ov && ov.parentNode) ov.parentNode.removeChild(ov); ov = null; reset(); }
+  function open(src) {
+    close();
+    ov = document.createElement('div');
+    ov.className = 'imgview';
+    ov.innerHTML = '<img alt="" src="' + String(src).replace(/"/g, '&quot;') + '">' +
+      '<button type="button" class="imgview-x" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    document.body.appendChild(ov);
+    var im = el();
+    im.style.transformOrigin = 'center center';
+    ov.addEventListener('click', function (e) {
+      if (e.target === ov || (e.target.closest && e.target.closest('.imgview-x'))) close();
+    });
+    ov.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 2) {
+        d0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        s0 = sc;
+      } else if (e.touches.length === 1 && sc > 1.05) {
+        baseX = e.touches[0].clientX - tx; baseY = e.touches[0].clientY - ty;
+      }
+    }, { passive: true });
+    ov.addEventListener('touchmove', function (e) {
+      if (e.touches.length === 2 && d0 > 0) {
+        var d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        sc = Math.min(5, Math.max(1, s0 * d / d0));
+        if (sc <= 1.02) { sc = 1; tx = 0; ty = 0; }
+        apply(); e.preventDefault();
+      } else if (e.touches.length === 1 && sc > 1.05) {
+        tx = e.touches[0].clientX - baseX; ty = e.touches[0].clientY - baseY; apply(); e.preventDefault();
+      }
+    }, { passive: false });
+    ov.addEventListener('touchend', function () {
+      if (sc <= 1.02) { sc = 1; tx = 0; ty = 0; apply(); }
+      d0 = 0;
+      var now = Date.now();
+      if (now - lastTap < 300) { sc = sc > 1.05 ? 1 : 2.6; if (sc === 1) { tx = 0; ty = 0; } apply(); }
+      lastTap = now;
+    });
+  }
+  window.QIMG = open;
+  document.addEventListener('click', function (e) {
+    var im = e.target && e.target.closest ? e.target.closest('img.cimg') : null;
+    if (!im || !im.src) return;
+    e.preventDefault(); e.stopPropagation(); open(im.src);
+  }, true);
 })();
