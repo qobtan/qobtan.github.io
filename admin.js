@@ -932,7 +932,7 @@ async function openChatThread(phone, name, quiet) {
   if (!quiet || !box.querySelector('.cth')) {
     const nm0 = String(name || phone || '?').trim(); const ini0 = esc(nm0.charAt(0) || '?');
     let h0 = 0; for (let i = 0; i < String(phone || '').length; i++) h0 = (h0 * 31 + String(phone).charCodeAt(i)) % 360;
-    box.innerHTML = `<div class="cth wa"><div class="chd wa-hd"><button type="button" id="chback" class="wa-back">‹</button><div class="wa-av" style="background:hsl(${h0},34%,40%)">${ini0}</div><div class="wa-hn"><b>${esc(nm0)}</b><small>${esc(phone)}</small></div><a class="wa-wa" href="https://wa.me/20${String(phone).replace(/^0/, '')}" target="_blank" rel="noopener" aria-label="واتساب">واتساب</a></div><div class="cl wa-body"></div><div class="cf wa-cf"><textarea id="cht" rows="1" placeholder="رسالة" maxlength="1000"></textarea><button type="button" id="chmic" class="wa-mic" aria-label="تسجيل صوتي">🎤</button><button type="button" id="chsend" class="wa-send" aria-label="إرسال">➤</button></div><div class="cr" hidden><button type="button" id="chrc">🗑</button><span id="chrt">0:00</span><em>● بيسجّل...</em><button type="button" id="chrs">إرسال ➤</button></div></div>`;
+    box.innerHTML = `<div class="cth wa wa-full"><div class="chd wa-hd"><button type="button" id="chback" class="wa-back">‹</button><div class="wa-av" style="background:hsl(${h0},34%,40%)">${ini0}</div><div class="wa-hn"><b>${esc(nm0)}</b><small>${esc(phone)}</small></div><a class="wa-wa" href="https://wa.me/20${String(phone).replace(/^0/, '')}" target="_blank" rel="noopener" aria-label="واتساب">واتساب</a></div><div class="cl wa-body"></div><div class="cf wa-cf"><textarea id="cht" rows="1" placeholder="رسالة" maxlength="1000"></textarea><button type="button" id="chpk" class="wa-pk" aria-label="ملصقات وإيموجي">😊</button><button type="button" id="chmic" class="wa-mic" aria-label="تسجيل صوتي">🎤</button><button type="button" id="chsend" class="wa-send" aria-label="إرسال">➤</button></div><div class="pkp" hidden><div class="pkt"><button type="button" class="pkb on" data-k="st">ملصقات</button><button type="button" class="pkb" data-k="em">إيموجي</button></div><div class="pkg"></div></div><div class="cr" hidden><button type="button" id="chrc">🗑</button><span id="chrt">0:00</span><em>● بيسجّل...</em><button type="button" id="chrs">إرسال ➤</button></div></div>`;
   }
   const r = await rpc('admin_chat_get', { p_pin: PIN, p_phone: phone }).catch(() => null); if (!r || !r.ok || !Array.isArray(r.data) || !CHP) return;
   const cl = box.querySelector('.cl'); if (!cl) return; const key = r.data.map(x => x.id).join(','); if (cl.dataset.k === key) return; cl.dataset.k = key; const end = cl.scrollHeight - cl.scrollTop - cl.clientHeight < 80 || !cl.dataset.f;
@@ -958,3 +958,27 @@ document.addEventListener('click', async e => {
   if (t.closest('#chrc')) { if (ADMREC) ADMREC.cancel(); ADMREC = null; f.hidden = false; rr.hidden = true; return; }
   if (t.closest('#chrs')) { if (ADMREC) { ADMREC.stop(); ADMREC = null; } }
 });
+
+(function(){
+ if(window.__PK) return; window.__PK=1;
+ var EM=('😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😛 😜 🤪 😝 🤗 🤔 🤨 😐 😑 😶 🙄 😏 😣 😥 😮 🤐 😯 😪 😫 🥱 😴 😌 😔 🤤 😓 😢 😭 😱 😨 😰 🥵 🥶 😳 🤯 😬 😲 🥳 😎 🤓 🧐 😕 😟 🙁 😖 😞 😤 😠 😡 🤬 🥺 😩 😫 😳 🤯 😬 😨 😰 😥 🤗 🤔 🤭 🤫 🤥 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👿 👹 👺 🤡 💩 👻 💀 ☠️ 👽 👾 🤖 🎃 😺 😸 😹 😻 😼 😽 🙀 😿 😾').split(' ');
+ var ST=('👍 ❤️ 😂 🔥 🥳 😍 🤝 🙏 💪 🎉 😎 🤩 🥰 😭 😮 💯 ✅ ⚡ 🌟 🎁 ☕ 🐐 🦅 🍀 👑 💎 🙌 ✨ 🌹 🍫 🧿 👏').split(' ');
+ function fill(g,mode){ g.className='pkg'+(mode==='st'?' st':''); g.innerHTML=(mode==='st'?ST:EM).map(function(e){return '<button type="button" class="pkc'+(mode==='st'?' s':'')+'">'+e+'</button>';}).join(''); }
+ function scope(el){ return el.closest('.cth')||el.closest('#chat'); }
+ document.addEventListener('click', function(ev){
+   var pk=ev.target.closest('#chpk,#ch-pk');
+   if(pk){ var p=scope(pk); var pan=p&&p.querySelector('.pkp'); if(!pan) return;
+     var willOpen=pan.hasAttribute('hidden');
+     if(willOpen){ if(!pan.querySelector('.pkc')) fill(pan.querySelector('.pkg'),'st'); pan.removeAttribute('hidden'); } else { pan.setAttribute('hidden',''); }
+     return; }
+   var cell=ev.target.closest('.pkc');
+   if(cell){ var p2=scope(cell); var t=p2&&p2.querySelector('textarea'); if(!t) return;
+     var v=cell.textContent, s=t.selectionStart!=null?t.selectionStart:t.value.length, e2=t.selectionEnd!=null?t.selectionEnd:s;
+     t.value=t.value.slice(0,s)+v+t.value.slice(e2); t.focus();
+     var np=s+v.length; try{ t.setSelectionRange(np,np); }catch(_){}
+     t.dispatchEvent(new Event('input',{bubbles:true})); return; }
+   var tab=ev.target.closest('.pkb');
+   if(tab){ var pan2=tab.closest('.pkp'); [].forEach.call(pan2.querySelectorAll('.pkb'),function(b){ b.classList.toggle('on', b===tab); }); fill(pan2.querySelector('.pkg'), tab.getAttribute('data-k')); }
+ });
+})();
+

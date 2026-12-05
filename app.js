@@ -667,7 +667,7 @@ const VREC = {
   window.openChat = () => {
     if (!(store.get('reg', null))) return; last = '';
     box = document.createElement('div'); box.id = 'chat';
-    box.innerHTML = '<div class="ch-h"><button type="button" id="ch-x">›</button><b>🎧 خدمة العملاء</b></div><div id="ch-list"></div><div class="ch-f"><textarea id="ch-t" rows="1" placeholder="اكتب رسالتك..." maxlength="1000"></textarea><button type="button" id="ch-m" aria-label="رسالة صوتية">🎤</button><button type="button" id="ch-s">إرسال</button></div><div class="ch-r" hidden><button type="button" id="ch-rc">🗑</button><span id="ch-rt">0:00</span><em>● بيسجّل...</em><button type="button" id="ch-rs">إرسال ➤</button></div>';
+    box.innerHTML = '<div class="ch-h"><button type="button" id="ch-x">›</button><b>🎧 خدمة العملاء</b></div><div id="ch-list"></div><div class="ch-f"><textarea id="ch-t" rows="1" placeholder="اكتب رسالتك..." maxlength="1000"></textarea><button type="button" id="ch-pk" aria-label="ملصقات وإيموجي">😊</button><button type="button" id="ch-m" aria-label="رسالة صوتية">🎤</button><button type="button" id="ch-s">إرسال</button></div><div class="pkp" hidden><div class="pkt"><button type="button" class="pkb on" data-k="st">ملصقات</button><button type="button" class="pkb" data-k="em">إيموجي</button></div><div class="pkg"></div></div><div class="ch-r" hidden><button type="button" id="ch-rc">🗑</button><span id="ch-rt">0:00</span><em>● بيسجّل...</em><button type="button" id="ch-rs">إرسال ➤</button></div>';
     document.body.appendChild(box); document.body.style.overflow = 'hidden';
     const close = () => { clearInterval(timer); if (typeof rc !== 'undefined' && rc) rc.cancel(); box.querySelectorAll('.vp').forEach(b => { if (b._a) b._a.pause(); }); box.remove(); document.body.style.overflow = ''; box = null; };
     box.querySelector('#ch-x').onclick = close;
@@ -692,3 +692,27 @@ const VREC = {
 document.addEventListener('click', e => { const a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href') || ''; if (/^(https?:\/\/(wa\.me|api\.whatsapp\.com)|whatsapp:|tel:|mailto:)/i.test(h)) { e.preventDefault(); location.href = h; } }, true);
 
 ;(function(){try{const r=store.get('reg',null);if(!r||!r.phone||!window.AndroidFCM||!AndroidFCM.hwid)return;const hw=String(AndroidFCM.hwid()||'');if(!hw)return;fetch(SUPA_URL+'/rest/v1/rpc/app_bind',{method:'POST',headers:{apikey:SUPA_ANON,Authorization:'Bearer '+SUPA_ANON,'Content-Type':'application/json'},body:JSON.stringify({p_phone:r.phone,p_did:localStorage.getItem('did')||'',p_hw:hw})}).catch(()=>{});}catch(e){}})();
+
+(function(){
+ if(window.__PK) return; window.__PK=1;
+ var EM=('😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😛 😜 🤪 😝 🤗 🤔 🤨 😐 😑 😶 🙄 😏 😣 😥 😮 🤐 😯 😪 😫 🥱 😴 😌 😔 🤤 😓 😢 😭 😱 😨 😰 🥵 🥶 😳 🤯 😬 😲 🥳 😎 🤓 🧐 😕 😟 🙁 😖 😞 😤 😠 😡 🤬 🥺 😩 😫 😳 🤯 😬 😨 😰 😥 🤗 🤔 🤭 🤫 🤥 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👿 👹 👺 🤡 💩 👻 💀 ☠️ 👽 👾 🤖 🎃 😺 😸 😹 😻 😼 😽 🙀 😿 😾').split(' ');
+ var ST=('👍 ❤️ 😂 🔥 🥳 😍 🤝 🙏 💪 🎉 😎 🤩 🥰 😭 😮 💯 ✅ ⚡ 🌟 🎁 ☕ 🐐 🦅 🍀 👑 💎 🙌 ✨ 🌹 🍫 🧿 👏').split(' ');
+ function fill(g,mode){ g.className='pkg'+(mode==='st'?' st':''); g.innerHTML=(mode==='st'?ST:EM).map(function(e){return '<button type="button" class="pkc'+(mode==='st'?' s':'')+'">'+e+'</button>';}).join(''); }
+ function scope(el){ return el.closest('.cth')||el.closest('#chat'); }
+ document.addEventListener('click', function(ev){
+   var pk=ev.target.closest('#chpk,#ch-pk');
+   if(pk){ var p=scope(pk); var pan=p&&p.querySelector('.pkp'); if(!pan) return;
+     var willOpen=pan.hasAttribute('hidden');
+     if(willOpen){ if(!pan.querySelector('.pkc')) fill(pan.querySelector('.pkg'),'st'); pan.removeAttribute('hidden'); } else { pan.setAttribute('hidden',''); }
+     return; }
+   var cell=ev.target.closest('.pkc');
+   if(cell){ var p2=scope(cell); var t=p2&&p2.querySelector('textarea'); if(!t) return;
+     var v=cell.textContent, s=t.selectionStart!=null?t.selectionStart:t.value.length, e2=t.selectionEnd!=null?t.selectionEnd:s;
+     t.value=t.value.slice(0,s)+v+t.value.slice(e2); t.focus();
+     var np=s+v.length; try{ t.setSelectionRange(np,np); }catch(_){}
+     t.dispatchEvent(new Event('input',{bubbles:true})); return; }
+   var tab=ev.target.closest('.pkb');
+   if(tab){ var pan2=tab.closest('.pkp'); [].forEach.call(pan2.querySelectorAll('.pkb'),function(b){ b.classList.toggle('on', b===tab); }); fill(pan2.querySelector('.pkg'), tab.getAttribute('data-k')); }
+ });
+})();
+

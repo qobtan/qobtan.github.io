@@ -315,6 +315,33 @@ a{color:var(--gold3)}
 #chatbox .cm i{justify-content:flex-end}
 #chatbox .cm.a i{justify-content:flex-start}
 </style>
+<style>
+#chatbox .cth.wa-full{position:fixed;inset:0;z-index:99990;height:100dvh;width:100vw;max-width:100vw;border-radius:0;margin:0}
+#chatbox .cth.wa-full .wa-body{padding:10px 8px}
+#chatbox .cth.wa-full .cm{max-width:85%;font-size:16px;line-height:1.45;padding:7px 10px 5px}
+#chatbox .cth.wa-full .wa-hd{padding:calc(env(safe-area-inset-top) + 8px) 10px 8px}
+#chatbox .wa-hd .wa-hn b{font-size:17px !important}
+#chatbox .wa-hd .wa-av{width:42px;height:42px;font-size:17px}
+#chatbox .wa-cf{padding:6px 8px calc(env(safe-area-inset-bottom) + 8px)}
+#chatbox .wa-cf textarea{font-size:16px !important;min-height:46px}
+#chatbox .wa-mic,#chatbox .wa-send{width:48px;height:48px;font-size:20px}
+#chatbox .cli.wa{padding:12px}
+#chatbox .cli.wa .wa-av{width:52px;height:52px;font-size:21px}
+#chatbox .cli.wa b{font-size:16.5px !important}
+#chatbox .cli.wa small{font-size:14.5px !important}
+</style>
+<style>
+#chatbox .wa-pk{flex:none;width:44px;height:44px;border-radius:50%;background:transparent !important;border:0 !important;font-size:22px;padding:0 !important;display:flex;align-items:center;justify-content:center}
+#chatbox .pkp{background:#1f2c34;border-top:1px solid #2a3942;max-height:250px;overflow:auto;padding:6px 6px calc(env(safe-area-inset-bottom) + 6px)}
+#chatbox .pkp[hidden]{display:none}
+#chatbox .pkt{display:flex;gap:6px;padding:2px 4px 6px}
+#chatbox .pkb{flex:1;border:0;border-radius:14px;padding:7px 0;background:#2a3942 !important;color:#8696a0 !important;font:inherit;font-size:13.5px;font-weight:700}
+#chatbox .pkb.on{background:#00a884 !important;color:#0b141a !important}
+#chatbox .pkg{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+#chatbox .pkg.st{grid-template-columns:repeat(5,1fr)}
+#chatbox .pkc{border:0;background:none !important;font-size:24px;line-height:1;padding:4px 0;cursor:pointer}
+#chatbox .pkc.s{font-size:40px;padding:2px 0}
+</style>
 </head>
 <body>
 <div class="awrap">
