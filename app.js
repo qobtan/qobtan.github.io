@@ -746,7 +746,7 @@ document.addEventListener('click', e => { const a = e.target && e.target.closest
  });
  document.addEventListener('click',function(ev){
    var t=ev.target;
-   if(t.closest && t.closest('#chimg,#ch-img')){ ensure(); var pn=document.querySelector('.pkp'); if(pn) pn.hidden=true; var s=document.getElementById('asheet'); if(s){ s.hidden=!s.hidden; } return; }
+   if(t.closest && t.closest('#chimg,#ch-img')){ ensure(); var pn=document.querySelector('.pkp'); if(pn) pn.hidden=true; var sh0=document.getElementById('asheet'); if(sh0) sh0.hidden=true; var g0=document.getElementById('afile_g'); if(g0) g0.click(); return; }
    var b=t.closest && t.closest('.asb');
    if(b){ var s2=document.getElementById('asheet'); if(s2) s2.hidden=true; var id=b.getAttribute('data-pick')==='c'?'afile_c':'afile_g'; var el=document.getElementById(id); if(el) el.click(); return; }
    var s3=document.getElementById('asheet'); if(s3 && !s3.hidden && !t.closest('#asheet')) s3.hidden=true;
