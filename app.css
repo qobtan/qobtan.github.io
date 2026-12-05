@@ -423,7 +423,7 @@ html,body{background:#0b141a !important}
 #chat .ch-f{align-items:flex-end !important;gap:8px !important}
 #chat .ch-in{flex:1;display:flex;align-items:flex-end;gap:4px;background:#2a3942;border-radius:24px;padding:4px 6px;min-height:46px}
 #chat .ch-in textarea{flex:1;background:transparent !important;border:0 !important;border-radius:0 !important;padding:10px 4px !important;color:#fff !important;font-size:16px !important;max-height:100px;resize:none;min-height:38px !important}
-#chat #ch-img{width:40px !important;height:40px !important;border-radius:50%;background:transparent !important;color:#aebac1 !important;font-size:20px;padding:0 !important;display:flex;align-items:center;justify-content:center;border:0 !important;box-shadow:none !important}
+#chat #ch-img,#chat #ch-cam{width:40px !important;height:40px !important;border-radius:50%;background:transparent !important;color:#aebac1 !important;font-size:20px;padding:0 !important;display:flex;align-items:center;justify-content:center;border:0 !important;box-shadow:none !important}
 #chat .ch-f{background:#0b141a !important;padding:8px 10px calc(env(safe-area-inset-bottom, 0px) + 12px) !important;gap:8px !important;align-items:flex-end !important}
 #chat .ch-f[hidden]{display:none !important}
 #chat #ch-m,#chat #ch-s{width:46px !important;height:46px !important;flex:none;border-radius:50% !important;background:#00a884 !important;color:#0b141a !important;padding:0 !important;display:flex;align-items:center;justify-content:center;font-size:20px !important;font-weight:800}

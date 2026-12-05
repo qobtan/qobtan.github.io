@@ -667,7 +667,7 @@ const VREC = {
   window.openChat = () => {
     if (!(store.get('reg', null))) return; last = '';
     box = document.createElement('div'); box.id = 'chat';
-    box.innerHTML = '<div class="ch-h"><button type="button" id="ch-x">›</button><b>🎧 خدمة العملاء</b></div><div id="ch-list"></div><div class="ch-f"><div class="ch-in"><button type="button" id="ch-img" aria-label="صورة">📎</button><textarea id="ch-t" rows="1" placeholder="اكتب رسالتك..." maxlength="1000"></textarea></div><button type="button" id="ch-m" aria-label="رسالة صوتية">🎤</button><button type="button" id="ch-s" aria-label="إرسال">➤</button></div><div class="ch-r" hidden><button type="button" id="ch-rc">🗑</button><span id="ch-rt">0:00</span><em>● بيسجّل...</em><button type="button" id="ch-rs">إرسال ➤</button></div>';
+    box.innerHTML = '<div class="ch-h"><button type="button" id="ch-x">›</button><b>🎧 خدمة العملاء</b></div><div id="ch-list"></div><div class="ch-f"><div class="ch-in"><button type="button" id="ch-cam" aria-label="الكاميرا">📷</button><button type="button" id="ch-img" aria-label="المعرض">📎</button><textarea id="ch-t" rows="1" placeholder="مراسلة" maxlength="1000"></textarea></div><button type="button" id="ch-m" aria-label="رسالة صوتية">🎤</button><button type="button" id="ch-s" aria-label="إرسال" style="display:none">➤</button></div><div class="ch-r" hidden><button type="button" id="ch-rc">🗑</button><span id="ch-rt">0:00</span><em>● بيسجّل...</em><button type="button" id="ch-rs">إرسال ➤</button></div>';
     document.body.appendChild(box); document.body.style.overflow = 'hidden';
     const close = () => { clearInterval(timer); if (typeof rc !== 'undefined' && rc) rc.cancel(); box.querySelectorAll('.vp').forEach(b => { if (b._a) b._a.pause(); }); box.remove(); document.body.style.overflow = ''; box = null; };
     box.querySelector('#ch-x').onclick = close;
@@ -753,3 +753,28 @@ document.addEventListener('click', e => { const a = e.target && e.target.closest
  });
 })();
 
+(function(){
+ if(window.__MICSW) return; window.__MICSW=1;
+ document.addEventListener('input', function(ev){
+   var t=ev.target; if(!t || t.tagName!=='TEXTAREA') return;
+   var sc=t.closest('.cth')||t.closest('#chat'); if(!sc) return;
+   var mic=sc.querySelector('#chmic')||sc.querySelector('#ch-m'); if(!mic) return;
+   var has=t.value.trim().length>0;
+   mic.dataset.mode=has?'s':'m'; mic.textContent=has?'➤':'🎤';
+ });
+ document.addEventListener('click', function(ev){
+   var t=ev.target;
+   if(!t || !t.closest) return;
+   var cam=t.closest('#chcam,#ch-cam');
+   if(cam){ ev.preventDefault(); ev.stopPropagation();
+     var ce=document.getElementById('afile_c'); if(ce) ce.click(); return; }
+   var mic=t.closest('#chmic,#ch-m');
+   if(mic && mic.dataset.mode==='s'){
+     ev.preventDefault(); ev.stopPropagation();
+     var sc=mic.closest('.cth')||mic.closest('#chat');
+     var send=sc && (sc.querySelector('#chsend')||sc.querySelector('#ch-s'));
+     if(send){ send.click(); }
+     setTimeout(function(){ mic.dataset.mode='m'; mic.textContent='🎤'; }, 400);
+   }
+ }, true);
+})();

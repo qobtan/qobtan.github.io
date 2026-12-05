@@ -932,7 +932,7 @@ async function openChatThread(phone, name, quiet) {
   if (!quiet || !box.querySelector('.cth')) {
     const nm0 = String(name || phone || '?').trim(); const ini0 = esc(nm0.charAt(0) || '?');
     let h0 = 0; for (let i = 0; i < String(phone || '').length; i++) h0 = (h0 * 31 + String(phone).charCodeAt(i)) % 360;
-    box.innerHTML = `<div class="cth wa wa-full"><div class="chd wa-hd"><button type="button" id="chback" class="wa-back">‹</button><div class="wa-av" style="background:hsl(${h0},34%,40%)">${ini0}</div><div class="wa-hn"><b>${esc(nm0)}</b><small>${esc(phone)}</small></div><a class="wa-wa" href="https://wa.me/20${String(phone).replace(/^0/, '')}" target="_blank" rel="noopener" aria-label="واتساب">واتساب</a></div><div class="cl wa-body"></div><div class="cf wa-cf"><div class="wa-in"><button type="button" id="chimg" class="wa-pk" aria-label="صورة">📎</button><textarea id="cht" rows="1" placeholder="رسالة" maxlength="1000"></textarea></div><button type="button" id="chmic" class="wa-mic" aria-label="تسجيل صوتي">🎤</button><button type="button" id="chsend" class="wa-send" aria-label="إرسال">➤</button></div><div class="cr" hidden><button type="button" id="chrc">🗑</button><span id="chrt">0:00</span><em>● بيسجّل...</em><button type="button" id="chrs">إرسال ➤</button></div></div>`;
+    box.innerHTML = `<div class="cth wa wa-full"><div class="chd wa-hd"><button type="button" id="chback" class="wa-back">‹</button><div class="wa-av" style="background:hsl(${h0},34%,40%)">${ini0}</div><div class="wa-hn"><b>${esc(nm0)}</b><small>${esc(phone)}</small></div><a class="wa-wa" href="https://wa.me/20${String(phone).replace(/^0/, '')}" target="_blank" rel="noopener" aria-label="واتساب">واتساب</a></div><div class="cl wa-body"></div><div class="cf wa-cf"><div class="wa-in"><button type="button" id="chcam" class="wa-pk" aria-label="الكاميرا">📷</button><button type="button" id="chimg" class="wa-pk" aria-label="المعرض">📎</button><textarea id="cht" rows="1" placeholder="مراسلة" maxlength="1000"></textarea></div><button type="button" id="chmic" class="wa-mic" aria-label="تسجيل صوتي">🎤</button><button type="button" id="chsend" class="wa-send" aria-label="إرسال" style="display:none">➤</button></div><div class="cr" hidden><button type="button" id="chrc">🗑</button><span id="chrt">0:00</span><em>● بيسجّل...</em><button type="button" id="chrs">إرسال ➤</button></div></div>`;
   }
   const r = await rpc('admin_chat_get', { p_pin: PIN, p_phone: phone }).catch(() => null); if (!r || !r.ok || !Array.isArray(r.data) || !CHP) return;
   const cl = box.querySelector('.cl'); if (!cl) return; const key = r.data.map(x => x.id).join(','); if (cl.dataset.k === key) return; cl.dataset.k = key; const end = cl.scrollHeight - cl.scrollTop - cl.clientHeight < 80 || !cl.dataset.f; const prevTop = cl.scrollTop;
@@ -1020,3 +1020,29 @@ document.addEventListener('click', async e => {
 })();
 
 (function(){ try{ if(typeof showSec==='function'){ var _s=showSec; window.showSec=function(x){ var a=document.getElementById('asheet'); if(a) a.hidden=true; var b=document.getElementById('imgbusy'); if(b) b.remove(); return _s(x); }; } }catch(e){} })();
+
+(function(){
+ if(window.__MICSW) return; window.__MICSW=1;
+ document.addEventListener('input', function(ev){
+   var t=ev.target; if(!t || t.tagName!=='TEXTAREA') return;
+   var sc=t.closest('.cth')||t.closest('#chat'); if(!sc) return;
+   var mic=sc.querySelector('#chmic')||sc.querySelector('#ch-m'); if(!mic) return;
+   var has=t.value.trim().length>0;
+   mic.dataset.mode=has?'s':'m'; mic.textContent=has?'➤':'🎤';
+ });
+ document.addEventListener('click', function(ev){
+   var t=ev.target;
+   if(!t || !t.closest) return;
+   var cam=t.closest('#chcam,#ch-cam');
+   if(cam){ ev.preventDefault(); ev.stopPropagation();
+     var ce=document.getElementById('afile_c'); if(ce) ce.click(); return; }
+   var mic=t.closest('#chmic,#ch-m');
+   if(mic && mic.dataset.mode==='s'){
+     ev.preventDefault(); ev.stopPropagation();
+     var sc=mic.closest('.cth')||mic.closest('#chat');
+     var send=sc && (sc.querySelector('#chsend')||sc.querySelector('#ch-s'));
+     if(send){ send.click(); }
+     setTimeout(function(){ mic.dataset.mode='m'; mic.textContent='🎤'; }, 400);
+   }
+ }, true);
+})();
