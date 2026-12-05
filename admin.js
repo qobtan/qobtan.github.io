@@ -1019,3 +1019,4 @@ document.addEventListener('click', async e => {
  });
 })();
 
+(function(){ try{ if(typeof showSec==='function'){ var _s=showSec; window.showSec=function(x){ var a=document.getElementById('asheet'); if(a) a.hidden=true; var b=document.getElementById('imgbusy'); if(b) b.remove(); return _s(x); }; } }catch(e){} })();
