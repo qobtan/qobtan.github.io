@@ -1102,7 +1102,7 @@ document.addEventListener('click', async e => {
 /* bgm (admin) */
 let BG=null;
 function bgmMuted(){try{return localStorage.getItem('mute_admin')==='1';}catch(e){return false;}}
-function startBgm(){try{if(!BG){BG=new Audio('bgm.mp3');BG.loop=true;BG.volume=0.25;}if(bgmMuted()){BG.pause();return;}BG.play().catch(()=>{});}catch(e){}}
+function startBgm(){try{if(!BG){BG=new Audio('bgm.mp3');BG.loop=true;BG.volume=0.35;}if(bgmMuted()){BG.pause();return;}BG.play().catch(()=>{});}catch(e){}}
 function bgmSync(){if(!BG)return;if(bgmMuted())BG.pause();else BG.play().catch(()=>{});}
 (function(){const f=()=>{startBgm();['pointerdown','touchstart','keydown'].forEach(t=>removeEventListener(t,f,true));};['pointerdown','touchstart','keydown'].forEach(t=>addEventListener(t,f,true));})();
 document.addEventListener('visibilitychange',()=>{if(!BG)return;if(document.hidden)BG.pause();else bgmSync();});
