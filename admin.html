@@ -368,8 +368,9 @@ html,body{overscroll-behavior-y:contain}
 </style>
 <style>
 .ahbtns{display:flex;align-items:center;gap:8px;flex:none;z-index:3}
-.bgmbtn{font-size:20px}
-.bgmbtn.off{opacity:.55;border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.04)}
+.bgmbtn{font-size:20px;background:rgba(255,255,255,.13)}
+.bgmbtn.off{opacity:.6;background:rgba(255,255,255,.06)}
+.bgmbtn.off::after{content:"";position:absolute;width:30px;height:3px;border-radius:2px;background:#f5c945;transform:rotate(-45deg);box-shadow:0 0 0 1.5px #0b2a4a}
 </style>
 </head>
 <body>
