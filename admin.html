@@ -366,11 +366,16 @@ html,body{overscroll-behavior-y:contain}
 #chatbox .wa-in textarea{min-width:0 !important}
 #chatbox .wa-cf{padding-left:8px !important;padding-right:8px !important}
 </style>
+<style>
+.ahbtns{display:flex;align-items:center;gap:8px;flex:none;z-index:3}
+.bgmbtn{font-size:20px}
+.bgmbtn.off{opacity:.55;border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.04)}
+</style>
 </head>
 <body>
 <div class="awrap">
   <div class="ahead"><div class="aht"><h1>إدارة المتجر</h1><p>منظفات القبطان — شاشة خاصة بالمالك</p></div>
-    <button id="csbell" class="csbell" type="button" aria-label="رسائل العملاء" title="رسائل العملاء"><span>🎧</span><i id="csbadge" hidden>0</i></button></div>
+    <div class="ahbtns"><button id="bgmbtn" class="csbell bgmbtn" type="button" aria-label="الموسيقى" title="الموسيقى">🎵</button><button id="csbell" class="csbell" type="button" aria-label="رسائل العملاء" title="رسائل العملاء"><span>🎧</span><i id="csbadge" hidden>0</i></button></div></div>
   <div class="pinbox" id="pinbox">
     <label class="lbl" style="margin-top:0">الرقم السري</label>
     <input type="password" id="pin" inputmode="numeric" autocomplete="off" placeholder="••••••">
@@ -465,6 +470,6 @@ html,body{overscroll-behavior-y:contain}
   <button data-sec="materials" type="button"><span>📦</span>الخامات</button>
   <button data-sec="more" type="button"><span>☰</span>المزيد<i class="nbadge" id="nbchat" hidden></i></button>
 </nav>
-<script src="admin.js?v=123"></script>
+<script src="admin.js?v=124"></script>
 </body>
 </html>

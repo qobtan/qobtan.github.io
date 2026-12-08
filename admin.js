@@ -1098,3 +1098,13 @@ document.addEventListener('click', async e => {
     e.preventDefault(); e.stopPropagation(); open(im.src);
   }, true);
 })();
+
+/* bgm (admin) */
+let BG=null;
+function bgmMuted(){try{return localStorage.getItem('mute_admin')==='1';}catch(e){return false;}}
+function startBgm(){try{if(!BG){BG=new Audio('bgm.mp3');BG.loop=true;BG.volume=0.25;}if(bgmMuted()){BG.pause();return;}BG.play().catch(()=>{});}catch(e){}}
+function bgmSync(){if(!BG)return;if(bgmMuted())BG.pause();else BG.play().catch(()=>{});}
+(function(){const f=()=>{startBgm();['pointerdown','touchstart','keydown'].forEach(t=>removeEventListener(t,f,true));};['pointerdown','touchstart','keydown'].forEach(t=>addEventListener(t,f,true));})();
+document.addEventListener('visibilitychange',()=>{if(!BG)return;if(document.hidden)BG.pause();else bgmSync();});
+(function(){const b=document.getElementById('bgmbtn');if(!b)return;const paint=()=>{const m=bgmMuted();b.textContent=m?'\uD83D\uDD07':'\uD83C\uDFB5';b.classList.toggle('off',m);};b.addEventListener('click',()=>{const m=!bgmMuted();try{localStorage.setItem('mute_admin',m?'1':'0');}catch(e){}paint();bgmSync();});paint();})();
+window.__bgmState=()=>({paused:BG?BG.paused:null,volume:BG?BG.volume:null,loop:BG?BG.loop:null,t:BG?Math.round(BG.currentTime*10)/10:null,ready:BG?BG.readyState:null});
