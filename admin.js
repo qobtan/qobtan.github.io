@@ -25,14 +25,14 @@ async function checkPin(p) {
 
 
 function showSec(s) {
-  if (!['orders', 'products', 'profit', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits'].includes(s)) s = 'orders';
+  if (!['orders', 'products', 'profit', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'wheel'].includes(s)) s = 'orders';
   document.querySelectorAll('.tabsec').forEach(e => e.classList.toggle('on', e.id === 'sec-' + s));
   document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.sec === (['customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits'].includes(s) ? 'more' : s)));
   try { localStorage.setItem('admsec', s); } catch (e) {}
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { showSec(b.dataset.sec); if (b.dataset.sec === 'orders') loadOrders(); if (b.dataset.sec === 'profit') loadProfit(); if (b.dataset.sec === 'materials') setMS(($('#recbox') && !$('#recbox').hidden) ? 'rec' : 'mat'); if (b.dataset.sec === 'products') loadStock(); }));
-document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); } });
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'wheel') loadWheel(); } });
 function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'orders'; showSec(s0); if (s0 === 'profit') loadProfit(); if (s0 === 'materials') loadMats(); loadStock(); }
 
 // ===== الأرباح =====
@@ -1108,3 +1108,98 @@ function bgmSync(){if(!BG)return;if(bgmMuted())BG.pause();else BG.play().catch((
 document.addEventListener('visibilitychange',()=>{if(!BG)return;if(document.hidden)BG.pause();else bgmSync();});
 (function(){const b=document.getElementById('bgmbtn');if(!b)return;const paint=()=>{const m=bgmMuted();b.classList.toggle('off',m);b.setAttribute('aria-pressed',m?'true':'false');};b.addEventListener('click',()=>{const m=!bgmMuted();try{localStorage.setItem('mute_admin',m?'1':'0');}catch(e){}paint();bgmSync();});paint();})();
 window.__bgmState=()=>({paused:BG?BG.paused:null,volume:BG?BG.volume:null,loop:BG?BG.loop:null,t:BG?Math.round(BG.currentTime*10)/10:null,ready:BG?BG.readyState:null});
+
+/* ===== عجلة الحظ ===== */
+let WC = null;
+const WDAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+const wesc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function loadWheel() {
+  const box = $('#wheelbox'); if (!box) return;
+  if (!PIN) { box.innerHTML = '<div class="hint2">ادخل الرقم السري الأول.</div>'; return; }
+  box.innerHTML = '<div class="hint2">بيحمّل...</div>';
+  const r = await rpc('admin_wheel_get', { p_pin: PIN });
+  if (!r.ok || !r.data || !r.data.cfg) { box.innerHTML = '<div class="hint2">مش قادر أجيب بيانات العجلة. جرّب تاني.</div>'; return; }
+  WC = r.data; renderWheel();
+}
+function renderWheel() {
+  const box = $('#wheelbox'); if (!box || !WC) return;
+  const c = WC.cfg || {}, st = WC.stats || {};
+  const days = (c.days || []).map(Number);
+  const total = (WC.prizes || []).filter(p => p.active).reduce((s, p) => s + (+p.weight || 0), 0);
+  let h = '<div class="pcard">'
+    + '<div class="wrow"><b>العجلة شغالة دلوقتي</b><label class="wsw"><input type="checkbox" id="w-on"' + (c.enabled ? ' checked' : '') + '><i></i></label></div>'
+    + '<div class="wlbl">أيام التشغيل</div><div class="wdays">'
+    + WDAYS.map((d, i) => '<button type="button" class="wday' + (days.includes(i) ? ' on' : '') + '" data-wd="' + i + '">' + d + '</button>').join('')
+    + '</div>'
+    + '<div class="wlbl">أقصى عدد لفات لكل عميل</div><input type="number" id="w-max" min="1" max="10" value="' + (c.max_spins || 1) + '">'
+    + '<div class="wlbl">عنوان العجلة</div><input type="text" id="w-title" value="' + wesc(c.title || '') + '">'
+    + '<div class="wlbl">الجملة اللي تحتها</div><input type="text" id="w-sub" value="' + wesc(c.sub || '') + '">'
+    + '<button class="abtn" id="w-save" type="button" style="margin-top:12px">حفظ الإعدادات</button>'
+    + '<div class="msg" id="w-msg"></div></div>';
+  h += '<div class="pcard"><b>الهدايا ونسب الفرص</b><div class="hint2" style="margin:6px 0 0">الوزن = الفرصة. مجموع الأوزان الشغالة ' + total + '.</div><div id="w-prizes">';
+  h += (WC.prizes || []).map(p => prizeRow(p, total)).join('') || '<div class="hint2" style="margin-top:8px">مفيش هدايا. ضيف واحدة.</div>';
+  h += '</div><button class="abtn sec" id="w-add" type="button" style="margin-top:10px">+ ضيف هدية</button><div class="msg" id="w-pmsg"></div></div>';
+  h += '<div class="pcard"><b>الأرقام</b><div class="wstat"><div><b>' + (st.spins || 0) + '</b>لفة</div><div><b>' + (st.winners || 0) + '</b>كسبوا</div><div><b>' + (st.used || 0) + '</b>استخدموا الخصم</div></div></div>';
+  box.innerHTML = h;
+}
+function prizeRow(p, total) {
+  const ch = total > 0 ? Math.round((+p.weight / total) * 100) : 0;
+  return '<div class="wp" data-id="' + p.id + '">'
+    + '<div class="full"><label>اسم الهدية</label><input class="wpl" value="' + wesc(p.label || '') + '"></div>'
+    + '<div><label>النوع</label><select class="wpk"><option value="pct"' + (p.kind === 'pct' ? ' selected' : '') + '>نسبة %</option><option value="fixed"' + (p.kind === 'fixed' ? ' selected' : '') + '>مبلغ ثابت</option><option value="none"' + (p.kind === 'none' ? ' selected' : '') + '>مفيش (معلش)</option></select></div>'
+    + '<div><label>القيمة</label><input class="wpv" type="number" min="0" value="' + (+p.value || 0) + '"></div>'
+    + '<div><label>الوزن (الفرصة)</label><input class="wpw" type="number" min="0" value="' + (+p.weight || 0) + '"></div>'
+    + '<div><label>شغالة</label><label class="wsw"><input type="checkbox" class="wpa"' + (p.active ? ' checked' : '') + '><i></i></label></div>'
+    + '<div class="wpch">فرصتها ' + ch + '%</div>'
+    + '<div class="wpact"><button class="wpbtn del" type="button" data-wdel="' + p.id + '">حذف</button><button class="wpbtn" type="button" data-wsave="' + p.id + '">حفظ</button></div>'
+    + '</div>';
+}
+document.addEventListener('click', async e => {
+  const box = $('#wheelbox'); if (!box || !box.contains(e.target)) return;
+  const d = e.target.closest('[data-wd]');
+  if (d) { d.classList.toggle('on'); return; }
+  if (e.target.closest('#w-add')) {
+    const r = await rpc('admin_wheel_prize_save', { p_pin: PIN, p_id: null, p_label: 'هدية جديدة', p_kind: 'pct', p_value: 5, p_weight: 10, p_active: true, p_sort: 100 });
+    if (r.ok && r.data) { WC = r.data; renderWheel(); } return;
+  }
+  const sv = e.target.closest('[data-wsave]');
+  if (sv) {
+    const row = sv.closest('.wp');
+    const body = {
+      p_pin: PIN, p_id: +row.dataset.id,
+      p_label: row.querySelector('.wpl').value,
+      p_kind: row.querySelector('.wpk').value,
+      p_value: +row.querySelector('.wpv').value || 0,
+      p_weight: +row.querySelector('.wpw').value || 0,
+      p_active: row.querySelector('.wpa').checked,
+      p_sort: null
+    };
+    sv.disabled = true; sv.textContent = '...';
+    const r = await rpc('admin_wheel_prize_save', body);
+    if (r.ok && r.data) { WC = r.data; renderWheel(); const m = $('#w-pmsg'); if (m) { m.style.color = '#1a7f37'; m.textContent = 'اتحفظ ✓'; } }
+    else { sv.disabled = false; sv.textContent = 'حفظ'; const m = $('#w-pmsg'); if (m) { m.style.color = '#b3261e'; m.textContent = 'مش اتحفظ، جرّب تاني'; } }
+    return;
+  }
+  const del = e.target.closest('[data-wdel]');
+  if (del) {
+    if (!confirm('تحذف الهدية دي؟')) return;
+    const r = await rpc('admin_wheel_prize_del', { p_pin: PIN, p_id: +del.dataset.wdel });
+    if (r.ok && r.data) { WC = r.data; renderWheel(); } return;
+  }
+  if (e.target.closest('#w-save')) {
+    const btn = e.target.closest('#w-save'), m = $('#w-msg');
+    const days = Array.prototype.slice.call(box.querySelectorAll('.wday.on')).map(b => +b.dataset.wd);
+    btn.disabled = true; btn.textContent = 'بيحفظ...';
+    const r = await rpc('admin_wheel_save', {
+      p_pin: PIN,
+      p_enabled: $('#w-on').checked,
+      p_days: days,
+      p_max: +$('#w-max').value || 1,
+      p_title: $('#w-title').value,
+      p_sub: $('#w-sub').value
+    });
+    btn.disabled = false; btn.textContent = 'حفظ الإعدادات';
+    if (r.ok && r.data) { WC = r.data; renderWheel(); const mm = $('#w-msg'); if (mm) { mm.style.color = '#1a7f37'; mm.textContent = 'اتحفظ ✓'; } }
+    else if (m) { m.style.color = '#b3261e'; m.textContent = 'مش اتحفظ، جرّب تاني'; }
+  }
+});

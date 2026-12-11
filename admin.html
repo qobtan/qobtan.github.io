@@ -372,6 +372,31 @@ html,body{overscroll-behavior-y:contain}
 .bgmbtn.off{opacity:.6;background:rgba(255,255,255,.06)}
 .bgmbtn.off::after{content:"";position:absolute;width:30px;height:3px;border-radius:2px;background:#f5c945;transform:rotate(-45deg);box-shadow:0 0 0 1.5px #0b2a4a}
 </style>
+<style>
+.wrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px}
+.wsw{position:relative;display:inline-block;width:52px;height:30px;flex:none}
+.wsw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+.wsw i{position:absolute;inset:0;border-radius:999px;background:#d8dee7;transition:.2s}
+.wsw i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(11,42,74,.3);transition:.2s}
+.wsw input:checked+i{background:linear-gradient(135deg,#f5c945,#d8a219)}
+.wsw input:checked+i::after{transform:translateX(22px)}
+.wdays{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.wday{padding:8px 12px;border-radius:12px;border:1.5px solid #e2dccb;background:#fffdf8;color:#0b2a4a;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}
+.wday.on{background:linear-gradient(135deg,#f5c945,#d8a219);border-color:transparent;color:#0b2a4a}
+.wlbl{font-size:13px;font-weight:900;color:#0b2a4a;margin:10px 0 4px}
+.wp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;padding:10px;border:1px solid #ece5d3;border-radius:16px;background:#fffdf8}
+.wp .full{grid-column:1/-1}
+.wp label{font-size:11.5px;font-weight:800;color:#6b7a8c;display:block;margin-bottom:3px}
+.wp input,.wp select{width:100%;box-sizing:border-box;padding:9px;font-size:13.5px;border:1.5px solid #e2dccb;border-radius:11px;background:#fff;color:#0b2a4a;font-family:inherit}
+.wpact{display:flex;gap:8px;grid-column:1/-1;justify-content:flex-end;align-items:center}
+.wpbtn{border:0;border-radius:11px;padding:9px 14px;font-size:13px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,#f5c945,#d8a219);color:#0b2a4a;font-family:inherit}
+.wpbtn.del{background:#f7e0dc;color:#9b2c20}
+.wpch{grid-column:1/-1;font-size:12px;color:#6b7a8c}
+.wstat{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+.wstat div{font-size:12.5px;color:#6b7a8c}
+.wstat b{display:block;font-size:17px;color:#0b2a4a}
+.wsum{font-size:12.5px;color:#6b7a8c;margin:2px 0 8px}
+</style>
 </head>
 <body>
 <div class="awrap">
@@ -415,6 +440,7 @@ html,body{overscroll-behavior-y:contain}
       <button class="mlink" type="button" data-go="reviews"><span>⭐</span><b>آراء العملاء<small>اعتمد أو أخفي تقييمات، وضيف رأي وصلك</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="referrals"><span>🎁</span><b>دعوات الأصدقاء<small>مين دعا مين والخصومات المطبقة</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="expenses"><span>💸</span><b>المصروفات<small>إيجار، مرتبات، توصيل... وبتتخصم من المكسب</small></b><i>‹</i></button>
+      <button class="mlink" type="button" data-go="wheel"><span>🎡</span><b>عجلة الحظ<small>شغّلها في أيام معينة، وحدد الهدايا ونسبها</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="settings"><span>⚙️</span><b>الإعدادات<small>خدمة التوصيل والرقم السري</small></b><i>‹</i></button>
     </div>
     <div class="tabsec" id="sec-chats"><button class="backbar" type="button" data-go="more">‹ المزيد</button><div class="stitle">💬 المحادثات</div><div id="chatbox"></div></div>
@@ -429,6 +455,11 @@ html,body{overscroll-behavior-y:contain}
     <div class="tabsec" id="sec-reviews"><button class="backbar" type="button" data-go="more">‹ المزيد</button><div class="stitle">⭐ آراء العملاء</div><div id="revbox"></div></div>
     <div class="tabsec" id="sec-referrals"><button class="backbar" type="button" data-go="more">‹ المزيد</button><div class="stitle">🎁 دعوات الأصدقاء</div><div id="refbox"></div></div>
     <div class="tabsec" id="sec-expenses"><button class="backbar" type="button" data-go="more">‹ المزيد</button><div class="stitle">💸 المصروفات</div><div id="expbox"></div></div>
+    <div class="tabsec" id="sec-wheel">
+      <button class="backbar" type="button" data-go="more">‹ المزيد</button>
+      <div class="stitle">🎡 عجلة الحظ</div>
+      <div id="wheelbox"><div class="hint2">بيحمّل...</div></div>
+    </div>
     <div class="tabsec" id="sec-settings">
     <button class="backbar" type="button" data-go="more">‹ المزيد</button>
     <div class="stitle">⚙️ الإعدادات</div>

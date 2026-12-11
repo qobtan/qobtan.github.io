@@ -18,10 +18,84 @@ function applyPend() { if (!PEND) return false; if (!PRODUCTS.some(p => p.id ===
 const money = n => n + ' ج.م';
 let FEE = store.get('fee', 25);
 let CREDIT = 0, CREDPH = '', REVS = store.get('revs', null), IMGS = store.get('rimgs', []), IMGD = {};
+let WHEEL = null, WROT = 0, WSPIN = false, WHEELLOADED = false;
 const disc = () => CREDIT > 0 ? FEE : 0;
-const grand = () => total() + FEE - disc();
+const wheelCut = () => { if (!WHEEL || !WHEEL.open_prize) return 0; const p = WHEEL.open_prize, t = total(); let c = p.kind === 'pct' ? Math.round(t * (+p.value || 0) / 100) : p.kind === 'fixed' ? (+p.value || 0) : 0; return Math.min(Math.max(c, 0), t); };
+const grand = () => total() + FEE - disc() - wheelCut();
 const rp = async (n, b) => { try { const r = await fetch(SUPA_URL + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
 (function () { const m = /[?&]ref=([A-Za-z0-9]+)/.exec(location.search); if (m) { try { localStorage.setItem('refcode', JSON.stringify(m[1].toUpperCase())); } catch (e) {} } })();
+
+/* ===== عجلة الحظ ===== */
+async function loadWheelState() {
+  const ph = String(info.phone || (store.get('reg', {}) || {}).phone || '').replace(/\D/g, '');
+  if (ph.length < 10) { WHEEL = null; return; }
+  const r = await rp('wheel_state', { p_phone: ph });
+  WHEEL = (r && typeof r.on !== 'undefined') ? r : null;
+  if (det === null && (tab === 'shop' || tab === 'cart')) render(true);
+}
+function wheelBanner() {
+  if (!WHEEL || !WHEEL.on || !WHEEL.day_ok) return '';
+  const p = WHEEL.open_prize;
+  if (p) return '<button type="button" class="wbanner won" data-wheel="1"><span class="wbi">🎉</span><span class="wbt"><b>مبروك! كسبت ' + esc(p.label) + '</b><small>الخصم هيتطبق على طلبك الجاي أوتوماتيك</small></span><i>‹</i></button>';
+  if ((WHEEL.left || 0) <= 0) return '';
+  return '<button type="button" class="wbanner" data-wheel="1"><span class="wbi">🎡</span><span class="wbt"><b>' + esc(WHEEL.title || 'عجلة الحظ') + '</b><small>' + esc(WHEEL.sub || 'لف العجلة واكسب خصم على طلبك') + '</small></span><i>‹</i></button>';
+}
+function wShort(p) { return p.kind === 'pct' ? (p.value + '%') : p.kind === 'fixed' ? (p.value + ' ج') : 'معلش'; }
+function openWheel() {
+  if (!WHEEL || !WHEEL.on || !WHEEL.day_ok) return;
+  const prizes = (WHEEL.prizes || []);
+  if (prizes.length < 2) { alert('العجلة لسه مش جاهزة. جرّب بعد شوية.'); return; }
+  const n = prizes.length, seg = 360 / n;
+  const cols = ['#0e2b4d', '#f5c945', '#123a63', '#e8b93b', '#0a2038', '#f7d774'];
+  const stops = prizes.map((p, i) => cols[i % cols.length] + ' ' + (i * seg) + 'deg ' + ((i + 1) * seg) + 'deg').join(',');
+  const labs = prizes.map((p, i) => '<div class="wlab" style="transform:rotate(' + (i * seg + seg / 2) + 'deg)"><span style="transform:rotate(' + (-(i * seg + seg / 2)) + 'deg);color:' + (i % 2 ? '#0b2a4a' : '#f7e7a8') + '">' + wShort(p) + '</span></div>').join('');
+  const ov = document.createElement('div');
+  ov.className = 'wovl'; ov.id = 'wovl';
+  ov.innerHTML = '<div class="wcard">'
+    + '<button type="button" class="wx" data-wclose="1" aria-label="قفل">✕</button>'
+    + '<h2>' + esc(WHEEL.title || 'عجلة الحظ') + '</h2>'
+    + '<p>' + esc(WHEEL.sub || '') + '</p>'
+    + '<div class="wwrap"><div class="wptr"></div><div class="wface" id="wface" style="background:conic-gradient(from 0deg,' + stops + ');transform:rotate(' + WROT + 'deg)">'
+    + '<div class="whub">🎡</div>' + labs + '</div></div>'
+    + '<button type="button" class="wgo" id="wgo">لف العجلة</button>'
+    + '<div class="wmsg" id="wmsg"></div>'
+    + '<small class="wfoot">الخصم بيتحسب على إجمالي المنتجات، وبيتطبق مرة واحدة على أول طلب بعد الفوز.</small>'
+    + '</div>';
+  document.body.appendChild(ov);
+  requestAnimationFrame(() => ov.classList.add('on'));
+  const face = ov.querySelector('#wface');
+  face.style.transform = 'rotate(' + WROT + 'deg)';
+  ov.querySelector('#wgo').addEventListener('click', () => spinWheel(prizes, n, seg, face));
+}
+async function spinWheel(prizes, n, seg, face) {
+  if (WSPIN) return;
+  const ph = String(info.phone || (store.get('reg', {}) || {}).phone || '').replace(/\D/g, '');
+  const btn = document.getElementById('wgo'), msg = document.getElementById('wmsg');
+  WSPIN = true; btn.disabled = true; btn.textContent = 'بتلف...';
+  const r = await rp('wheel_spin', { p_phone: ph });
+  if (!r || !r.ok) {
+    WSPIN = false; btn.disabled = false; btn.textContent = 'لف العجلة';
+    const m = String((r && r.message) || '');
+    msg.textContent = /limit/.test(m) ? 'لفيت قبل كده. الخصم اللي كسبته مستنيك على طلبك الجاي.' : /not today|off/.test(m) ? 'العجلة مقفولة دلوقتي.' : 'مش عارف ألف دلوقتي. جرّب تاني.';
+    return;
+  }
+  const idx = prizes.findIndex(p => p.id === r.prize.id);
+  const i = idx < 0 ? 0 : idx;
+  const targetMod = (360 - (i * seg + seg / 2) + 360) % 360;
+  const cur = ((WROT % 360) + 360) % 360;
+  const delta = ((targetMod - cur) + 360) % 360;
+  WROT += 360 * 5 + delta;
+  face.style.transform = 'rotate(' + WROT + 'deg)';
+  setTimeout(async () => {
+    WSPIN = false;
+    btn.disabled = false; btn.textContent = 'تمام';
+    const p = r.prize;
+    if (p.kind === 'none') { msg.textContent = 'معلش، المرة الجاية 🍀'; }
+    else { msg.innerHTML = 'مبروك! كسبت <b>' + esc(p.label) + '</b> — هيتطبق على طلبك الجاي.'; try { play('tick'); } catch (e) {} }
+    btn.onclick = () => { const o = document.getElementById('wovl'); if (o) { o.classList.remove('on'); setTimeout(() => o.remove(), 250); } loadWheelState(); };
+    await loadWheelState();
+  }, 4400);
+}
 async function loadCredit() { const ph = (info.phone || '').replace(/\D/g, ''); if (ph.length < 10 || ph === CREDPH) return; CREDPH = ph; const r = await rp('ref_credit', { p_phone: ph }); const n = r && r.available > 0 ? 1 : 0; if (n !== CREDIT) { CREDIT = n; if (tab === 'cart' && det === null) render(true); } }
 let PAY = store.get('pay', 'cash'); if (PAY !== 'vodafone') PAY = 'cash';
 let VF = store.get('vf', '01028540358');
@@ -58,8 +132,9 @@ function cardHtml(p) {
   <div class="t">${esc(p.name)}</div>${(()=>{const l=p.desc?String(p.desc.intro||'').split('\n').map(s=>s.trim()).filter(Boolean)[0]||'':'';return l?`<div class="ds">${esc(l.replace(/^[✓•]\s*/,''))}</div>`:''})()}${p.detail && p.price > 0 ? `<div class="sz">${esc(p.detail)}</div>` : ''}<div class="more">التفاصيل ‹</div><div class="pr">${p.price > 0 ? `<b>${p.price}</b> ج.م${off && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${ctl(p)}</div>`;
 }
 function shop() {
+  if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
   view.innerHTML = `<div class="search"><input type="search" id="q" placeholder="دوّر على منتج..." value="${esc(q)}"></div>
-  <div class="cats" id="cats">${['منظفات', 'عطور'].map(c => `<button type="button" class="cat${CAT === c ? ' on' : ''}" data-cat="${c}">${c === 'منظفات' ? 'منظفات 🧴' : 'عطور وبخور 🪔'}</button>`).join('')}</div>${PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span>🔥 عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : ''}<div class="sec"><span>منتجاتنا</span><em id="cnt"></em></div><div class="grid" id="grid"></div><div id="empty"></div>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
+  <div class="cats" id="cats">${['منظفات', 'عطور'].map(c => `<button type="button" class="cat${CAT === c ? ' on' : ''}" data-cat="${c}">${c === 'منظفات' ? 'منظفات 🧴' : 'عطور وبخور 🪔'}</button>`).join('')}</div>${PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span>🔥 عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : ''}${wheelBanner()}<div class="sec"><span>منتجاتنا</span><em id="cnt"></em></div><div class="grid" id="grid"></div><div id="empty"></div>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
   shopGrid();
   $('#q').addEventListener('input', e => { q = e.target.value; shopGrid(); });
   $('#cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; CAT = b.dataset.cat; document.querySelectorAll('#cats .cat').forEach(x => x.classList.toggle('on', x.dataset.cat === CAT)); shopGrid(); });
@@ -82,7 +157,7 @@ function cartView() {
   view.innerHTML = `<div class="sec"><span>سلتك</span><em>${count()} قطعة</em></div>` + (L.length === 0 ? '<div class="empty">السلة فاضية<br><button class="go" data-tab="shop">ارجع للمنتجات</button></div>' : `
   <div class="lines">${L.map(l => `<div class="l2">${l.img ? `<img src="${l.img}" alt="">` : ''}<div class="li"><b>${esc(l.p.name)}</b>${l.c ? `<span class="lo">${esc(l.p.opts.title)}: ${esc(l.c)}</span>` : ''}<span>${l.q} × ${money(l.price)}</span><span class="lt">${money(l.price * l.q)}</span></div>
   <div class="step"><button data-dec="${esc(l.k)}">−</button><bdi>${l.q}</bdi><button data-inc="${esc(l.k)}">+</button></div></div>`).join('')}</div>
-  <div class="sum"><div><span>عدد القطع</span><b>${count()}</b></div><div><span>إجمالي المنتجات</span><b>${money(total())}</b></div><div><span>خدمة توصيل${disc() ? ' (توصيل مجاني - دعوة أصدقاء)' : ''}</span><b>${money(FEE - disc())}</b></div><div class="gt"><span>الإجمالي</span><b>${money(grand())}</b></div></div><div class="thx" style="text-align:center;color:#0b2a4a;font-weight:700;margin:8px 0">${THX}</div>
+  <div class="sum"><div><span>عدد القطع</span><b>${count()}</b></div><div><span>إجمالي المنتجات</span><b>${money(total())}</b></div><div><span>خدمة توصيل${disc() ? ' (توصيل مجاني - دعوة أصدقاء)' : ''}</span><b>${money(FEE - disc())}</b></div>${wheelCut() ? `<div class="wcut"><span>🎡 خصم العجلة</span><b>-${money(wheelCut())}</b></div>` : ''}<div class="gt"><span>الإجمالي</span><b>${money(grand())}</b></div></div><div class="thx" style="text-align:center;color:#0b2a4a;font-weight:700;margin:8px 0">${THX}</div>
   ${refNote()}<div class="sec"><span>بيانات التوصيل</span><em>الفيوم</em></div>
   <label class="f"><span>الاسم</span><input type="text" id="f-name" value="${esc(info.name)}" autocomplete="name"></label>
   <label class="f"><span>رقم التليفون</span><input type="tel" id="f-phone" value="${esc(info.phone)}" autocomplete="tel"></label>
@@ -334,6 +409,7 @@ async function placeOrder(btn) {
     MYO = MYO.filter(o => o.id !== id); MYO.unshift({ id: id, token: res.token }); store.set('myorders', MYO); MYDATA = null;
     try { fetch(SUPA_URL + '/rest/v1/rpc/order_set_did', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id, p_token: res.token, p_did: localStorage.getItem('did') || '' }) }).catch(() => {}); } catch (e) {}
     let dsc = 0; try { const rc = store.get('refcode', ''); if (rc) { await rp('ref_apply', { p_code: rc, p_order_id: id, p_token: res.token }); store.set('refcode', ''); } if (CREDIT > 0) { const u = await rp('ref_use_credit', { p_order_id: id, p_token: res.token }); if (u && u.ok) dsc = +u.discount || 0; CREDIT = 0; CREDPH = ''; } } catch (e) {}
+    try { if (WHEEL && WHEEL.open_prize) { const wu = await rp('wheel_use', { p_phone: info.phone.trim(), p_order_id: id, p_token: res.token }); if (wu && wu.ok) { dsc += (+wu.discount || 0); } WHEEL.open_prize = null; } } catch (e) {}
     const wl = waLink(); const gt = total() + FEE - dsc; const payP = PAY; try { if (localStorage.getItem('mute') !== '1') { const oa = new Audio('order.mp3'); oa.play().catch(() => {}); } } catch (e) {}
     cart = {}; store.set('cart', cart); badge();
     JUST = { id: id, gt: gt, pay: payP, askPush: false }; if (canPush()) { if (Notification.permission === 'granted') pushSave({ id: id, token: res.token }).catch(() => {}); else if (Notification.permission === 'default') JUST.askPush = true; } tab = 'orders'; det = null; render(); scrollTo(0, 0); loadMyOrders();
@@ -346,6 +422,8 @@ document.addEventListener('click', e => {
   const sx = e.target.closest('[data-shx]'); if (sx) { closeShare(); return; }
   const sc = e.target.closest('[data-shcopy]'); if (sc) { copyTxt(sc.dataset.shcopy, sc); return; }
   const sm = e.target.closest('[data-shmsg]'); if (sm) { if (nativeShare(openShare._p, sm.dataset.shpkg || '')) { closeShare(); return; } openMessenger(sm.dataset.shmsg); return; }
+  const wb = e.target.closest('[data-wheel]'); if (wb) { openWheel(); return; }
+  const wc = e.target.closest('[data-wclose]'); if (wc) { const o = document.getElementById('wovl'); if (o) { o.classList.remove('on'); setTimeout(() => o.remove(), 250); } return; }
   const pl = e.target.closest('#place');
   if (pl) { placeOrder(pl); return; }
   const wa = e.target.closest('a.wa');
