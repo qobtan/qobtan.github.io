@@ -476,3 +476,6 @@ img.cimg{cursor:zoom-in}
 .wgo:disabled{opacity:.7}
 .wmsg{margin-top:10px;font-size:14px;font-weight:800;color:#f5c945;min-height:18px}
 .wfoot{display:block;margin-top:8px;font-size:11px;color:#8fa7c0;line-height:1.4}
+.wbanner.locked{cursor:default;border-color:rgba(255,255,255,.16);background:linear-gradient(135deg,#12222f,#0d1a26)}
+.wbanner.locked .wbt b{color:#cfe0f0}
+.wbanner.locked .wbt small{color:#9fb3c8}

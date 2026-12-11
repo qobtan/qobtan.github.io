@@ -1135,6 +1135,7 @@ function renderWheel() {
     + WDAYS.map((d, i) => '<button type="button" class="wday' + (days.includes(i) ? ' on' : '') + '" data-wd="' + i + '">' + d + '</button>').join('')
     + '</div>'
     + '<div class="wlbl">أقصى عدد لفات لكل عميل</div><input type="number" id="w-max" min="1" max="10" value="' + (c.max_spins || 1) + '">'
+    + '<div class="wlbl">أقل قيمة طلب يتأهل للعجلة (ج.م)</div><input type="number" id="w-min" min="0" value="' + (+c.min_order || 0) + '">'
     + '<div class="wlbl">عنوان العجلة</div><input type="text" id="w-title" value="' + wesc(c.title || '') + '">'
     + '<div class="wlbl">الجملة اللي تحتها</div><input type="text" id="w-sub" value="' + wesc(c.sub || '') + '">'
     + '<button class="abtn" id="w-save" type="button" style="margin-top:12px">حفظ الإعدادات</button>'
@@ -1223,7 +1224,8 @@ document.addEventListener('click', async e => {
       p_days: days,
       p_max: +$('#w-max').value || 1,
       p_title: $('#w-title').value,
-      p_sub: $('#w-sub').value
+      p_sub: $('#w-sub').value,
+      p_min: +$('#w-min').value || 0
     });
     btn.disabled = false; btn.textContent = 'حفظ الإعدادات';
     if (r.ok && r.data) { WC = r.data; renderWheel(); const mm = $('#w-msg'); if (mm) { mm.style.color = '#1a7f37'; mm.textContent = 'اتحفظ ✓'; } }

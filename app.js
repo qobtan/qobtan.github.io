@@ -37,6 +37,11 @@ function wheelBanner() {
   if (!WHEEL || !WHEEL.on || !WHEEL.day_ok) return '';
   const p = WHEEL.open_prize;
   if (p) return '<button type="button" class="wbanner won" data-wheel="1"><span class="wbi">🎉</span><span class="wbt"><b>مبروك! كسبت ' + esc(p.label) + '</b><small>الخصم هيتطبق على طلبك الجاي أوتوماتيك</small></span><i>‹</i></button>';
+  const wmin = +(WHEEL.min || 0);
+  if (wmin > 0 && !WHEEL.ok_min) {
+    const best = +(WHEEL.best || 0);
+    return '<div class="wbanner locked"><span class="wbi">🔒</span><span class="wbt"><b>عجلة الحظ بتفتح بعد طلب ' + wmin + ' ج.م أو أكتر</b><small>' + (best > 0 ? 'أعلى طلب مستلم عندك ' + best + ' ج.م — لسه محتاج طلب ' + wmin + ' ج.م أو أكتر عشان تلف' : 'أول ما يوصلك طلب ' + wmin + ' ج.م أو أكتر، تقدر تلف وتكسب خصم') + '</small></span></div>';
+  }
   if ((WHEEL.left || 0) <= 0) return '';
   return '<button type="button" class="wbanner" data-wheel="1"><span class="wbi">🎡</span><span class="wbt"><b>' + esc(WHEEL.title || 'عجلة الحظ') + '</b><small>' + esc(WHEEL.sub || 'لف العجلة واكسب خصم على طلبك') + '</small></span><i>‹</i></button>';
 }
@@ -76,7 +81,7 @@ async function spinWheel(prizes, n, seg, face) {
   if (!r || !r.ok) {
     WSPIN = false; btn.disabled = false; btn.textContent = 'لف العجلة';
     const m = String((r && r.message) || '');
-    msg.textContent = /limit/.test(m) ? 'لفيت قبل كده. الخصم اللي كسبته مستنيك على طلبك الجاي.' : /not today|off/.test(m) ? 'العجلة مقفولة دلوقتي.' : 'مش عارف ألف دلوقتي. جرّب تاني.';
+    msg.textContent = /min_order/.test(m) ? 'العجلة بتفتح بعد طلب ' + (+(WHEEL && WHEEL.min) || 0) + ' ج.م أو أكتر.' : /limit/.test(m) ? 'لفيت قبل كده. الخصم اللي كسبته مستنيك على طلبك الجاي.' : /not today|off/.test(m) ? 'العجلة مقفولة دلوقتي.' : 'مش عارف ألف دلوقتي. جرّب تاني.';
     return;
   }
   const idx = prizes.findIndex(p => p.id === r.prize.id);
