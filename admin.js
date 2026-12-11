@@ -427,7 +427,7 @@ function renderOrders() {
     const qty = its.reduce((s, i) => s + (+i.qty || 0), 0);
     const first = its[0] ? esc(its[0].name) : '';
     const more = its.length > 1 ? ` +${its.length - 1}` : '';
-    const items = its.map(i => `<div class="oit"><img src="${esc(imgOf(i))}" alt=""><div class="oib"><b>${esc(i.name)}</b><span>${+i.qty} × ${+i.price} ج.م</span></div><div class="oil">${(+i.qty) * (+i.price)} ج.م</div></div>`).join('');
+    const items = its.map(i => i.gift ? `<div class="oit gift"><span class="giftico">🎁</span><div class="oib"><b>${esc(i.name)}</b><span>هدية من عجلة الحظ</span></div><div class="oil gift">مجاناً</div></div>` : `<div class="oit"><img src="${esc(imgOf(i))}" alt=""><div class="oib"><b>${esc(i.name)}</b><span>${+i.qty} × ${+i.price} ج.م</span></div><div class="oil">${(+i.qty) * (+i.price)} ج.م</div></div>`).join('');
     const pay = o.payment === 'cash' ? '💵 كاش عند الاستلام' : o.payment === 'vodafone' ? '📱 فودافون كاش' : esc(o.payment);
     const nx = NEXT[o.status];
     return `<div class="oc st-${esc(o.status)}" data-oid="${o.id}">
