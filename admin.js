@@ -1124,9 +1124,39 @@ const wesc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&
   st.textContent = '.wwheel2 svg{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}'
     + '.wwheel2 svg .wslice{pointer-events:all;cursor:pointer}'
     + '.wwheel2 svg .wslice:active{opacity:.8}'
-    + '.wwheel2 svg text{pointer-events:none}';
+    + '.wwheel2 svg text{pointer-events:none}'
+    + '.wwheel2{width:280px;height:280px}';
   document.head.appendChild(st);
 })();
+function wFit(label) {
+  const s0 = String(label == null ? '' : label).trim();
+  if (!s0) return { lines: ['—'], fs: 10.5 };
+  const cap = 13;
+  let lines;
+  if (s0.length <= 9) {
+    lines = [s0];
+  } else {
+    const ws = s0.split(/\s+/);
+    let best = null, bestMax = 1e9;
+    for (let k = 1; k < ws.length; k++) {
+      const a = ws.slice(0, k).join(' '), b = ws.slice(k).join(' ');
+      if (a.length > cap || b.length > cap) continue;
+      const mx = Math.max(a.length, b.length);
+      if (mx < bestMax) { bestMax = mx; best = [a, b]; }
+    }
+    lines = best || [s0];
+  }
+  const out = lines.map(function (l) { return l.length > cap ? l.slice(0, cap - 1).trim() + '…' : l; });
+  const maxLen = Math.max.apply(null, out.map(function (l) { return l.length; }));
+  const fs = maxLen <= 6 ? 10.5 : maxLen <= 8 ? 9.2 : maxLen <= 10 ? 8.2 : maxLen <= 12 ? 7.4 : 6.9;
+  return { lines: out, fs: fs };
+}
+function wSpans(x, y, fit) {
+  const y0 = y - (fit.lines.length > 1 ? fit.fs * 0.62 : 0);
+  return fit.lines.map(function (ln, k) {
+    return '<tspan x="' + x + '" y="' + (y0 + k * (fit.fs + 1.6)).toFixed(1) + '">' + wesc(ln) + '</tspan>';
+  }).join('');
+}
 const wShort = p => p.kind === 'pct' ? (+p.value || 0) + '%' : p.kind === 'fixed' ? (+p.value || 0) + ' ج' : p.kind === 'gift' ? '🎁' : 'معلش';
 const wKindName = k => k === 'pct' ? 'نسبة' : k === 'fixed' ? 'مبلغ' : k === 'gift' ? 'هدية' : 'معلش';
 function wFlash(el, ok) {
@@ -1187,10 +1217,11 @@ function renderWheel() {
     const a0 = i * seg, a1 = (i + 1) * seg;
     const p0 = pt(a0, 100), p1 = pt(a1, 100);
     const d = 'M100,100 L' + p0[0].toFixed(2) + ',' + p0[1].toFixed(2) + ' A100,100 0 ' + (seg > 180 ? 1 : 0) + ' 1 ' + p1[0].toFixed(2) + ',' + p1[1].toFixed(2) + ' Z';
-    const lp = pt(a0 + seg / 2, 68);
+    const lp = pt(a0 + seg / 2, 70);
+    const fit = wFit(p.label);
     const slSel = (WROW === i) ? ' stroke="#f5c945" stroke-width="3"' : '';
     return '<path class="wslice" data-slice="' + i + '" d="' + d + '" fill="' + cols[i % cols.length] + '"' + slSel + '></path>'
-      + '<text pointer-events="none" id="wtx-' + i + '" x="' + lp[0].toFixed(1) + '" y="' + lp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="900" fill="' + (i % 2 ? '#0b2a4a' : '#f7e7a8') + '">' + wesc(wShort(p)) + '</text>';
+      + '<text pointer-events="none" id="wtx-' + i + '" data-y="' + lp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" font-size="' + fit.fs + '" font-weight="900" fill="' + (i % 2 ? '#0b2a4a' : '#f7e7a8') + '">' + wSpans(lp[0].toFixed(1), lp[1], fit) + '</text>';
   }).join('');
   const prizesBody = '<div class="hint2" style="margin:0 0 8px">دوس على أي خانة في العجلة يفتح لك كتابتها على طول. أو من الصفوف تحت.</div>'
     + '<div class="wwheel2"><svg class="wsvg" viewBox="0 0 200 200" width="100%" height="100%">' + wedges
@@ -1293,7 +1324,14 @@ document.addEventListener('change', async e => {
       const rowEl = box.querySelector('[data-row="' + i + '"] .wrinfo small');
       const np = WC.prizes[i];
       if (rowEl && np) { const tw = WC.prizes.filter(q => q.active).reduce((s, q) => s + (+q.weight || 0), 0); rowEl.textContent = wKindName(np.kind) + ((np.kind === 'pct' || np.kind === 'fixed') ? (' · ' + (+np.value || 0) + (np.kind === 'pct' ? '%' : ' ج')) : '') + ' · فرصة ' + (tw > 0 ? Math.round((+np.weight / tw) * 100) : 0) + '%'; }
-      const tx = document.getElementById('wtx-' + i); if (tx && np) tx.textContent = wShort(np);
+      const tx = document.getElementById('wtx-' + i);
+      if (tx && np) {
+        const f2 = wFit(np.label);
+        const sp0 = tx.querySelector('tspan');
+        const x0 = sp0 ? sp0.getAttribute('x') : '100';
+        tx.setAttribute('font-size', f2.fs);
+        tx.innerHTML = wSpans(x0, +tx.getAttribute('data-y'), f2);
+      }
       wFlash(document.getElementById('ws-msg-' + i), true);
     } else wFlash(document.getElementById('ws-msg-' + i), false);
     return;
