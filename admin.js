@@ -1142,6 +1142,7 @@ function renderWheel() {
   h += '<div class="pcard"><b>الهدايا ونسب الفرص</b><div class="hint2" style="margin:6px 0 0">الوزن = الفرصة. مجموع الأوزان الشغالة ' + total + '.</div><div id="w-prizes">';
   h += (WC.prizes || []).map(p => prizeRow(p, total)).join('') || '<div class="hint2" style="margin-top:8px">مفيش هدايا. ضيف واحدة.</div>';
   h += '</div><button class="abtn sec" id="w-add" type="button" style="margin-top:10px">+ ضيف هدية</button><div class="msg" id="w-pmsg"></div></div>';
+  h += '<div class="pcard"><b>تصفير العجلة</b><div class="hint2" style="margin:6px 0 0">بيمسح كل اللفات والجوائز اللي اتكسبت ولسه ما استخدمتش، ومش بيلمس الهدايا ولا الإعدادات ولا الطلبات.</div><button class="abtn danger" id="w-reset" type="button" style="margin-top:10px">تصفير اللفات والجوائز</button><div class="msg" id="w-rmsg"></div></div>';
   h += '<div class="pcard"><b>الأرقام</b><div class="wstat"><div><b>' + (st.spins || 0) + '</b>لفة</div><div><b>' + (st.winners || 0) + '</b>كسبوا</div><div><b>' + (st.used || 0) + '</b>استخدموا الخصم</div></div></div>';
   box.innerHTML = h;
 }
@@ -1188,6 +1189,29 @@ document.addEventListener('click', async e => {
     if (!confirm('تحذف الهدية دي؟')) return;
     const r = await rpc('admin_wheel_prize_del', { p_pin: PIN, p_id: +del.dataset.wdel });
     if (r.ok && r.data) { WC = r.data; renderWheel(); } return;
+  }
+  const rb = e.target.closest('#w-reset');
+  if (rb) {
+    if (!rb.dataset.armed) {
+      rb.dataset.armed = '1';
+      rb.textContent = 'متأكد؟ اضغط تاني للمسح';
+      rb.classList.add('armed');
+      const m0 = document.getElementById('w-rmsg'); if (m0) { m0.style.color = '#9b2c20'; m0.textContent = 'هتمسح كل اللفات والجوائز اللي لسه ما استخدمتش. اضغط تاني خلال 5 ثواني.'; }
+      setTimeout(() => { if (!rb.isConnected) return; delete rb.dataset.armed; rb.textContent = 'تصفير اللفات والجوائز'; rb.classList.remove('armed'); const m1 = document.getElementById('w-rmsg'); if (m1) m1.textContent = ''; }, 5000);
+      return;
+    }
+    delete rb.dataset.armed;
+    rb.disabled = true; rb.textContent = 'بيمسح...';
+    const r = await rpc('admin_wheel_reset', { p_pin: PIN });
+    if (r.ok && r.data) {
+      WC = r.data; renderWheel();
+      const m = document.getElementById('w-rmsg');
+      if (m) { m.style.color = '#1a7f37'; m.textContent = 'اتمسح ' + (r.data.cleared || 0) + ' لفة ✓'; }
+    } else {
+      rb.disabled = false; rb.textContent = 'تصفير اللفات والجوائز';
+      const m = document.getElementById('w-rmsg'); if (m) { m.style.color = '#b3261e'; m.textContent = 'مش اتمسح، جرّب تاني'; }
+    }
+    return;
   }
   if (e.target.closest('#w-save')) {
     const btn = e.target.closest('#w-save'), m = $('#w-msg');
