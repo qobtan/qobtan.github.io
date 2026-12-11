@@ -1117,6 +1117,16 @@ let WC = null, WROW = -1;
 let WOPEN = (function(){ try { return localStorage.getItem('admwheel') || 'run'; } catch (e) { return 'run'; } })();
 const WDAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
 const wesc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+(function () {
+  if (document.getElementById('wslice-css')) return;
+  const st = document.createElement('style');
+  st.id = 'wslice-css';
+  st.textContent = '.wwheel2 svg{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}'
+    + '.wwheel2 svg .wslice{pointer-events:all;cursor:pointer}'
+    + '.wwheel2 svg .wslice:active{opacity:.8}'
+    + '.wwheel2 svg text{pointer-events:none}';
+  document.head.appendChild(st);
+})();
 const wShort = p => p.kind === 'pct' ? (+p.value || 0) + '%' : p.kind === 'fixed' ? (+p.value || 0) + ' ج' : p.kind === 'gift' ? '🎁' : 'معلش';
 const wKindName = k => k === 'pct' ? 'نسبة' : k === 'fixed' ? 'مبلغ' : k === 'gift' ? 'هدية' : 'معلش';
 function wFlash(el, ok) {
@@ -1174,12 +1184,13 @@ function renderWheel() {
     const p0 = pt(a0, 100), p1 = pt(a1, 100);
     const d = 'M100,100 L' + p0[0].toFixed(2) + ',' + p0[1].toFixed(2) + ' A100,100 0 ' + (seg > 180 ? 1 : 0) + ' 1 ' + p1[0].toFixed(2) + ',' + p1[1].toFixed(2) + ' Z';
     const lp = pt(a0 + seg / 2, 68);
-    return '<path d="' + d + '" fill="' + cols[i % cols.length] + '"></path>'
-      + '<text id="wtx-' + i + '" x="' + lp[0].toFixed(1) + '" y="' + lp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="900" fill="' + (i % 2 ? '#0b2a4a' : '#f7e7a8') + '">' + wesc(wShort(p)) + '</text>';
+    const slSel = (WROW === i) ? ' stroke="#f5c945" stroke-width="3"' : '';
+    return '<path class="wslice" data-slice="' + i + '" d="' + d + '" fill="' + cols[i % cols.length] + '"' + slSel + '></path>'
+      + '<text pointer-events="none" id="wtx-' + i + '" x="' + lp[0].toFixed(1) + '" y="' + lp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="900" fill="' + (i % 2 ? '#0b2a4a' : '#f7e7a8') + '">' + wesc(wShort(p)) + '</text>';
   }).join('');
-  const prizesBody = '<div class="hint2" style="margin:0 0 8px">العجلة للعرض. عدّل الهدايا من الصفوف تحت — دوس على الصف يفتح التعديل.</div>'
-    + '<div class="wwheel2"><svg viewBox="0 0 200 200" width="100%" height="100%" aria-hidden="true" style="pointer-events:none">' + wedges
-    + '<circle cx="100" cy="100" r="18" fill="#f5c945" stroke="#0b2a4a" stroke-width="3"></circle>'
+  const prizesBody = '<div class="hint2" style="margin:0 0 8px">دوس على أي خانة في العجلة يفتح لك كتابتها على طول. أو من الصفوف تحت.</div>'
+    + '<div class="wwheel2"><svg class="wsvg" viewBox="0 0 200 200" width="100%" height="100%">' + wedges
+    + '<circle pointer-events="none" cx="100" cy="100" r="18" fill="#f5c945" stroke="#0b2a4a" stroke-width="3"></circle>'
     + '<text x="100" y="100" text-anchor="middle" dominant-baseline="central" font-size="15">🎡</text></svg></div>'
     + '<div id="wlist">' + ps.map((p, i) => wPrizeRow(p, i, totalW)).join('') + '</div>';
 
@@ -1193,15 +1204,26 @@ function renderWheel() {
     + wSec('prizes', 'الهدايا', ps.length + ' خانات', prizesBody)
     + wSec('nums', 'الأرقام', (st.spins || 0) + ' لفة · ' + (st.winners || 0) + ' كسبوا', numsBody);
 }
-function wOpenRow(i) {
+function wOpenRow(i, kb, keep) {
   const box = $('#wheelbox'); if (!box) return;
   const y = window.scrollY;
-  WROW = (WROW === i) ? -1 : i;
+  WROW = (keep || WROW !== i) ? i : -1;
   const ps = WC.prizes || [];
   const totalW = ps.filter(p => p.active).reduce((s, p) => s + (+p.weight || 0), 0);
   const list = document.getElementById('wlist');
   if (list) list.innerHTML = ps.map((p, k) => wPrizeRow(p, k, totalW)).join('');
   window.scrollTo(0, y);
+  if (kb && WROW === i) wKb(i);
+}
+function wKb(i) {
+  const box = $('#wheelbox'); if (!box) return;
+  const inp = box.querySelector('[data-row="' + i + '"] input[data-f="label"]');
+  if (!inp) return;
+  try { inp.focus({ preventScroll: true }); } catch (x) { try { inp.focus(); } catch (y) {} }
+  try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (x) {}
+  setTimeout(function () {
+    try { inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {}
+  }, 70);
 }
 document.addEventListener('click', async e => {
   const box = $('#wheelbox'); if (!box || !box.contains(e.target)) return;
@@ -1212,8 +1234,10 @@ document.addEventListener('click', async e => {
     const y = window.scrollY; renderWheel(); window.scrollTo(0, y);
     return;
   }
+  const sl = e.target.closest ? e.target.closest('[data-slice]') : null;
+  if (sl) { wOpenRow(+sl.dataset.slice, true, true); return; }
   const rb2 = e.target.closest('[data-rowbtn]');
-  if (rb2) { wOpenRow(+rb2.dataset.rowbtn); return; }
+  if (rb2) { wOpenRow(+rb2.dataset.rowbtn, true); return; }
   const d = e.target.closest('[data-wd]');
   if (d) {
     d.classList.toggle('on');
