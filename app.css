@@ -479,3 +479,5 @@ img.cimg{cursor:zoom-in}
 .wbanner.locked{cursor:default;border-color:rgba(255,255,255,.16);background:linear-gradient(135deg,#12222f,#0d1a26)}
 .wbanner.locked .wbt b{color:#cfe0f0}
 .wbanner.locked .wbt small{color:#9fb3c8}
+.wcut.gift{background:rgba(120,220,150,.12);border-color:rgba(120,220,150,.5);color:#8ef0b0}
+@media (max-width:400px){.wwrap{width:min(290px,80vw);height:min(290px,80vw)}.wlab span{font-size:13px}}

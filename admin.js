@@ -1114,8 +1114,18 @@ window.__bgmState=()=>({paused:BG?BG.paused:null,volume:BG?BG.volume:null,loop:B
 
 /* ===== عجلة الحظ ===== */
 let WC = null;
+let WOPEN = (function(){ try { return localStorage.getItem('admwheel') || 'run'; } catch (e) { return 'run'; } })();
 const WDAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
 const wesc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const wShort = p => p.kind === 'pct' ? (+p.value || 0) + '%' : p.kind === 'fixed' ? (+p.value || 0) + ' ج' : p.kind === 'gift' ? '🎁' : 'معلش';
+const wKindName = k => k === 'pct' ? 'نسبة %' : k === 'fixed' ? 'مبلغ ثابت' : k === 'gift' ? 'هدية عينية' : 'معلش';
+function wFlash(el, ok) {
+  if (!el) return;
+  el.textContent = ok ? '✓ اتحفظ' : 'مش اتحفظ';
+  el.style.color = ok ? '#1a7f37' : '#b3261e';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.textContent = ''; }, 1600);
+}
 async function loadWheel() {
   const box = $('#wheelbox'); if (!box) return;
   if (!PIN) { box.innerHTML = '<div class="hint2">ادخل الرقم السري الأول.</div>'; return; }
@@ -1124,113 +1134,125 @@ async function loadWheel() {
   if (!r.ok || !r.data || !r.data.cfg) { box.innerHTML = '<div class="hint2">مش قادر أجيب بيانات العجلة. جرّب تاني.</div>'; return; }
   WC = r.data; renderWheel();
 }
+function wSec(key, title, summary, body) {
+  const open = WOPEN === key;
+  return '<div class="wsec' + (open ? ' open' : '') + '" data-sec="' + key + '">'
+    + '<button class="wsh" type="button" data-wt="' + key + '"><b>' + title + '</b><small>' + wesc(summary) + '</small><i>‹</i></button>'
+    + '<div class="wsb"' + (open ? '' : ' hidden') + '>' + body + '</div></div>';
+}
 function renderWheel() {
   const box = $('#wheelbox'); if (!box || !WC) return;
-  const c = WC.cfg || {}, st = WC.stats || {};
+  const c = WC.cfg || {}, st = WC.stats || {}, ps = WC.prizes || [];
   const days = (c.days || []).map(Number);
-  const total = (WC.prizes || []).filter(p => p.active).reduce((s, p) => s + (+p.weight || 0), 0);
-  let h = '<div class="pcard">'
-    + '<div class="wrow"><b>العجلة شغالة دلوقتي</b><label class="wsw"><input type="checkbox" id="w-on"' + (c.enabled ? ' checked' : '') + '><i></i></label></div>'
-    + '<div class="wlbl">أيام التشغيل</div><div class="wdays">'
-    + WDAYS.map((d, i) => '<button type="button" class="wday' + (days.includes(i) ? ' on' : '') + '" data-wd="' + i + '">' + d + '</button>').join('')
-    + '</div>'
-    + '<div class="wlbl">أقصى عدد لفات لكل عميل</div><input type="number" id="w-max" min="1" max="10" value="' + (c.max_spins || 1) + '">'
-    + '<div class="wlbl">أقل قيمة طلب يتأهل للعجلة (ج.م)</div><input type="number" id="w-min" min="0" value="' + (+c.min_order || 0) + '">'
-    + '<div class="wlbl">عنوان العجلة</div><input type="text" id="w-title" value="' + wesc(c.title || '') + '">'
-    + '<div class="wlbl">الجملة اللي تحتها</div><input type="text" id="w-sub" value="' + wesc(c.sub || '') + '">'
-    + '<button class="abtn" id="w-save" type="button" style="margin-top:12px">حفظ الإعدادات</button>'
-    + '<div class="msg" id="w-msg"></div></div>';
-  h += '<div class="pcard"><b>الهدايا ونسب الفرص</b><div class="hint2" style="margin:6px 0 0">الوزن = الفرصة. مجموع الأوزان الشغالة ' + total + '.</div><div id="w-prizes">';
-  h += (WC.prizes || []).map(p => prizeRow(p, total)).join('') || '<div class="hint2" style="margin-top:8px">مفيش هدايا. ضيف واحدة.</div>';
-  h += '</div><button class="abtn sec" id="w-add" type="button" style="margin-top:10px">+ ضيف هدية</button><div class="msg" id="w-pmsg"></div></div>';
-  h += '<div class="pcard"><b>تصفير العجلة</b><div class="hint2" style="margin:6px 0 0">بيمسح كل اللفات والجوائز اللي اتكسبت ولسه ما استخدمتش، ومش بيلمس الهدايا ولا الإعدادات ولا الطلبات.</div><button class="abtn danger" id="w-reset" type="button" style="margin-top:10px">تصفير اللفات والجوائز</button><div class="msg" id="w-rmsg"></div></div>';
-  h += '<div class="pcard"><b>الأرقام</b><div class="wstat"><div><b>' + (st.spins || 0) + '</b>لفة</div><div><b>' + (st.winners || 0) + '</b>كسبوا</div><div><b>' + (st.used || 0) + '</b>استخدموا الخصم</div></div></div>';
-  box.innerHTML = h;
-}
-function prizeRow(p, total) {
-  const ch = total > 0 ? Math.round((+p.weight / total) * 100) : 0;
-  return '<div class="wp" data-id="' + p.id + '">'
-    + '<div class="full"><label>اسم الهدية</label><input class="wpl" value="' + wesc(p.label || '') + '"></div>'
-    + '<div><label>النوع</label><select class="wpk"><option value="pct"' + (p.kind === 'pct' ? ' selected' : '') + '>نسبة %</option><option value="fixed"' + (p.kind === 'fixed' ? ' selected' : '') + '>مبلغ ثابت</option><option value="none"' + (p.kind === 'none' ? ' selected' : '') + '>مفيش (معلش)</option></select></div>'
-    + '<div><label>القيمة</label><input class="wpv" type="number" min="0" value="' + (+p.value || 0) + '"></div>'
-    + '<div><label>الوزن (الفرصة)</label><input class="wpw" type="number" min="0" value="' + (+p.weight || 0) + '"></div>'
-    + '<div><label>شغالة</label><label class="wsw"><input type="checkbox" class="wpa"' + (p.active ? ' checked' : '') + '><i></i></label></div>'
-    + '<div class="wpch">فرصتها ' + ch + '%</div>'
-    + '<div class="wpact"><button class="wpbtn del" type="button" data-wdel="' + p.id + '">حذف</button><button class="wpbtn" type="button" data-wsave="' + p.id + '">حفظ</button></div>'
+  const totalW = ps.filter(p => p.active).reduce((s, p) => s + (+p.weight || 0), 0);
+
+  const runBody = '<div class="wrow"><span>العجلة شغالة للعملاء</span><label class="wsw"><input type="checkbox" id="w-on"' + (c.enabled ? ' checked' : '') + '><i></i></label></div>'
+    + '<div class="wflash" id="w-run-msg"></div>';
+  const daysBody = '<div class="wdays">' + WDAYS.map((d, i) => '<button type="button" class="wday' + (days.includes(i) ? ' on' : '') + '" data-wd="' + i + '">' + d + '</button>').join('') + '</div><div class="wflash" id="w-days-msg"></div>';
+  const condBody = '<div class="wlbl">أقصى عدد لفات لكل عميل</div><input class="win" type="number" inputmode="numeric" id="w-max" min="1" max="10" value="' + (c.max_spins || 1) + '"><div class="wflash" id="w-max-msg"></div>'
+    + '<div class="wlbl">أقل قيمة طلب يتأهل للعجلة (ج.م)</div><input class="win" type="number" inputmode="numeric" id="w-min" min="0" value="' + (+c.min_order || 0) + '"><div class="wflash" id="w-min-msg"></div>'
+    + '<div class="wlbl">عنوان العجلة</div><input class="win" type="text" id="w-title" value="' + wesc(c.title || '') + '"><div class="wflash" id="w-title-msg"></div>'
+    + '<div class="wlbl">الجملة اللي تحتها</div><input class="win" type="text" id="w-sub" value="' + wesc(c.sub || '') + '"><div class="wflash" id="w-sub-msg"></div>';
+
+  const seg = ps.length ? 360 / ps.length : 45;
+  const cols = ['#0e2b4d', '#f5c945', '#123a63', '#e8b93b', '#0a2038', '#f7d774', '#153a63', '#d8a219'];
+  const stops = ps.map((p, i) => cols[i % cols.length] + ' ' + (i * seg) + 'deg ' + ((i + 1) * seg) + 'deg').join(',');
+  const slices = ps.map((p, i) => '<button class="wslice" type="button" data-slot="' + i + '" style="transform:rotate(' + (i * seg + seg / 2) + 'deg)" aria-label="' + wesc(p.label) + '"><span style="transform:rotate(' + (-(i * seg + seg / 2)) + 'deg);color:' + (i % 2 ? '#0b2a4a' : '#f7e7a8') + '">' + wShort(p) + '</span></button>').join('');
+  const prizesBody = '<div class="hint2" style="margin:0 0 6px">دوس على أي خانة في العجلة تعدّل هديتها.</div>'
+    + '<div class="wwheel" style="background:conic-gradient(from 0deg,' + stops + ')">' + slices + '<div class="whub2">🎡</div></div>'
+    + '<div id="wslot"></div>'
+    + '<div class="hint2" style="margin:14px 0 4px">قائمة سريعة</div><div id="wlist">'
+    + ps.map((p, i) => '<button class="wli" type="button" data-slot="' + i + '"><em>' + (i + 1) + '</em><b>' + wesc(p.label) + '</b><small>' + wKindName(p.kind) + (p.kind === 'pct' || p.kind === 'fixed' ? ' · ' + (+p.value || 0) : '') + ' · وزن ' + (+p.weight || 0) + (totalW > 0 ? ' (' + Math.round((+p.weight / totalW) * 100) + '%)' : '') + '</small><i>‹</i></button>').join('')
     + '</div>';
+
+  const numsBody = '<div class="wstat"><div><b>' + (st.spins || 0) + '</b>لفة</div><div><b>' + (st.winners || 0) + '</b>كسبوا</div><div><b>' + (st.used || 0) + '</b>استخدموا</div></div>'
+    + '<div class="hint2" style="margin:14px 0 6px">تصفير بيمسح كل اللفات والجوائز اللي اتكسبت ولسه ما استخدمتش، ومش بيلمس الهدايا ولا الإعدادات ولا الطلبات.</div>'
+    + '<button class="abtn danger" id="w-reset" type="button">تصفير اللفات والجوائز</button><div class="wflash" id="w-rmsg"></div>';
+
+  box.innerHTML = wSec('run', 'التشغيل', c.enabled ? 'شغالة للعملاء' : 'مقفولة', runBody)
+    + wSec('days', 'الأيام', days.length + ' أيام من 7', daysBody)
+    + wSec('cond', 'شروط اللف', 'لفة لكل عميل · أقل طلب ' + (+c.min_order || 0) + ' ج', condBody)
+    + wSec('prizes', 'الهدايا', ps.length + ' خانات', prizesBody)
+    + wSec('nums', 'الأرقام', (st.spins || 0) + ' لفة · ' + (st.winners || 0) + ' كسبوا', numsBody);
+}
+function wSlotEditor(i) {
+  const p = (WC.prizes || [])[i]; const box = document.getElementById('wslot'); if (!p || !box) return;
+  box.innerHTML = '<div class="wsledit"><div class="wlbl">اسم الهدية</div><input class="win" id="ws-name" value="' + wesc(p.label || '') + '">'
+    + '<div class="wlbl">النوع</div><select class="win" id="ws-kind"><option value="pct"' + (p.kind === 'pct' ? ' selected' : '') + '>نسبة %</option><option value="fixed"' + (p.kind === 'fixed' ? ' selected' : '') + '>مبلغ ثابت</option><option value="gift"' + (p.kind === 'gift' ? ' selected' : '') + '>هدية عينية</option><option value="none"' + (p.kind === 'none' ? ' selected' : '') + '>معلش</option></select>'
+    + '<div class="wlbl">القيمة</div><input class="win" type="number" inputmode="numeric" min="0" id="ws-value" value="' + (+p.value || 0) + '">'
+    + '<div class="wlbl">الوزن (الفرصة)</div><input class="win" type="number" inputmode="numeric" min="0" id="ws-weight" value="' + (+p.weight || 0) + '">'
+    + '<div class="wflash" id="ws-msg"></div></div>';
+  const save = async () => {
+    const body = { p_pin: PIN, p_id: p.id, p_label: document.getElementById('ws-name').value, p_kind: document.getElementById('ws-kind').value, p_value: +document.getElementById('ws-value').value || 0, p_weight: +document.getElementById('ws-weight').value || 0, p_active: p.active, p_sort: p.sort };
+    const r = await rpc('admin_wheel_prize_save', body);
+    if (r.ok && r.data) { WC = r.data; wFlash(document.getElementById('ws-msg'), true); const cur = i; renderWheel(); const b2 = document.getElementById('wslot'); if (b2) { const keep = (WC.prizes || [])[cur]; if (keep) wSlotEditor(cur); } }
+    else wFlash(document.getElementById('ws-msg'), false);
+  };
+  let t = null;
+  box.querySelectorAll('input,select').forEach(el => {
+    el.addEventListener('input', () => {
+      const q = (WC.prizes || [])[i];
+      if (q) { if (el.id === 'ws-name') q.label = el.value; if (el.id === 'ws-kind') q.kind = el.value; if (el.id === 'ws-value') q.value = +el.value || 0; if (el.id === 'ws-weight') q.weight = +el.value || 0; }
+      const wheelEl = document.querySelector('#wheelbox .wwheel'); if (wheelEl) { /* live redraw of the preview only */ const tmp = WC.prizes; WC.prizes = tmp; const seg = tmp.length ? 360 / tmp.length : 45; const cols = ['#0e2b4d','#f5c945','#123a63','#e8b93b','#0a2038','#f7d774','#153a63','#d8a219']; wheelEl.style.background = 'conic-gradient(from 0deg,' + tmp.map((pp, k) => cols[k % cols.length] + ' ' + (k * seg) + 'deg ' + ((k + 1) * seg) + 'deg').join(',') + ')'; const sp = wheelEl.querySelectorAll('.wslice span'); sp.forEach((s2, k) => { if (tmp[k]) s2.textContent = wShort(tmp[k]); }); }
+      clearTimeout(t); t = setTimeout(save, 700);
+    });
+    el.addEventListener('change', () => { clearTimeout(t); save(); });
+  });
 }
 document.addEventListener('click', async e => {
   const box = $('#wheelbox'); if (!box || !box.contains(e.target)) return;
-  const d = e.target.closest('[data-wd]');
-  if (d) { d.classList.toggle('on'); return; }
-  if (e.target.closest('#w-add')) {
-    const r = await rpc('admin_wheel_prize_save', { p_pin: PIN, p_id: null, p_label: 'هدية جديدة', p_kind: 'pct', p_value: 5, p_weight: 10, p_active: true, p_sort: 100 });
-    if (r.ok && r.data) { WC = r.data; renderWheel(); } return;
-  }
-  const sv = e.target.closest('[data-wsave]');
-  if (sv) {
-    const row = sv.closest('.wp');
-    const body = {
-      p_pin: PIN, p_id: +row.dataset.id,
-      p_label: row.querySelector('.wpl').value,
-      p_kind: row.querySelector('.wpk').value,
-      p_value: +row.querySelector('.wpv').value || 0,
-      p_weight: +row.querySelector('.wpw').value || 0,
-      p_active: row.querySelector('.wpa').checked,
-      p_sort: null
-    };
-    sv.disabled = true; sv.textContent = '...';
-    const r = await rpc('admin_wheel_prize_save', body);
-    if (r.ok && r.data) { WC = r.data; renderWheel(); const m = $('#w-pmsg'); if (m) { m.style.color = '#1a7f37'; m.textContent = 'اتحفظ ✓'; } }
-    else { sv.disabled = false; sv.textContent = 'حفظ'; const m = $('#w-pmsg'); if (m) { m.style.color = '#b3261e'; m.textContent = 'مش اتحفظ، جرّب تاني'; } }
+  const t = e.target.closest('[data-wt]');
+  if (t) {
+    WOPEN = (WOPEN === t.dataset.wt) ? '' : t.dataset.wt;
+    try { localStorage.setItem('admwheel', WOPEN); } catch (x) {}
+    const y = window.scrollY;
+    renderWheel();
+    window.scrollTo(0, y);
     return;
   }
-  const del = e.target.closest('[data-wdel]');
-  if (del) {
-    if (!confirm('تحذف الهدية دي؟')) return;
-    const r = await rpc('admin_wheel_prize_del', { p_pin: PIN, p_id: +del.dataset.wdel });
-    if (r.ok && r.data) { WC = r.data; renderWheel(); } return;
+  const sl = e.target.closest('[data-slot]');
+  if (sl) { wSlotEditor(+sl.dataset.slot); return; }
+  const d = e.target.closest('[data-wd]');
+  if (d) {
+    d.classList.toggle('on');
+    const days = Array.prototype.slice.call(box.querySelectorAll('.wday.on')).map(b => +b.dataset.wd);
+    const r = await rpc('admin_wheel_save', { p_pin: PIN, p_enabled: null, p_days: days, p_max: null, p_title: null, p_sub: null, p_min: null });
+    if (r.ok && r.data) { WC = r.data; wFlash(document.getElementById('w-days-msg'), true); const s2 = box.querySelector('[data-sec=days] .wsh small'); if (s2) s2.textContent = days.length + ' أيام من 7'; }
+    else wFlash(document.getElementById('w-days-msg'), false);
+    return;
   }
   const rb = e.target.closest('#w-reset');
   if (rb) {
     if (!rb.dataset.armed) {
-      rb.dataset.armed = '1';
-      rb.textContent = 'متأكد؟ اضغط تاني للمسح';
-      rb.classList.add('armed');
+      rb.dataset.armed = '1'; rb.textContent = 'متأكد؟ اضغط تاني للمسح'; rb.classList.add('armed');
+      wFlash(document.getElementById('w-rmsg'), false);
       const m0 = document.getElementById('w-rmsg'); if (m0) { m0.style.color = '#9b2c20'; m0.textContent = 'هتمسح كل اللفات والجوائز اللي لسه ما استخدمتش. اضغط تاني خلال 5 ثواني.'; }
       setTimeout(() => { if (!rb.isConnected) return; delete rb.dataset.armed; rb.textContent = 'تصفير اللفات والجوائز'; rb.classList.remove('armed'); const m1 = document.getElementById('w-rmsg'); if (m1) m1.textContent = ''; }, 5000);
       return;
     }
-    delete rb.dataset.armed;
-    rb.disabled = true; rb.textContent = 'بيمسح...';
+    delete rb.dataset.armed; rb.disabled = true; rb.textContent = 'بيمسح...';
     const r = await rpc('admin_wheel_reset', { p_pin: PIN });
-    if (r.ok && r.data) {
-      WC = r.data; renderWheel();
-      const m = document.getElementById('w-rmsg');
-      if (m) { m.style.color = '#1a7f37'; m.textContent = 'اتمسح ' + (r.data.cleared || 0) + ' لفة ✓'; }
-    } else {
-      rb.disabled = false; rb.textContent = 'تصفير اللفات والجوائز';
-      const m = document.getElementById('w-rmsg'); if (m) { m.style.color = '#b3261e'; m.textContent = 'مش اتمسح، جرّب تاني'; }
-    }
+    if (r.ok && r.data) { WC = r.data; renderWheel(); const m = document.getElementById('w-rmsg'); if (m) { m.style.color = '#1a7f37'; m.textContent = 'اتمسح ' + (r.data.cleared || 0) + ' لفة ✓'; } }
+    else { rb.disabled = false; rb.textContent = 'تصفير اللفات والجوائز'; wFlash(document.getElementById('w-rmsg'), false); }
     return;
   }
-  if (e.target.closest('#w-save')) {
-    const btn = e.target.closest('#w-save'), m = $('#w-msg');
-    const days = Array.prototype.slice.call(box.querySelectorAll('.wday.on')).map(b => +b.dataset.wd);
-    btn.disabled = true; btn.textContent = 'بيحفظ...';
-    const r = await rpc('admin_wheel_save', {
-      p_pin: PIN,
-      p_enabled: $('#w-on').checked,
-      p_days: days,
-      p_max: +$('#w-max').value || 1,
-      p_title: $('#w-title').value,
-      p_sub: $('#w-sub').value,
-      p_min: +$('#w-min').value || 0
-    });
-    btn.disabled = false; btn.textContent = 'حفظ الإعدادات';
-    if (r.ok && r.data) { WC = r.data; renderWheel(); const mm = $('#w-msg'); if (mm) { mm.style.color = '#1a7f37'; mm.textContent = 'اتحفظ ✓'; } }
-    else if (m) { m.style.color = '#b3261e'; m.textContent = 'مش اتحفظ، جرّب تاني'; }
+});
+document.addEventListener('change', async e => {
+  const box = $('#wheelbox'); if (!box || !box.contains(e.target)) return;
+  const id = e.target.id;
+  if (id === 'w-on') {
+    const r = await rpc('admin_wheel_save', { p_pin: PIN, p_enabled: e.target.checked, p_days: null, p_max: null, p_title: null, p_sub: null, p_min: null });
+    if (r.ok && r.data) { WC = r.data; wFlash(document.getElementById('w-run-msg'), true); const s2 = box.querySelector('[data-sec=run] .wsh small'); if (s2) s2.textContent = e.target.checked ? 'شغالة للعملاء' : 'مقفولة'; }
+    else { e.target.checked = !e.target.checked; wFlash(document.getElementById('w-run-msg'), false); }
+    return;
   }
+  const map = { 'w-max': ['p_max', 'w-max-msg'], 'w-min': ['p_min', 'w-min-msg'], 'w-title': ['p_title', 'w-title-msg'], 'w-sub': ['p_sub', 'w-sub-msg'] };
+  const m = map[id]; if (!m) return;
+  const body = { p_pin: PIN, p_enabled: null, p_days: null, p_max: null, p_title: null, p_sub: null, p_min: null };
+  body[m[0]] = (id === 'w-title' || id === 'w-sub') ? e.target.value : (+e.target.value || 0);
+  const r = await rpc('admin_wheel_save', body);
+  if (r.ok && r.data) { WC = r.data; wFlash(document.getElementById(m[1]), true); const s2 = box.querySelector('[data-sec=cond] .wsh small'); if (s2) s2.textContent = 'لفة لكل عميل · أقل طلب ' + (+WC.cfg.min_order || 0) + ' ج'; }
+  else wFlash(document.getElementById(m[1]), false);
 });
 
 /* ===== تجميع المنتجات + ترتيب بالسحب ===== */

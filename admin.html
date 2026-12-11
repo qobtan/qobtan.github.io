@@ -412,6 +412,27 @@ html,body{overscroll-behavior-y:contain}
 .abtn.danger{background:#f7e0dc !important;color:#9b2c20 !important;box-shadow:none !important}
 .abtn.danger.armed{background:#d93025 !important;color:#fff !important}
 </style>
+<style>
+.wsec{background:#fffdf8;border:1px solid #ece5d3;border-radius:18px;margin:10px 0;overflow:hidden}
+.wsh{width:100%;display:flex;align-items:center;gap:10px;padding:16px 14px;background:none;border:0;font-family:inherit;cursor:pointer;min-height:56px;text-align:right}
+.wsh b{font-size:15px;color:#0b2a4a;font-weight:900;flex:none}
+.wsh small{flex:1;text-align:left;font-size:12.5px;color:#8a7b52;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wsh i{flex:none;color:#c0a86a;font-style:normal;transition:transform .2s;display:inline-block}
+.wsec.open .wsh i{transform:rotate(-90deg)}
+.wsb{padding:6px 14px 16px;border-top:1px solid #f0ead9}
+.win{width:100%;box-sizing:border-box;padding:14px;font-size:16px;border:1.5px solid #e2dccb;border-radius:14px;background:#fff;color:#0b2a4a;font-family:inherit;min-height:52px}
+.wflash{font-size:12px;font-weight:800;min-height:16px;margin-top:4px;color:#1a7f37}
+.wwheel{position:relative;width:270px;height:270px;margin:14px auto;border-radius:50%;border:6px solid #f5c945;box-shadow:0 0 0 3px #0b2a4a,0 12px 26px rgba(11,42,74,.22)}
+.wslice{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;padding-top:12px;background:none;border:0;cursor:pointer}
+.wslice span{min-width:46px;min-height:46px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;border-radius:12px;background:rgba(6,20,36,.55);font-family:inherit;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.whub2{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,#f5c945,#d8a219);display:flex;align-items:center;justify-content:center;font-size:22px;border:3px solid #0b2a4a;box-shadow:0 4px 12px rgba(0,0,0,.3);pointer-events:none}
+.wsledit{margin-top:12px;padding:12px;border:1.5px dashed #e2dccb;border-radius:16px;background:#fff}
+.wli{width:100%;display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #ece5d3;border-radius:14px;background:#fffdf8;font-family:inherit;cursor:pointer;margin:6px 0;min-height:56px;text-align:right}
+.wli em{flex:none;width:26px;height:26px;border-radius:50%;background:#f5c945;color:#0b2a4a;font-style:normal;font-weight:900;font-size:12.5px;display:flex;align-items:center;justify-content:center}
+.wli b{font-size:14px;color:#0b2a4a;flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wli small{flex:1;text-align:left;font-size:11.5px;color:#8a7b52;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wli i{flex:none;color:#c0a86a;font-style:normal}
+</style>
 </head>
 <body>
 <div class="awrap">
@@ -517,6 +538,6 @@ html,body{overscroll-behavior-y:contain}
   <button data-sec="materials" type="button"><span>📦</span>الخامات</button>
   <button data-sec="more" type="button"><span>☰</span>المزيد<i class="nbadge" id="nbchat" hidden></i></button>
 </nav>
-<script src="admin.js?v=126"></script>
+<script src="admin.js?v=127"></script>
 </body>
 </html>
