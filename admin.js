@@ -1113,18 +1113,18 @@ document.addEventListener('visibilitychange',()=>{if(!BG)return;if(document.hidd
 window.__bgmState=()=>({paused:BG?BG.paused:null,volume:BG?BG.volume:null,loop:BG?BG.loop:null,t:BG?Math.round(BG.currentTime*10)/10:null,ready:BG?BG.readyState:null});
 
 /* ===== عجلة الحظ ===== */
-let WC = null;
+let WC = null, WROW = -1;
 let WOPEN = (function(){ try { return localStorage.getItem('admwheel') || 'run'; } catch (e) { return 'run'; } })();
 const WDAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
 const wesc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const wShort = p => p.kind === 'pct' ? (+p.value || 0) + '%' : p.kind === 'fixed' ? (+p.value || 0) + ' ج' : p.kind === 'gift' ? '🎁' : 'معلش';
-const wKindName = k => k === 'pct' ? 'نسبة %' : k === 'fixed' ? 'مبلغ ثابت' : k === 'gift' ? 'هدية عينية' : 'معلش';
+const wKindName = k => k === 'pct' ? 'نسبة' : k === 'fixed' ? 'مبلغ' : k === 'gift' ? 'هدية' : 'معلش';
 function wFlash(el, ok) {
   if (!el) return;
   el.textContent = ok ? '✓ اتحفظ' : 'مش اتحفظ';
   el.style.color = ok ? '#1a7f37' : '#b3261e';
   clearTimeout(el._t);
-  el._t = setTimeout(() => { el.textContent = ''; }, 1600);
+  el._t = setTimeout(() => { el.textContent = ''; }, 1500);
 }
 async function loadWheel() {
   const box = $('#wheelbox'); if (!box) return;
@@ -1132,7 +1132,7 @@ async function loadWheel() {
   box.innerHTML = '<div class="hint2">بيحمّل...</div>';
   const r = await rpc('admin_wheel_get', { p_pin: PIN });
   if (!r.ok || !r.data || !r.data.cfg) { box.innerHTML = '<div class="hint2">مش قادر أجيب بيانات العجلة. جرّب تاني.</div>'; return; }
-  WC = r.data; renderWheel();
+  WC = r.data; WROW = -1; renderWheel();
 }
 function wSec(key, title, summary, body) {
   const open = WOPEN === key;
@@ -1140,14 +1140,26 @@ function wSec(key, title, summary, body) {
     + '<button class="wsh" type="button" data-wt="' + key + '"><b>' + title + '</b><small>' + wesc(summary) + '</small><i>‹</i></button>'
     + '<div class="wsb"' + (open ? '' : ' hidden') + '>' + body + '</div></div>';
 }
+function wPrizeRow(p, i, totalW) {
+  const chance = totalW > 0 ? Math.round((+p.weight / totalW) * 100) : 0;
+  const val = (p.kind === 'pct' || p.kind === 'fixed') ? (' · ' + (+p.value || 0) + (p.kind === 'pct' ? '%' : ' ج')) : '';
+  const open = WROW === i;
+  return '<div class="wrow2' + (open ? ' open' : '') + '" data-row="' + i + '">'
+    + '<button class="wrhead" type="button" data-rowbtn="' + i + '"><em>' + (i + 1) + '</em><span class="wrinfo"><b>' + wesc(p.label) + '</b><small>' + wKindName(p.kind) + val + ' · فرصة ' + chance + '%</small></span><i class="chev">‹</i></button>'
+    + '<div class="wredit"' + (open ? '' : ' hidden') + '>'
+    + '<div class="wlbl">اسم الهدية</div><input class="win" data-f="label" data-i="' + i + '" type="text" value="' + wesc(p.label || '') + '">'
+    + '<div class="wlbl">النوع</div><select class="win" data-f="kind" data-i="' + i + '"><option value="pct"' + (p.kind === 'pct' ? ' selected' : '') + '>نسبة %</option><option value="fixed"' + (p.kind === 'fixed' ? ' selected' : '') + '>مبلغ ثابت</option><option value="gift"' + (p.kind === 'gift' ? ' selected' : '') + '>هدية عينية</option><option value="none"' + (p.kind === 'none' ? ' selected' : '') + '>معلش</option></select>'
+    + '<div class="wlbl">القيمة</div><input class="win" data-f="value" data-i="' + i + '" type="number" inputmode="numeric" min="0" value="' + (+p.value || 0) + '">'
+    + '<div class="wlbl">الوزن (الفرصة)</div><input class="win" data-f="weight" data-i="' + i + '" type="number" inputmode="numeric" min="0" value="' + (+p.weight || 0) + '">'
+    + '<div class="wflash" id="ws-msg-' + i + '"></div></div></div>';
+}
 function renderWheel() {
   const box = $('#wheelbox'); if (!box || !WC) return;
   const c = WC.cfg || {}, st = WC.stats || {}, ps = WC.prizes || [];
   const days = (c.days || []).map(Number);
   const totalW = ps.filter(p => p.active).reduce((s, p) => s + (+p.weight || 0), 0);
 
-  const runBody = '<div class="wrow"><span>العجلة شغالة للعملاء</span><label class="wsw"><input type="checkbox" id="w-on"' + (c.enabled ? ' checked' : '') + '><i></i></label></div>'
-    + '<div class="wflash" id="w-run-msg"></div>';
+  const runBody = '<div class="wrow"><span>العجلة شغالة للعملاء</span><label class="wsw"><input type="checkbox" id="w-on"' + (c.enabled ? ' checked' : '') + '><i></i></label></div><div class="wflash" id="w-run-msg"></div>';
   const daysBody = '<div class="wdays">' + WDAYS.map((d, i) => '<button type="button" class="wday' + (days.includes(i) ? ' on' : '') + '" data-wd="' + i + '">' + d + '</button>').join('') + '</div><div class="wflash" id="w-days-msg"></div>';
   const condBody = '<div class="wlbl">أقصى عدد لفات لكل عميل</div><input class="win" type="number" inputmode="numeric" id="w-max" min="1" max="10" value="' + (c.max_spins || 1) + '"><div class="wflash" id="w-max-msg"></div>'
     + '<div class="wlbl">أقل قيمة طلب يتأهل للعجلة (ج.م)</div><input class="win" type="number" inputmode="numeric" id="w-min" min="0" value="' + (+c.min_order || 0) + '"><div class="wflash" id="w-min-msg"></div>'
@@ -1156,14 +1168,20 @@ function renderWheel() {
 
   const seg = ps.length ? 360 / ps.length : 45;
   const cols = ['#0e2b4d', '#f5c945', '#123a63', '#e8b93b', '#0a2038', '#f7d774', '#153a63', '#d8a219'];
-  const stops = ps.map((p, i) => cols[i % cols.length] + ' ' + (i * seg) + 'deg ' + ((i + 1) * seg) + 'deg').join(',');
-  const slices = ps.map((p, i) => '<button class="wslice" type="button" data-slot="' + i + '" style="transform:rotate(' + (i * seg + seg / 2) + 'deg)" aria-label="' + wesc(p.label) + '"><span style="transform:rotate(' + (-(i * seg + seg / 2)) + 'deg);color:' + (i % 2 ? '#0b2a4a' : '#f7e7a8') + '">' + wShort(p) + '</span></button>').join('');
-  const prizesBody = '<div class="hint2" style="margin:0 0 6px">دوس على أي خانة في العجلة تعدّل هديتها.</div>'
-    + '<div class="wwheel" style="background:conic-gradient(from 0deg,' + stops + ')">' + slices + '<div class="whub2">🎡</div></div>'
-    + '<div id="wslot"></div>'
-    + '<div class="hint2" style="margin:14px 0 4px">قائمة سريعة</div><div id="wlist">'
-    + ps.map((p, i) => '<button class="wli" type="button" data-slot="' + i + '"><em>' + (i + 1) + '</em><b>' + wesc(p.label) + '</b><small>' + wKindName(p.kind) + (p.kind === 'pct' || p.kind === 'fixed' ? ' · ' + (+p.value || 0) : '') + ' · وزن ' + (+p.weight || 0) + (totalW > 0 ? ' (' + Math.round((+p.weight / totalW) * 100) + '%)' : '') + '</small><i>‹</i></button>').join('')
-    + '</div>';
+  const pt = (a, r) => { const rad = (a - 90) * Math.PI / 180; return [100 + r * Math.cos(rad), 100 + r * Math.sin(rad)]; };
+  const wedges = ps.map((p, i) => {
+    const a0 = i * seg, a1 = (i + 1) * seg;
+    const p0 = pt(a0, 100), p1 = pt(a1, 100);
+    const d = 'M100,100 L' + p0[0].toFixed(2) + ',' + p0[1].toFixed(2) + ' A100,100 0 ' + (seg > 180 ? 1 : 0) + ' 1 ' + p1[0].toFixed(2) + ',' + p1[1].toFixed(2) + ' Z';
+    const lp = pt(a0 + seg / 2, 68);
+    return '<path d="' + d + '" fill="' + cols[i % cols.length] + '"></path>'
+      + '<text id="wtx-' + i + '" x="' + lp[0].toFixed(1) + '" y="' + lp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="900" fill="' + (i % 2 ? '#0b2a4a' : '#f7e7a8') + '">' + wesc(wShort(p)) + '</text>';
+  }).join('');
+  const prizesBody = '<div class="hint2" style="margin:0 0 8px">العجلة للعرض. عدّل الهدايا من الصفوف تحت — دوس على الصف يفتح التعديل.</div>'
+    + '<div class="wwheel2"><svg viewBox="0 0 200 200" width="100%" height="100%" aria-hidden="true" style="pointer-events:none">' + wedges
+    + '<circle cx="100" cy="100" r="18" fill="#f5c945" stroke="#0b2a4a" stroke-width="3"></circle>'
+    + '<text x="100" y="100" text-anchor="middle" dominant-baseline="central" font-size="15">🎡</text></svg></div>'
+    + '<div id="wlist">' + ps.map((p, i) => wPrizeRow(p, i, totalW)).join('') + '</div>';
 
   const numsBody = '<div class="wstat"><div><b>' + (st.spins || 0) + '</b>لفة</div><div><b>' + (st.winners || 0) + '</b>كسبوا</div><div><b>' + (st.used || 0) + '</b>استخدموا</div></div>'
     + '<div class="hint2" style="margin:14px 0 6px">تصفير بيمسح كل اللفات والجوائز اللي اتكسبت ولسه ما استخدمتش، ومش بيلمس الهدايا ولا الإعدادات ولا الطلبات.</div>'
@@ -1175,29 +1193,15 @@ function renderWheel() {
     + wSec('prizes', 'الهدايا', ps.length + ' خانات', prizesBody)
     + wSec('nums', 'الأرقام', (st.spins || 0) + ' لفة · ' + (st.winners || 0) + ' كسبوا', numsBody);
 }
-function wSlotEditor(i) {
-  const p = (WC.prizes || [])[i]; const box = document.getElementById('wslot'); if (!p || !box) return;
-  box.innerHTML = '<div class="wsledit"><div class="wlbl">اسم الهدية</div><input class="win" id="ws-name" value="' + wesc(p.label || '') + '">'
-    + '<div class="wlbl">النوع</div><select class="win" id="ws-kind"><option value="pct"' + (p.kind === 'pct' ? ' selected' : '') + '>نسبة %</option><option value="fixed"' + (p.kind === 'fixed' ? ' selected' : '') + '>مبلغ ثابت</option><option value="gift"' + (p.kind === 'gift' ? ' selected' : '') + '>هدية عينية</option><option value="none"' + (p.kind === 'none' ? ' selected' : '') + '>معلش</option></select>'
-    + '<div class="wlbl">القيمة</div><input class="win" type="number" inputmode="numeric" min="0" id="ws-value" value="' + (+p.value || 0) + '">'
-    + '<div class="wlbl">الوزن (الفرصة)</div><input class="win" type="number" inputmode="numeric" min="0" id="ws-weight" value="' + (+p.weight || 0) + '">'
-    + '<div class="wflash" id="ws-msg"></div></div>';
-  const save = async () => {
-    const body = { p_pin: PIN, p_id: p.id, p_label: document.getElementById('ws-name').value, p_kind: document.getElementById('ws-kind').value, p_value: +document.getElementById('ws-value').value || 0, p_weight: +document.getElementById('ws-weight').value || 0, p_active: p.active, p_sort: p.sort };
-    const r = await rpc('admin_wheel_prize_save', body);
-    if (r.ok && r.data) { WC = r.data; wFlash(document.getElementById('ws-msg'), true); const cur = i; renderWheel(); const b2 = document.getElementById('wslot'); if (b2) { const keep = (WC.prizes || [])[cur]; if (keep) wSlotEditor(cur); } }
-    else wFlash(document.getElementById('ws-msg'), false);
-  };
-  let t = null;
-  box.querySelectorAll('input,select').forEach(el => {
-    el.addEventListener('input', () => {
-      const q = (WC.prizes || [])[i];
-      if (q) { if (el.id === 'ws-name') q.label = el.value; if (el.id === 'ws-kind') q.kind = el.value; if (el.id === 'ws-value') q.value = +el.value || 0; if (el.id === 'ws-weight') q.weight = +el.value || 0; }
-      const wheelEl = document.querySelector('#wheelbox .wwheel'); if (wheelEl) { /* live redraw of the preview only */ const tmp = WC.prizes; WC.prizes = tmp; const seg = tmp.length ? 360 / tmp.length : 45; const cols = ['#0e2b4d','#f5c945','#123a63','#e8b93b','#0a2038','#f7d774','#153a63','#d8a219']; wheelEl.style.background = 'conic-gradient(from 0deg,' + tmp.map((pp, k) => cols[k % cols.length] + ' ' + (k * seg) + 'deg ' + ((k + 1) * seg) + 'deg').join(',') + ')'; const sp = wheelEl.querySelectorAll('.wslice span'); sp.forEach((s2, k) => { if (tmp[k]) s2.textContent = wShort(tmp[k]); }); }
-      clearTimeout(t); t = setTimeout(save, 700);
-    });
-    el.addEventListener('change', () => { clearTimeout(t); save(); });
-  });
+function wOpenRow(i) {
+  const box = $('#wheelbox'); if (!box) return;
+  const y = window.scrollY;
+  WROW = (WROW === i) ? -1 : i;
+  const ps = WC.prizes || [];
+  const totalW = ps.filter(p => p.active).reduce((s, p) => s + (+p.weight || 0), 0);
+  const list = document.getElementById('wlist');
+  if (list) list.innerHTML = ps.map((p, k) => wPrizeRow(p, k, totalW)).join('');
+  window.scrollTo(0, y);
 }
 document.addEventListener('click', async e => {
   const box = $('#wheelbox'); if (!box || !box.contains(e.target)) return;
@@ -1205,13 +1209,11 @@ document.addEventListener('click', async e => {
   if (t) {
     WOPEN = (WOPEN === t.dataset.wt) ? '' : t.dataset.wt;
     try { localStorage.setItem('admwheel', WOPEN); } catch (x) {}
-    const y = window.scrollY;
-    renderWheel();
-    window.scrollTo(0, y);
+    const y = window.scrollY; renderWheel(); window.scrollTo(0, y);
     return;
   }
-  const sl = e.target.closest('[data-slot]');
-  if (sl) { wSlotEditor(+sl.dataset.slot); return; }
+  const rb2 = e.target.closest('[data-rowbtn]');
+  if (rb2) { wOpenRow(+rb2.dataset.rowbtn); return; }
   const d = e.target.closest('[data-wd]');
   if (d) {
     d.classList.toggle('on');
@@ -1225,20 +1227,38 @@ document.addEventListener('click', async e => {
   if (rb) {
     if (!rb.dataset.armed) {
       rb.dataset.armed = '1'; rb.textContent = 'متأكد؟ اضغط تاني للمسح'; rb.classList.add('armed');
-      wFlash(document.getElementById('w-rmsg'), false);
       const m0 = document.getElementById('w-rmsg'); if (m0) { m0.style.color = '#9b2c20'; m0.textContent = 'هتمسح كل اللفات والجوائز اللي لسه ما استخدمتش. اضغط تاني خلال 5 ثواني.'; }
       setTimeout(() => { if (!rb.isConnected) return; delete rb.dataset.armed; rb.textContent = 'تصفير اللفات والجوائز'; rb.classList.remove('armed'); const m1 = document.getElementById('w-rmsg'); if (m1) m1.textContent = ''; }, 5000);
       return;
     }
     delete rb.dataset.armed; rb.disabled = true; rb.textContent = 'بيمسح...';
     const r = await rpc('admin_wheel_reset', { p_pin: PIN });
-    if (r.ok && r.data) { WC = r.data; renderWheel(); const m = document.getElementById('w-rmsg'); if (m) { m.style.color = '#1a7f37'; m.textContent = 'اتمسح ' + (r.data.cleared || 0) + ' لفة ✓'; } }
+    if (r.ok && r.data) { WC = r.data; WROW = -1; renderWheel(); const m = document.getElementById('w-rmsg'); if (m) { m.style.color = '#1a7f37'; m.textContent = 'اتمسح ' + (r.data.cleared || 0) + ' لفة ✓'; } }
     else { rb.disabled = false; rb.textContent = 'تصفير اللفات والجوائز'; wFlash(document.getElementById('w-rmsg'), false); }
     return;
   }
 });
 document.addEventListener('change', async e => {
   const box = $('#wheelbox'); if (!box || !box.contains(e.target)) return;
+  const f = e.target.dataset ? e.target.dataset.f : null;
+  if (f) {
+    const i = +e.target.dataset.i;
+    const p = (WC.prizes || [])[i]; if (!p) return;
+    if (f === 'label') p.label = e.target.value;
+    if (f === 'kind') p.kind = e.target.value;
+    if (f === 'value') p.value = +e.target.value || 0;
+    if (f === 'weight') p.weight = +e.target.value || 0;
+    const r = await rpc('admin_wheel_prize_save', { p_pin: PIN, p_id: p.id, p_label: p.label, p_kind: p.kind, p_value: +p.value || 0, p_weight: +p.weight || 0, p_active: p.active, p_sort: p.sort });
+    if (r.ok && r.data) {
+      WC = r.data;
+      const rowEl = box.querySelector('[data-row="' + i + '"] .wrinfo small');
+      const np = WC.prizes[i];
+      if (rowEl && np) { const tw = WC.prizes.filter(q => q.active).reduce((s, q) => s + (+q.weight || 0), 0); rowEl.textContent = wKindName(np.kind) + ((np.kind === 'pct' || np.kind === 'fixed') ? (' · ' + (+np.value || 0) + (np.kind === 'pct' ? '%' : ' ج')) : '') + ' · فرصة ' + (tw > 0 ? Math.round((+np.weight / tw) * 100) : 0) + '%'; }
+      const tx = document.getElementById('wtx-' + i); if (tx && np) tx.textContent = wShort(np);
+      wFlash(document.getElementById('ws-msg-' + i), true);
+    } else wFlash(document.getElementById('ws-msg-' + i), false);
+    return;
+  }
   const id = e.target.id;
   if (id === 'w-on') {
     const r = await rpc('admin_wheel_save', { p_pin: PIN, p_enabled: e.target.checked, p_days: null, p_max: null, p_title: null, p_sub: null, p_min: null });
