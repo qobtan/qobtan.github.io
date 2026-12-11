@@ -1227,7 +1227,11 @@ document.addEventListener('click', async e => {
   if (rb) {
     if (!rb.dataset.armed) {
       rb.dataset.armed = '1'; rb.textContent = 'متأكد؟ اضغط تاني للمسح'; rb.classList.add('armed');
-      const m0 = document.getElementById('w-rmsg'); if (m0) { m0.style.color = '#9b2c20'; m0.textContent = 'هتمسح كل اللفات والجوائز اللي لسه ما استخدمتش. اضغط تاني خلال 5 ثواني.'; }
+      const stt = (WC && WC.stats) ? WC.stats : {};
+      const nSpin = +stt.spins || 0, nPrz = +stt.unused_prizes || 0;
+      const m0 = document.getElementById('w-rmsg');
+      if (m0) { m0.style.color = '#9b2c20'; m0.textContent = (nSpin + nPrz) ? ('هتمسح ' + nSpin + ' لفة و' + nPrz + ' جائزة لسه ما استخدمتش. اضغط تاني خلال 5 ثواني للتأكيد.') : 'مفيش حاجة تتمسح دلوقتي — العجلة مفيهاش لفات ولا جوائز مستنية.'; }
+      if (!(nSpin + nPrz)) { delete rb.dataset.armed; rb.textContent = 'تصفير اللفات والجوائز'; rb.classList.remove('armed'); return; }
       setTimeout(() => { if (!rb.isConnected) return; delete rb.dataset.armed; rb.textContent = 'تصفير اللفات والجوائز'; rb.classList.remove('armed'); const m1 = document.getElementById('w-rmsg'); if (m1) m1.textContent = ''; }, 5000);
       return;
     }

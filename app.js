@@ -40,7 +40,7 @@ function wheelBanner() {
   const wmin = +(WHEEL.min || 0);
   if (wmin > 0 && !WHEEL.ok_min) {
     const best = +(WHEEL.best || 0);
-    return '<div class="wbanner locked"><span class="wbi">🔒</span><span class="wbt"><b>عجلة الحظ بتفتح بعد طلب ' + wmin + ' ج.م أو أكتر</b><small>' + (best > 0 ? 'أعلى طلب مستلم عندك ' + best + ' ج.م — لسه محتاج طلب ' + wmin + ' ج.م أو أكتر عشان تلف' : 'أول ما يوصلك طلب ' + wmin + ' ج.م أو أكتر، تقدر تلف وتكسب خصم') + '</small></span></div>';
+    return '<div class="wbanner locked"><span class="wbi">🔒</span><span class="wbt"><b>عجلة الحظ بتفتح بعد طلب ' + wmin + ' ج.م أو أكتر</b><small>' + (best > 0 ? 'أعلى طلب عندك ' + best + ' ج.م — لسه محتاج طلب ' + wmin + ' ج.م أو أكتر عشان تلف' : 'أول ما تعمل طلب ' + wmin + ' ج.م أو أكتر، تقدر تلف وتكسب خصم') + '</small></span></div>';
   }
   if ((WHEEL.left || 0) <= 0) return '';
   return '<button type="button" class="wbanner" data-wheel="1"><span class="wbi">🎡</span><span class="wbt"><b>' + esc(WHEEL.title || 'عجلة الحظ') + '</b><small>' + esc(WHEEL.sub || 'لف العجلة واكسب خصم على طلبك') + '</small></span><i>‹</i></button>';
