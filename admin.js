@@ -179,13 +179,18 @@ function renderList() {
   $('#pcount').textContent = list.length + ' منتج';
   const lc = lowCount(); const nb = $('#nblow'); if (nb) { nb.hidden = !lc; nb.textContent = lc; }
   const lw = $('#lowwarn'); if (lw) { lw.hidden = !lc; lw.textContent = '⚠️ ' + lc + ' منتج المخزون بتاعه أقل من ٣ قطع: ' + (rows || []).filter(p => { const s = stkOf(p.id); return s !== null && s < 3; }).map(p => p.name).join('، '); }
-  $('#list').innerHTML = list.map(p => { const sk = stkOf(p.id); const low = sk !== null && sk < 3; return `<button class="pli ${low ? 'low' : ''}" type="button" data-open="${p.id}"><img src="${esc(p.img || 'logo.jpg')}" alt=""><span class="pn">${esc(p.name)}${p.offer ? '<em class="offchip">🔥 عرض</em>' : ''}${p.detail ? `<small>${esc(p.detail)}</small>` : ''}<small class="stk ${low ? 'lowt' : ''}">${sk === null ? 'المخزون: مش مسجل' : (low ? '⚠️ ' : '') + 'المخزون: ' + sk + ' قطعة'}</small></span><b>${+p.price || 0} <em>ج</em></b><i>‹</i></button>`; }).join('') || '<div class="pempty">مفيش منتج بالاسم ده</div>';
+  const rowHtml = p => { const sk = stkOf(p.id); const low = sk !== null && sk < 3; return `<button class="pli ${low ? 'low' : ''}" type="button" data-open="${p.id}"><img src="${esc(p.img || 'logo.jpg')}" alt=""><span class="pn">${esc(p.name)}${p.offer ? '<em class="offchip">🔥 عرض</em>' : ''}${p.detail ? `<small>${esc(p.detail)}</small>` : ''}<small class="stk ${low ? 'lowt' : ''}">${sk === null ? 'المخزون: مش مسجل' : (low ? '⚠️ ' : '') + 'المخزون: ' + sk + ' قطعة'}</small></span><b>${+p.price || 0} <em>ج</em></b><i>‹</i></button>`; };
+  $('#list').innerHTML = list.length ? grouped(list).map(g => '<div class="grph">' + g.label + '<small>' + g.items.length + '</small></div>' + g.items.map(rowHtml).join('')).join('') : '<div class="pempty">مفيش منتج بالاسم ده</div>';
 }
 
 let ORD = false;
 function renderOrd() {
-  $('#pcount').textContent = 'رتّب المنتجات بالأسهم: اللي فوق بيظهر الأول للعملاء';
-  $('#list').innerHTML = rows.map((p, i) => `<div class="pli rord"><span class="mv"><button type="button" data-mv="-1" data-id="${p.id}" ${i === 0 ? 'disabled' : ''} aria-label="فوق">▲</button><button type="button" data-mv="1" data-id="${p.id}" ${i === rows.length - 1 ? 'disabled' : ''} aria-label="تحت">▼</button></span><em class="no">${i + 1}</em><img src="${esc(p.img || 'logo.jpg')}" alt=""><span class="pn">${esc(p.name)}${p.detail ? `<small>${esc(p.detail)}</small>` : ''}</span></div>`).join('');
+  $('#pcount').textContent = 'اسحب المنتج من ⠿ وحدده في مكانه — الترتيب بيتحفظ لوحده';
+  const groups = grouped(rows);
+  $('#list').innerHTML = groups.map(g => '<div class="ordgrp" data-cat="' + wesc(g.cat) + '">'
+    + '<div class="ordgh">' + g.label + '<small>' + g.items.length + ' منتج</small></div>'
+    + g.items.map((p, i) => '<div class="pli rord" data-rid="' + p.id + '"><span class="rdrag" role="button" aria-label="اسحب">⠿</span><em class="no">' + (i + 1) + '</em><img src="' + esc(p.img || 'logo.jpg') + '" alt=""><span class="pn">' + esc(p.name) + (p.detail ? '<small>' + esc(p.detail) + '</small>' : '') + '</span></div>').join('')
+    + '</div>').join('') || '<div class="pempty">مفيش منتجات</div>';
 }
 async function saveOrder() {
   const r = await rpc('admin_set_order', { p_pin: PIN, p_ids: rows.map(p => p.id) }).catch(() => null);
@@ -194,9 +199,7 @@ async function saveOrder() {
 }
 document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('#ordbtn');
-  if (t) { ORD = !ORD; t.textContent = ORD ? '✓ تم' : '↕ ترتيب'; const ps = $('#psearch'); if (ps) { ps.hidden = ORD; ps.value = ''; } const ab = $('#addnew'); if (ab) ab.hidden = ORD; const m = $('#ordmsg'); if (m) m.textContent = ''; renderList(); return; }
-  const b = e.target.closest && e.target.closest('[data-mv]');
-  if (b && ORD) { const i = rows.findIndex(p => p.id === +b.dataset.id), j = i + +b.dataset.mv; if (i < 0 || j < 0 || j >= rows.length) return; const x = rows[i]; rows[i] = rows[j]; rows[j] = x; rows.forEach((p, k) => { p.sort = (k + 1) * 10; }); renderOrd(); saveOrder(); }
+  if (t) { ORD = !ORD; t.textContent = ORD ? '✓ تم' : 'رتّب'; const ps = $('#psearch'); if (ps) { ps.hidden = ORD; ps.value = ''; } const ab = $('#addnew'); if (ab) ab.hidden = ORD; const m = $('#ordmsg'); if (m) m.textContent = ''; renderList(); return; }
 });
 function openEdit(id) {
   const p = rows.find(x => x.id === id); if (!p) return;
@@ -1203,3 +1206,75 @@ document.addEventListener('click', async e => {
     else if (m) { m.style.color = '#b3261e'; m.textContent = 'مش اتحفظ، جرّب تاني'; }
   }
 });
+
+/* ===== تجميع المنتجات + ترتيب بالسحب ===== */
+const CAT_ORDER = ['منظفات', 'عطور'];
+const catOf = p => (p.cat && String(p.cat).trim()) || 'منظفات';
+const catLabel = c => c === 'عطور' ? '🪔 معطر وبخور' : '🧴 منظفات';
+function grouped(list) {
+  const map = {};
+  (list || []).forEach(p => { const c = catOf(p); (map[c] = map[c] || []).push(p); });
+  const keys = CAT_ORDER.filter(k => map[k]).concat(Object.keys(map).filter(k => CAT_ORDER.indexOf(k) < 0));
+  return keys.map(k => ({ cat: k, label: catLabel(k), items: map[k] }));
+}
+let DRG = null;
+function ordRenumber(grp) {
+  Array.prototype.slice.call(grp.querySelectorAll('.pli')).forEach((r, i) => { const n = r.querySelector('.no'); if (n) n.textContent = i + 1; });
+}
+function ordCommit() {
+  const grps = Array.prototype.slice.call(document.querySelectorAll('#list .ordgrp'));
+  const ids = [];
+  grps.forEach(g => Array.prototype.slice.call(g.querySelectorAll('.pli')).forEach(r => ids.push(+r.dataset.rid)));
+  const map = {}; rows.forEach(p => { map[p.id] = p; });
+  const out = ids.map(id => map[id]).filter(Boolean);
+  rows.forEach(p => { if (ids.indexOf(p.id) < 0) out.push(p); });
+  rows = out;
+  rows.forEach((p, k) => { p.sort = (k + 1) * 10; });
+  const m = $('#ordmsg'); if (m) { m.textContent = 'بيتحفظ...'; m.style.color = '#6b7a8c'; }
+  saveOrder();
+}
+document.addEventListener('pointerdown', e => {
+  if (!ORD) return;
+  const h = e.target.closest && e.target.closest('#list .rdrag');
+  if (!h) return;
+  const row = h.closest('.pli'); if (!row) return;
+  e.preventDefault();
+  DRG = { row: row, y0: e.clientY, pid: e.pointerId, on: false, t: setTimeout(() => {
+    if (!DRG) return;
+    DRG.on = true;
+    row.classList.add('drag');
+    try { h.setPointerCapture(DRG.pid); } catch (x) {}
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (x) {} }
+  }, 200) };
+}, { passive: false });
+document.addEventListener('pointermove', e => {
+  if (!DRG) return;
+  if (!DRG.on) { if (Math.abs(e.clientY - DRG.y0) > 12) { clearTimeout(DRG.t); DRG = null; } return; }
+  e.preventDefault();
+  const row = DRG.row, grp = row.parentElement; if (!grp) return;
+  const before = row.getBoundingClientRect();
+  const sibs = Array.prototype.slice.call(grp.querySelectorAll('.pli')).filter(x => x !== row);
+  let target = null;
+  for (let i = 0; i < sibs.length; i++) { const r = sibs[i].getBoundingClientRect(); if (e.clientY >= r.top && e.clientY <= r.bottom) { target = sibs[i]; break; } }
+  if (target) {
+    const r = target.getBoundingClientRect();
+    if (e.clientY > r.top + r.height / 2) { if (target.nextSibling !== row) grp.insertBefore(row, target.nextSibling); }
+    else if (target.previousSibling !== row) { grp.insertBefore(row, target); }
+    const after = row.getBoundingClientRect();
+    DRG.y0 += (after.top - before.top);
+    ordRenumber(grp);
+  }
+  row.style.transform = 'translateY(' + (e.clientY - DRG.y0) + 'px)';
+}, { passive: false });
+function ordEnd() {
+  if (!DRG) return;
+  clearTimeout(DRG.t);
+  const d = DRG; DRG = null;
+  if (!d.on) return;
+  d.row.classList.remove('drag');
+  d.row.style.transform = '';
+  ordRenumber(d.row.parentElement);
+  ordCommit();
+}
+document.addEventListener('pointerup', ordEnd);
+document.addEventListener('pointercancel', ordEnd);

@@ -397,6 +397,17 @@ html,body{overscroll-behavior-y:contain}
 .wstat b{display:block;font-size:17px;color:#0b2a4a}
 .wsum{font-size:12.5px;color:#6b7a8c;margin:2px 0 8px}
 </style>
+<style>
+.grph{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14.5px;font-weight:900;color:#0b2a4a;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,#f7f1df,#fffdf8);border:1px solid #ece5d3;margin:12px 0 8px}
+.grph small{font-size:11.5px;font-weight:800;color:#8a7b52}
+.ordgrp{margin:0 0 16px}
+.ordgh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14.5px;font-weight:900;color:#0b2a4a;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,#f7f1df,#fffdf8);border:1px solid #ece5d3;margin:6px 0 8px}
+.ordgh small{font-size:11.5px;font-weight:800;color:#8a7b52}
+.pli.rord{position:relative;transition:transform .18s cubic-bezier(.2,.9,.2,1),box-shadow .18s ease;will-change:transform}
+.pli.rord.drag{transform:scale(1.02);box-shadow:0 16px 32px rgba(11,42,74,.28);z-index:9;background:#fff;border-color:#f5c945 !important}
+.rdrag{flex:none;width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#f2ecdc;color:#8a7b52;font-size:18px;line-height:1;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.rdrag:active{cursor:grabbing;background:#ece2c8}
+</style>
 </head>
 <body>
 <div class="awrap">
@@ -489,7 +500,7 @@ html,body{overscroll-behavior-y:contain}
     <div class="tabsec" id="sec-products">
     <div class="stitle">🧴 المنتجات</div>
     <div class="pwarn" id="lowwarn" hidden style="background:#fdecea;border-color:#f3b9b4;color:#8a1c14"></div>
-    <div class="ptools"><input type="search" id="psearch" placeholder="🔍 دوّر على منتج بالاسم"><button class="abtn sec" id="ordbtn" type="button">↕ ترتيب</button><button class="abtn sec" id="addnew" type="button">+ منتج جديد</button></div>
+    <div class="ptools"><input type="search" id="psearch" placeholder="🔍 دوّر على منتج بالاسم"><button class="abtn sec" id="ordbtn" type="button">رتّب</button><button class="abtn sec" id="addnew" type="button">+ منتج جديد</button></div>
     <div class="pcnt" id="pcount"></div>
     <div class="pcnt" id="ordmsg" style="font-weight:700"></div><div id="list" class="plist"></div>
     </div>
@@ -502,6 +513,6 @@ html,body{overscroll-behavior-y:contain}
   <button data-sec="materials" type="button"><span>📦</span>الخامات</button>
   <button data-sec="more" type="button"><span>☰</span>المزيد<i class="nbadge" id="nbchat" hidden></i></button>
 </nav>
-<script src="admin.js?v=124"></script>
+<script src="admin.js?v=125"></script>
 </body>
 </html>
