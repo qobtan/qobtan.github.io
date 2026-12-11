@@ -1140,8 +1140,12 @@ async function loadWheel() {
   const box = $('#wheelbox'); if (!box) return;
   if (!PIN) { box.innerHTML = '<div class="hint2">ادخل الرقم السري الأول.</div>'; return; }
   box.innerHTML = '<div class="hint2">بيحمّل...</div>';
-  const r = await rpc('admin_wheel_get', { p_pin: PIN });
-  if (!r.ok || !r.data || !r.data.cfg) { box.innerHTML = '<div class="hint2">مش قادر أجيب بيانات العجلة. جرّب تاني.</div>'; return; }
+  let r = null;
+  try { r = await rpc('admin_wheel_get', { p_pin: PIN }); } catch (e) { r = null; }
+  if (!r || !r.ok || !r.data || !r.data.cfg) {
+    box.innerHTML = '<div class="hint2">مش قادر أجيب بيانات العجلة.<br><button class="abtn" id="w-retry" type="button">جرّب تاني</button></div>';
+    return;
+  }
   WC = r.data; WROW = -1; renderWheel();
 }
 function wSec(key, title, summary, body) {
@@ -1212,6 +1216,11 @@ function wOpenRow(i, kb, keep) {
   const totalW = ps.filter(p => p.active).reduce((s, p) => s + (+p.weight || 0), 0);
   const list = document.getElementById('wlist');
   if (list) list.innerHTML = ps.map((p, k) => wPrizeRow(p, k, totalW)).join('');
+  box.querySelectorAll('[data-slice]').forEach(function (p) {
+    const on = (+p.dataset.slice === WROW);
+    p.setAttribute('stroke', on ? '#f5c945' : 'none');
+    p.setAttribute('stroke-width', on ? '3' : '0');
+  });
   window.scrollTo(0, y);
   if (kb && WROW === i) wKb(i);
 }
@@ -1247,6 +1256,8 @@ document.addEventListener('click', async e => {
     else wFlash(document.getElementById('w-days-msg'), false);
     return;
   }
+  const rt = e.target.closest('#w-retry');
+  if (rt) { loadWheel(); return; }
   const rb = e.target.closest('#w-reset');
   if (rb) {
     if (!rb.dataset.armed) {
