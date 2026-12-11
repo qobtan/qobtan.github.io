@@ -46,6 +46,23 @@ function wheelBanner() {
   return '<button type="button" class="wbanner" data-wheel="1"><span class="wbi">🎡</span><span class="wbt"><b>' + esc(WHEEL.title || 'عجلة الحظ') + '</b><small>' + esc(WHEEL.sub || 'لف العجلة واكسب خصم على طلبك') + '</small></span><i>‹</i></button>';
 }
 function wShort(p) { return p.kind === 'pct' ? (p.value + '%') : p.kind === 'fixed' ? (p.value + ' ج') : p.kind === 'gift' ? '🎁' : 'معلش'; }
+const WAUD = { spin: null, win: null, lose: null };
+function wPreload() {
+  try {
+    WAUD.spin = new Audio('wheel-spin.mp3'); WAUD.spin.preload = 'auto'; WAUD.spin.volume = 0.6;
+    WAUD.win = new Audio('wheel-win.mp3'); WAUD.win.preload = 'auto'; WAUD.win.volume = 0.8;
+    WAUD.lose = new Audio('wheel-lose.mp3'); WAUD.lose.preload = 'auto'; WAUD.lose.volume = 0.55;
+  } catch (e) {}
+}
+wPreload();
+function wPlay(which) {
+  try {
+    if (bgmMuted()) return;
+    const a = WAUD[which]; if (!a) return;
+    a.currentTime = 0;
+    a.play().catch(() => {});
+  } catch (e) {}
+}
 function openWheel() {
   if (!WHEEL || !WHEEL.on || !WHEEL.day_ok) return;
   const prizes = (WHEEL.prizes || []);
@@ -77,6 +94,7 @@ async function spinWheel(prizes, n, seg, face) {
   const ph = String(info.phone || (store.get('reg', {}) || {}).phone || '').replace(/\D/g, '');
   const btn = document.getElementById('wgo'), msg = document.getElementById('wmsg');
   WSPIN = true; btn.disabled = true; btn.textContent = 'بتلف...';
+  wPlay('spin');
   const r = await rp('wheel_spin', { p_phone: ph });
   if (!r || !r.ok) {
     WSPIN = false; btn.disabled = false; btn.textContent = 'لف العجلة';
@@ -95,9 +113,10 @@ async function spinWheel(prizes, n, seg, face) {
     WSPIN = false;
     btn.disabled = false; btn.textContent = 'تمام';
     const p = r.prize;
+    wPlay(p.kind === 'none' ? 'lose' : 'win');
     if (p.kind === 'none') { msg.textContent = 'معلش، المرة الجاية 🍀'; }
-    else if (p.kind === 'gift') { msg.innerHTML = 'مبروك! كسبت <b>' + esc(p.label) + '</b> — هتتسجل مع طلبك الجاي 🎁'; try { play('tick'); } catch (e) {} }
-    else { msg.innerHTML = 'مبروك! كسبت <b>' + esc(p.label) + '</b> — هيتطبق على طلبك الجاي.'; try { play('tick'); } catch (e) {} }
+    else if (p.kind === 'gift') { msg.innerHTML = 'مبروك! كسبت <b>' + esc(p.label) + '</b> — هتتسجل مع طلبك الجاي 🎁';  }
+    else { msg.innerHTML = 'مبروك! كسبت <b>' + esc(p.label) + '</b> — هيتطبق على طلبك الجاي.';  }
     btn.onclick = () => { const o = document.getElementById('wovl'); if (o) { o.classList.remove('on'); setTimeout(() => o.remove(), 250); } loadWheelState(); };
     await loadWheelState();
   }, 4400);
