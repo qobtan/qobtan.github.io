@@ -1214,11 +1214,13 @@ function wPrizeRow(p, i, totalW) {
     + '<div class="wflash" id="ws-msg-' + i + '"></div></div></div>';
 }
 function wTotals() {
-  const box = $('#wheelbox'); if (!box) return { sum: 0, n: 0 };
+  const box = $('#wheelbox');
+  const ps = (WC && WC.prizes) || [];
   let sum = 0, n = 0;
-  box.querySelectorAll('[data-row]').forEach(function (r) {
-    const v = r.querySelector('input[data-f="w"]');
-    const w = v ? Math.max(0, Math.round(+v.value || 0)) : 0;
+  ps.forEach(function (p, i) {
+    const row = box ? box.querySelector('[data-row="' + i + '"]') : null;
+    const v = row ? row.querySelector('input[data-f="w"]') : null;
+    const w = v ? Math.max(0, Math.round(+v.value || 0)) : Math.max(0, Math.round(+p.weight || 0));
     if (w > 0) { sum += w; n++; }
   });
   return { sum: sum, n: n };
