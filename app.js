@@ -22,6 +22,7 @@ let WHEEL = null, WROT = 0, WSPIN = false, WHEELLOADED = false, WAUTO = false;
 const disc = () => CREDIT > 0 ? FEE : 0;
 const wheelCut = () => { if (!WHEEL || !WHEEL.open_prize) return 0; const p = WHEEL.open_prize, t = total(); let c = p.kind === 'pct' ? Math.round(t * (+p.value || 0) / 100) : p.kind === 'fixed' ? (+p.value || 0) : 0; return Math.min(Math.max(c, 0), t); };
 const grand = () => total() + FEE - disc() - wheelCut();
+const wOkMin = () => { const m = +((WHEEL && WHEEL.min) || 0); return m <= 0 || total() >= m; };
 const rp = async (n, b) => { try { const r = await fetch(SUPA_URL + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
 (function () { const m = /[?&]ref=([A-Za-z0-9]+)/.exec(location.search); if (m) { try { localStorage.setItem('refcode', JSON.stringify(m[1].toUpperCase())); } catch (e) {} } })();
 
@@ -29,7 +30,7 @@ const rp = async (n, b) => { try { const r = await fetch(SUPA_URL + '/rest/v1/rp
 async function loadWheelState() {
   const ph = String(info.phone || (store.get('reg', {}) || {}).phone || '').replace(/\D/g, '');
   if (ph.length < 10) { WHEEL = null; return; }
-  const r = await rp('wheel_state', { p_phone: ph });
+  const r = await rp('wheel_state', { p_phone: ph, p_total: total() });
   WHEEL = (r && typeof r.on !== 'undefined') ? r : null;
   if (det === null && (tab === 'shop' || tab === 'cart')) render(true);
 }
@@ -38,9 +39,9 @@ function wheelBanner() {
   const p = WHEEL.open_prize;
   if (p) return '<button type="button" class="wbanner won" data-wheel="1"><span class="wbi">🎉</span><span class="wbt"><b>مبروك! كسبت ' + esc(p.label) + '</b><small>' + (p.kind === 'gift' ? 'الهدية هتتسجل مع طلبك الجاي' : 'الخصم هيتطبق على طلبك الجاي أوتوماتيك') + '</small></span><i>‹</i></button>';
   const wmin = +(WHEEL.min || 0);
-  if (wmin > 0 && !WHEEL.ok_min) {
-    const best = +(WHEEL.best || 0);
-    return '<div class="wbanner locked"><span class="wbi">🔒</span><span class="wbt"><b>عجلة الحظ بتفتح بعد طلب ' + wmin + ' ج.م أو أكتر</b><small>' + (best > 0 ? 'أعلى طلب عندك ' + best + ' ج.م — لسه محتاج طلب ' + wmin + ' ج.م أو أكتر عشان تلف' : 'أول ما تعمل طلب ' + wmin + ' ج.م أو أكتر، تقدر تلف وتكسب خصم') + '</small></span></div>';
+  if (wmin > 0 && !wOkMin()) {
+    const t = total(), need = Math.max(0, wmin - t);
+    return '<div class="wbanner locked"><span class="wbi">🔒</span><span class="wbt"><b>عجلة الحظ بتفتح لما سلة طلبك توصل ' + wmin + ' ج.م</b><small>' + (t > 0 ? 'سلتك دلوقتي ' + t + ' ج.م — فاضل ' + need + ' ج.م وتلف' : 'ضيف ' + wmin + ' ج.م للسلة، وبعدها تقدر تلف وتكسب خصم') + '</small></span></div>';
   }
   if ((WHEEL.left || 0) <= 0) return '';
   return '<button type="button" class="wbanner" data-wheel="1"><span class="wbi">🎡</span><span class="wbt"><b>' + esc(WHEEL.title || 'عجلة الحظ') + '</b><small>' + esc(WHEEL.sub || 'لف العجلة واكسب خصم على طلبك') + '</small></span><i>‹</i></button>';
@@ -56,11 +57,55 @@ function wAutoMaybe() {
     if (ov && !WSPIN) { ov.remove(); }
     return;
   }
-  if (WAUTO || WHEEL.open_prize || (WHEEL.left || 0) <= 0 || !WHEEL.ok_min) return;
+  if (WAUTO || WHEEL.open_prize || (WHEEL.left || 0) <= 0 || !wOkMin()) return;
   WAUTO = true;
   setTimeout(function () {
     if (!document.getElementById('wovl') && tab === 'cart' && (WHEEL.left || 0) > 0) openWheel();
   }, 350);
+}
+function wFitName(label) {
+  const s0 = String(label == null ? '' : label).trim();
+  if (!s0) return { lines: ['—'], fs: 14 };
+  const cap = 13;
+  let lines = null;
+  if (s0.length <= 9) lines = [s0];
+  else {
+    const ws = s0.split(/\s+/);
+    let best = null, bestMax = 1e9;
+    for (let k = 1; k < ws.length; k++) {
+      const a = ws.slice(0, k).join(' '), b = ws.slice(k).join(' ');
+      if (a.length > cap || b.length > cap) continue;
+      const mx = Math.max(a.length, b.length);
+      if (mx < bestMax) { bestMax = mx; best = [a, b]; }
+    }
+    if (best) lines = best;
+    else {
+      const ws2 = s0.split(/\s+/);
+      let cur = '', out = [];
+      for (let k = 0; k < ws2.length; k++) {
+        const w = ws2[k];
+        if (!cur) cur = w;
+        else if ((cur + ' ' + w).length <= cap) cur += ' ' + w;
+        else { out.push(cur); cur = w; }
+      }
+      if (cur) out.push(cur);
+      lines = out.length > 2 ? [out[0], out.slice(1).join(' ')] : out;
+      lines = lines.map(function (l) {
+        if (l.length <= cap) return l;
+        const parts = l.split(' ');
+        let o = '';
+        for (let k = 0; k < parts.length; k++) {
+          const q = parts[k];
+          if (!o) o = q; else if ((o + ' ' + q).length <= cap - 1) o += ' ' + q; else break;
+        }
+        if (!o) o = l.slice(0, cap - 1);
+        return o + '…';
+      });
+    }
+  }
+  const maxLen = Math.max.apply(null, lines.map(function (l) { return l.length; }));
+  const fs = maxLen <= 6 ? 15 : maxLen <= 8 ? 13.5 : maxLen <= 10 ? 12.2 : maxLen <= 12 ? 11.2 : 10.4;
+  return { lines: lines, fs: fs };
 }
 function wShort(p) { return p.kind === 'pct' ? (p.value + '%') : p.kind === 'fixed' ? (p.value + ' ج') : p.kind === 'gift' ? '🎁' : 'معلش'; }
 const WAUD = { spin: null, win: null, lose: null };
@@ -87,7 +132,11 @@ function openWheel() {
   const n = prizes.length, seg = 360 / n;
   const cols = ['#0e2b4d', '#f5c945', '#123a63', '#e8b93b', '#0a2038', '#f7d774'];
   const stops = prizes.map((p, i) => cols[i % cols.length] + ' ' + (i * seg) + 'deg ' + ((i + 1) * seg) + 'deg').join(',');
-  const labs = prizes.map((p, i) => '<div class="wlab" style="transform:rotate(' + (i * seg + seg / 2) + 'deg)"><span style="transform:rotate(' + (-(i * seg + seg / 2)) + 'deg);color:' + (i % 2 ? '#0b2a4a' : '#f7e7a8') + '">' + wShort(p) + '</span></div>').join('');
+  const labs = prizes.map((p, i) => {
+    const f = wFitName(p.label);
+    const txt = f.lines.map(esc).join('<br>');
+    return '<div class="wlab" style="transform:rotate(' + (i * seg + seg / 2) + 'deg)"><span style="transform:rotate(' + (-(i * seg + seg / 2)) + 'deg);color:' + (i % 2 ? '#0b2a4a' : '#f7e7a8') + ';font-size:' + f.fs + 'px;line-height:1.08;display:inline-block;max-width:96px">' + txt + '</span></div>';
+  }).join('');
   const ov = document.createElement('div');
   ov.className = 'wovl'; ov.id = 'wovl';
   ov.innerHTML = '<div class="wcard">'
@@ -112,7 +161,7 @@ async function spinWheel(prizes, n, seg, face) {
   const btn = document.getElementById('wgo'), msg = document.getElementById('wmsg');
   WSPIN = true; btn.disabled = true; btn.textContent = 'بتلف...';
   wPlay('spin');
-  const r = await rp('wheel_spin', { p_phone: ph });
+  const r = await rp('wheel_spin', { p_phone: ph, p_total: total() });
   if (!r || !r.ok) {
     WSPIN = false; btn.disabled = false; btn.textContent = 'لف العجلة';
     const m = String((r && r.message) || '');
