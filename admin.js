@@ -1113,7 +1113,7 @@ document.addEventListener('visibilitychange',()=>{if(!BG)return;if(document.hidd
 window.__bgmState=()=>({paused:BG?BG.paused:null,volume:BG?BG.volume:null,loop:BG?BG.loop:null,t:BG?Math.round(BG.currentTime*10)/10:null,ready:BG?BG.readyState:null});
 
 /* ===== عجلة الحظ ===== */
-let WC = null, WROW = -1;
+let WC = null, WROW = -1, LC = null;
 let WOPEN = (function(){ try { return localStorage.getItem('admwheel') || 'run'; } catch (e) { return 'run'; } })();
 const WDAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
 const wesc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1193,6 +1193,7 @@ async function loadWheel() {
     return;
   }
   WC = r.data; WROW = -1; renderWheel();
+  try { const l = await rpc('admin_loyalty_get', { p_pin: PIN }); if (l.ok && l.data) { LC = l.data; renderWheel(); } } catch (e) {}
 }
 function wSec(key, title, summary, body) {
   const open = WOPEN === key;
@@ -1302,10 +1303,12 @@ function renderWheel() {
     + '<div class="hint2" style="margin:14px 0 6px">تصفير بيمسح كل اللفات والجوائز اللي اتكسبت ولسه ما استخدمتش، ومش بيلمس الهدايا ولا الإعدادات ولا الطلبات.</div>'
     + '<button class="abtn danger" id="w-reset" type="button">تصفير اللفات والجوائز</button><div class="wflash" id="w-rmsg"></div>';
 
+  const loyBody = '<div class="wlbl">اسم هدية كارت الولاء (بعد 10 طلبات)</div><input class="win" type="text" id="loy-reward" value="' + wesc((LC && LC.reward) || '') + '"><div class="wflash" id="loy-msg"></div>';
   box.innerHTML = wSec('run', 'التشغيل', c.enabled ? 'شغالة للعملاء' : 'مقفولة', runBody)
     + wSec('days', 'الأيام', days.length + ' أيام من 7', daysBody)
     + wSec('cond', 'شروط اللف', 'لفة لكل عميل · أقل طلب ' + (+c.min_order || 0) + ' ج', condBody)
     + wSec('prizes', 'الهدايا', ps.length + ' خانات', prizesBody)
+    + wSec('loyalty', 'كارت الولاء', (LC && LC.cards ? LC.cards + ' هدية اتسلمت' : '10 طلبات = هدية'), loyBody)
     + wSec('nums', 'الأرقام', (st.spins || 0) + ' لفة · ' + (st.winners || 0) + ' كسبوا', numsBody);
 }
 function wOpenRow(i, kb, keep) {
@@ -1402,6 +1405,12 @@ document.addEventListener('change', async e => {
     const r = await rpc('admin_wheel_save', { p_pin: PIN, p_enabled: e.target.checked, p_days: null, p_max: null, p_title: null, p_sub: null, p_min: null });
     if (r.ok && r.data) { WC = r.data; wFlash(document.getElementById('w-run-msg'), true); const s2 = box.querySelector('[data-sec=run] .wsh small'); if (s2) s2.textContent = e.target.checked ? 'شغالة للعملاء' : 'مقفولة'; }
     else { e.target.checked = !e.target.checked; wFlash(document.getElementById('w-run-msg'), false); }
+    return;
+  }
+  if (id === 'loy-reward') {
+    const r = await rpc('admin_loyalty_save', { p_pin: PIN, p_reward: e.target.value, p_enabled: null });
+    if (r.ok && r.data) { LC = r.data; wFlash(document.getElementById('loy-msg'), true); const sm = box.querySelector('[data-sec=loyalty] .wsh small'); if (sm) sm.textContent = (LC.cards || 0) + ' هدية اتسلمت'; }
+    else wFlash(document.getElementById('loy-msg'), false);
     return;
   }
   const map = { 'w-max': ['p_max', 'w-max-msg'], 'w-min': ['p_min', 'w-min-msg'], 'w-title': ['p_title', 'w-title-msg'], 'w-sub': ['p_sub', 'w-sub-msg'] };

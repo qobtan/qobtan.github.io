@@ -19,9 +19,42 @@ const money = n => n + ' ج.م';
 let FEE = store.get('fee', 25);
 let CREDIT = 0, CREDPH = '', REVS = store.get('revs', null), IMGS = store.get('rimgs', []), IMGD = {};
 let WHEEL = null, WROT = 0, WSPIN = false, WHEELLOADED = false, WAUTO = false;
+let LOY = null, LOYLOADED = false;
 const disc = () => CREDIT > 0 ? FEE : 0;
 const wheelCut = () => { if (!WHEEL || !WHEEL.open_prize) return 0; const p = WHEEL.open_prize, t = total(); let c = p.kind === 'pct' ? Math.round(t * (+p.value || 0) / 100) : p.kind === 'fixed' ? (+p.value || 0) : 0; return Math.min(Math.max(c, 0), t); };
 const grand = () => total() + FEE - disc() - wheelCut();
+async function loadLoyalty() {
+  const ph = String(info.phone || (store.get('reg', {}) || {}).phone || '').replace(/\D/g, '');
+  if (ph.length < 10) { LOY = null; return; }
+  const r = await rp('loyalty_state', { p_phone: ph });
+  LOY = (r && typeof r.filled !== 'undefined') ? r : null;
+  if (det === null && (tab === 'shop' || tab === 'orders')) render(true);
+}
+function loyaltyCard() {
+  if (!LOY || !LOY.on) return '';
+  const filled = Math.min(10, +LOY.filled || 0);
+  const full = filled >= 10;
+  let cells = '';
+  for (let i = 0; i < 10; i++) cells += '<i class="lslot' + (i < filled ? ' on' : '') + '">' + (i < filled ? '✓' : '') + '</i>';
+  const rw = esc(LOY.reward || 'هدية');
+  return '<div class="lcard' + (full ? ' full' : '') + '">'
+    + '<div class="lhd"><b>' + (full ? '🎉 كسبت هدية!' : 'كارت الولاء') + '</b><small>' + (full ? (rw + ' هتتسجل مع طلبك الجاي مجاناً') : ('فاضل ' + (10 - filled) + ' طلب وتكسب ' + rw)) + '</small></div>'
+    + '<div class="lslots">' + cells + '</div></div>';
+}
+(function () {
+  if (document.getElementById('loy-css')) return;
+  const st = document.createElement('style');
+  st.id = 'loy-css';
+  st.textContent = '.lcard{margin:10px 0 4px;padding:12px 12px 14px;border-radius:18px;background:linear-gradient(135deg,#0e2b4d,#123a63);border:1px solid rgba(245,201,69,.35);color:#fff}'
+    + '.lcard.full{background:linear-gradient(135deg,#1d4d2a,#0f3b22);border-color:#f5c945;box-shadow:0 0 0 2px rgba(245,201,69,.35),0 10px 24px rgba(0,0,0,.35)}'
+    + '.lcard .lhd{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}'
+    + '.lcard .lhd b{color:#f5c945;font-size:15px}'
+    + '.lcard .lhd small{color:#cfe0f0;font-size:12px;font-weight:700}'
+    + '.lslots{display:flex;gap:5px;direction:ltr}'
+    + '.lslot{flex:1;height:30px;border-radius:9px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;font-weight:900;color:#0b2a4a}'
+    + '.lslot.on{background:linear-gradient(135deg,#f5c945,#d8a219);border-color:#f5c945}';
+  document.head.appendChild(st);
+})();
 const wOkMin = () => { const m = +((WHEEL && WHEEL.min) || 0); return m <= 0 || total() >= m; };
 const rp = async (n, b) => { try { const r = await fetch(SUPA_URL + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
 (function () { const m = /[?&]ref=([A-Za-z0-9]+)/.exec(location.search); if (m) { try { localStorage.setItem('refcode', JSON.stringify(m[1].toUpperCase())); } catch (e) {} } })();
@@ -234,8 +267,9 @@ function cardHtml(p) {
 }
 function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
+  if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); }
   view.innerHTML = `<div class="search"><input type="search" id="q" placeholder="دوّر على منتج..." value="${esc(q)}"></div>
-  <div class="cats" id="cats">${['منظفات', 'عطور'].map(c => `<button type="button" class="cat${CAT === c ? ' on' : ''}" data-cat="${c}">${c === 'منظفات' ? 'منظفات 🧴' : 'عطور وبخور 🪔'}</button>`).join('')}</div>${PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span>🔥 عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : ''}${wheelBanner()}<div class="sec"><span>منتجاتنا</span><em id="cnt"></em></div><div class="grid" id="grid"></div><div id="empty"></div>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
+  <div class="cats" id="cats">${['منظفات', 'عطور'].map(c => `<button type="button" class="cat${CAT === c ? ' on' : ''}" data-cat="${c}">${c === 'منظفات' ? 'منظفات 🧴' : 'عطور وبخور 🪔'}</button>`).join('')}</div>${PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span>🔥 عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : ''}${wheelBanner()}${loyaltyCard()}<div class="sec"><span>منتجاتنا</span><em id="cnt"></em></div><div class="grid" id="grid"></div><div id="empty"></div>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
   shopGrid();
   $('#q').addEventListener('input', e => { q = e.target.value; shopGrid(); });
   $('#cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; CAT = b.dataset.cat; document.querySelectorAll('#cats .cat').forEach(x => x.classList.toggle('on', x.dataset.cat === CAT)); shopGrid(); });
@@ -478,7 +512,8 @@ async function fcmSync() {
 }
 let JUST = null;
 function ordersView() {
-  let h = (JUST ? '<div class="empty" style="padding:14px 0 4px"><b style="font-size:20px">✅ الطلب اتبعت</b><br>رقم طلبك #' + JUST.id + '<br>الإجمالي ' + money(JUST.gt) + ' (شامل التوصيل)<br>' + THX + '<br>' + (JUST.pay === 'vodafone' ? (VF ? '<div class="vfnote" style="margin:10px 0">' + vfLine() + '</div>' : '') : 'هنكلمك على رقمك لتأكيد الطلب والتوصيل.') + (JUST.askPush ? '<div class="pushc"><b>🔔 عايز تعرف حالة طلبك أول بأول؟</b><span>فعّل الإشعارات وهنبعتلك رسالة لما الطلب يتأكد، يخرج للتوصيل، ويوصل.</span><button type="button" class="go" data-push="1">فعّل الإشعارات</button></div>' : '') + '</div>' : '') + '<div class="sec"><span>طلباتي</span><em>' + (MYDATA ? MYDATA.length + ' طلب' : '') + '</em></div>';
+  let h = loyaltyCard();
+  h += (JUST ? '<div class="empty" style="padding:14px 0 4px"><b style="font-size:20px">✅ الطلب اتبعت</b><br>رقم طلبك #' + JUST.id + '<br>الإجمالي ' + money(JUST.gt) + ' (شامل التوصيل)<br>' + THX + '<br>' + (JUST.pay === 'vodafone' ? (VF ? '<div class="vfnote" style="margin:10px 0">' + vfLine() + '</div>' : '') : 'هنكلمك على رقمك لتأكيد الطلب والتوصيل.') + (JUST.askPush ? '<div class="pushc"><b>🔔 عايز تعرف حالة طلبك أول بأول؟</b><span>فعّل الإشعارات وهنبعتلك رسالة لما الطلب يتأكد، يخرج للتوصيل، ويوصل.</span><button type="button" class="go" data-push="1">فعّل الإشعارات</button></div>' : '') + '</div>' : '') + '<div class="sec"><span>طلباتي</span><em>' + (MYDATA ? MYDATA.length + ' طلب' : '') + '</em></div>';
   if (MYDATA === null) h += '<div class="empty">بنحمّل طلباتك...</div>';
   else if (!MYDATA.length) h += '<div class="empty">' + (MYERR ? 'مفيش اتصال دلوقتي. جرّب تاني بعد شوية.' : 'مفيش طلبات شغالة دلوقتي.') + '<br><button class="go" data-tab="shop">ابدأ اطلب</button></div>';
   else {
@@ -512,6 +547,7 @@ async function placeOrder(btn) {
     try { fetch(SUPA_URL + '/rest/v1/rpc/order_set_did', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id, p_token: res.token, p_did: localStorage.getItem('did') || '' }) }).catch(() => {}); } catch (e) {}
     let dsc = 0; try { const rc = store.get('refcode', ''); if (rc) { await rp('ref_apply', { p_code: rc, p_order_id: id, p_token: res.token }); store.set('refcode', ''); } if (CREDIT > 0) { const u = await rp('ref_use_credit', { p_order_id: id, p_token: res.token }); if (u && u.ok) dsc = +u.discount || 0; CREDIT = 0; CREDPH = ''; } } catch (e) {}
     try { if (WHEEL && WHEEL.open_prize) { const wu = await rp('wheel_use', { p_phone: info.phone.trim(), p_order_id: id, p_token: res.token }); if (wu && wu.ok) { dsc += (+wu.discount || 0); } WHEEL.open_prize = null; } } catch (e) {}
+    try { await rp('loyalty_use', { p_phone: info.phone.trim(), p_order_id: id, p_token: res.token }); LOY = null; LOYLOADED = false; } catch (e) {}
     const wl = waLink(); const gt = total() + FEE - dsc; const payP = PAY; try { if (localStorage.getItem('mute') !== '1') { const oa = new Audio('order.mp3'); oa.play().catch(() => {}); } } catch (e) {}
     cart = {}; store.set('cart', cart); badge();
     JUST = { id: id, gt: gt, pay: payP, askPush: false }; if (canPush()) { if (Notification.permission === 'granted') pushSave({ id: id, token: res.token }).catch(() => {}); else if (Notification.permission === 'default') JUST.askPush = true; } tab = 'orders'; det = null; render(); scrollTo(0, 0); loadMyOrders();
