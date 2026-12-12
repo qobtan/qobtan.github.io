@@ -38,6 +38,9 @@ function wheelBanner() {
   if (!WHEEL || !WHEEL.on || !WHEEL.day_ok) return '';
   const p = WHEEL.open_prize;
   if (p) return '<button type="button" class="wbanner won" data-wheel="1"><span class="wbi">🎉</span><span class="wbt"><b>مبروك! كسبت ' + esc(p.label) + '</b><small>' + (p.kind === 'gift' ? 'الهدية هتتسجل مع طلبك الجاي' : 'الخصم هيتطبق على طلبك الجاي أوتوماتيك') + '</small></span><i>‹</i></button>';
+  if ((WHEEL.left || 0) <= 0) {
+    return '<div class="wbanner locked"><span class="wbi">🎡</span><span class="wbt"><b>لفيت قبل كده</b><small>الجايزة اللي كسبتها مستنياك على طلبك الجاي</small></span></div>';
+  }
   const wmin = +(WHEEL.min || 0);
   if (wmin > 0 && !wOkMin()) {
     const t = total(), need = Math.max(0, wmin - t);
