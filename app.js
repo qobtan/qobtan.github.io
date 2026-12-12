@@ -63,6 +63,13 @@ function wAutoMaybe() {
     if (!document.getElementById('wovl') && tab === 'cart' && (WHEEL.left || 0) > 0) openWheel();
   }, 350);
 }
+(function () {
+  if (document.getElementById('wlab-css')) return;
+  const st = document.createElement('style');
+  st.id = 'wlab-css';
+  st.textContent = '.wlab{padding-top:34px}.wlab span{max-width:84px}';
+  document.head.appendChild(st);
+})();
 function wFitName(label) {
   const s0 = String(label == null ? '' : label).trim();
   if (!s0) return { lines: ['—'], fs: 14 };
@@ -135,7 +142,7 @@ function openWheel() {
   const labs = prizes.map((p, i) => {
     const f = wFitName(p.label);
     const txt = f.lines.map(esc).join('<br>');
-    return '<div class="wlab" style="transform:rotate(' + (i * seg + seg / 2) + 'deg)"><span style="transform:rotate(' + (-(i * seg + seg / 2)) + 'deg);color:' + (i % 2 ? '#0b2a4a' : '#f7e7a8') + ';font-size:' + f.fs + 'px;line-height:1.08;display:inline-block;max-width:96px">' + txt + '</span></div>';
+    return '<div class="wlab" style="transform:rotate(' + (i * seg + seg / 2) + 'deg)"><span style="transform:rotate(' + (-(i * seg + seg / 2)) + 'deg);color:' + (i % 2 ? '#0b2a4a' : '#f7e7a8') + ';font-size:' + f.fs + 'px;line-height:1.08;display:inline-block;max-width:84px">' + txt + '</span></div>';
   }).join('');
   const ov = document.createElement('div');
   ov.className = 'wovl'; ov.id = 'wovl';
