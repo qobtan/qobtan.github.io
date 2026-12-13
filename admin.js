@@ -1309,7 +1309,7 @@ function renderWheel() {
     + wSec('days', 'الأيام', days.length + ' أيام من 7', daysBody)
     + wSec('cond', 'شروط اللف', 'لفة لكل عميل · أقل طلب ' + (+c.min_order || 0) + ' ج', condBody)
     + wSec('prizes', 'الهدايا', ps.length + ' خانات', prizesBody)
-    + wSec('loyalty', 'كارت الولاء', (LC && LC.cards ? LC.cards + ' هدية اتسلمت' : '10 طلبات = هدية'), loyBody)
+    + wSec('loyalty', 'كارت القبطان', (LC && LC.cards ? LC.cards + ' هدية اتسلمت' : '10 طلبات = هدية'), loyBody)
     + wSec('nums', 'الأرقام', (st.spins || 0) + ' لفة · ' + (st.winners || 0) + ' كسبوا', numsBody);
 }
 function wOpenRow(i, kb, keep) {
