@@ -37,8 +37,9 @@ function loyaltyCard() {
   let cells = '';
   for (let i = 0; i < 10; i++) cells += '<i class="lslot' + (i < filled ? ' on' : '') + '">' + (i < filled ? '✓' : '') + '</i>';
   const rw = esc(LOY.reward || 'هدية');
+  const ttl = esc(LOY.title || 'كارت القبطان');
   return '<div class="lcard' + (full ? ' full' : '') + '">'
-    + '<div class="lhd"><b>' + (full ? '🎉 كسبت هدية!' : 'كارت الولاء') + '</b><small>' + (full ? (rw + ' هتتسجل مع طلبك الجاي مجاناً') : ('فاضل ' + (10 - filled) + ' طلب وتكسب ' + rw)) + '</small></div>'
+    + '<div class="lhd"><b>' + (full ? '🎉 كسبت هدية!' : ttl) + '</b><small>' + (full ? (rw + ' هتتسجل مع طلبك الجاي مجاناً') : ('فاضل ' + (10 - filled) + ' طلب وتكسب ' + rw)) + '</small></div>'
     + '<div class="lslots">' + cells + '</div></div>';
 }
 (function () {

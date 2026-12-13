@@ -1303,7 +1303,8 @@ function renderWheel() {
     + '<div class="hint2" style="margin:14px 0 6px">تصفير بيمسح كل اللفات والجوائز اللي اتكسبت ولسه ما استخدمتش، ومش بيلمس الهدايا ولا الإعدادات ولا الطلبات.</div>'
     + '<button class="abtn danger" id="w-reset" type="button">تصفير اللفات والجوائز</button><div class="wflash" id="w-rmsg"></div>';
 
-  const loyBody = '<div class="wlbl">اسم هدية كارت الولاء (بعد 10 طلبات)</div><input class="win" type="text" id="loy-reward" value="' + wesc((LC && LC.reward) || '') + '"><div class="wflash" id="loy-msg"></div>';
+  const loyBody = '<div class="wlbl">اسم الكارت</div><input class="win" type="text" id="loy-title" value="' + wesc((LC && LC.title) || 'كارت القبطان') + '">'
+    + '<div class="wlbl">اسم الهدية (بعد 10 طلبات)</div><input class="win" type="text" id="loy-reward" value="' + wesc((LC && LC.reward) || '') + '"><div class="wflash" id="loy-msg"></div>';
   box.innerHTML = wSec('run', 'التشغيل', c.enabled ? 'شغالة للعملاء' : 'مقفولة', runBody)
     + wSec('days', 'الأيام', days.length + ' أيام من 7', daysBody)
     + wSec('cond', 'شروط اللف', 'لفة لكل عميل · أقل طلب ' + (+c.min_order || 0) + ' ج', condBody)
@@ -1407,8 +1408,9 @@ document.addEventListener('change', async e => {
     else { e.target.checked = !e.target.checked; wFlash(document.getElementById('w-run-msg'), false); }
     return;
   }
-  if (id === 'loy-reward') {
-    const r = await rpc('admin_loyalty_save', { p_pin: PIN, p_reward: e.target.value, p_enabled: null });
+  if (id === 'loy-reward' || id === 'loy-title') {
+    const tr = document.getElementById('loy-title'), rr = document.getElementById('loy-reward');
+    const r = await rpc('admin_loyalty_save', { p_pin: PIN, p_reward: (rr ? rr.value : (LC && LC.reward) || ''), p_enabled: null, p_title: (tr ? tr.value : (LC && LC.title) || '') });
     if (r.ok && r.data) { LC = r.data; wFlash(document.getElementById('loy-msg'), true); const sm = box.querySelector('[data-sec=loyalty] .wsh small'); if (sm) sm.textContent = (LC.cards || 0) + ' هدية اتسلمت'; }
     else wFlash(document.getElementById('loy-msg'), false);
     return;
