@@ -1303,7 +1303,7 @@ function renderWheel() {
     + '<div class="hint2" style="margin:14px 0 6px">تصفير بيمسح كل اللفات والجوائز اللي اتكسبت ولسه ما استخدمتش، ومش بيلمس الهدايا ولا الإعدادات ولا الطلبات.</div>'
     + '<button class="abtn danger" id="w-reset" type="button">تصفير اللفات والجوائز</button><div class="wflash" id="w-rmsg"></div>';
 
-  const loyBody = '<div class="wlbl">اسم الكارت</div><input class="win" type="text" id="loy-title" value="' + wesc((LC && LC.title) || 'كارت القبطان') + '">'
+  const loyBody = '<div class="wrow"><span>كارت القبطان شغال للعملاء</span><label class="wsw"><input type="checkbox" id="loy-on"' + ((LC && LC.enabled) ? ' checked' : '') + '><i></i></label></div><div class="wflash" id="loy-on-msg"></div><div class="wlbl">اسم الكارت</div><input class="win" type="text" id="loy-title" value="' + wesc((LC && LC.title) || 'كارت القبطان') + '">'
     + '<div class="wlbl">اسم الهدية (بعد 10 طلبات)</div><input class="win" type="text" id="loy-reward" value="' + wesc((LC && LC.reward) || '') + '"><div class="wflash" id="loy-msg"></div>';
   box.innerHTML = wSec('run', 'التشغيل', c.enabled ? 'شغالة للعملاء' : 'مقفولة', runBody)
     + wSec('days', 'الأيام', days.length + ' أيام من 7', daysBody)
@@ -1406,6 +1406,12 @@ document.addEventListener('change', async e => {
     const r = await rpc('admin_wheel_save', { p_pin: PIN, p_enabled: e.target.checked, p_days: null, p_max: null, p_title: null, p_sub: null, p_min: null });
     if (r.ok && r.data) { WC = r.data; wFlash(document.getElementById('w-run-msg'), true); const s2 = box.querySelector('[data-sec=run] .wsh small'); if (s2) s2.textContent = e.target.checked ? 'شغالة للعملاء' : 'مقفولة'; }
     else { e.target.checked = !e.target.checked; wFlash(document.getElementById('w-run-msg'), false); }
+    return;
+  }
+  if (id === 'loy-on') {
+    const r = await rpc('admin_loyalty_save', { p_pin: PIN, p_reward: null, p_enabled: e.target.checked, p_title: null });
+    if (r.ok && r.data) { LC = r.data; wFlash(document.getElementById('loy-on-msg'), true); const sm = box.querySelector('[data-sec=loyalty] .wsh small'); if (sm) sm.textContent = (LC.cards || 0) + ' هدية اتسلمت'; }
+    else { e.target.checked = !e.target.checked; wFlash(document.getElementById('loy-on-msg'), false); }
     return;
   }
   if (id === 'loy-reward' || id === 'loy-title') {

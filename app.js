@@ -25,9 +25,10 @@ const wheelCut = () => { if (!WHEEL || !WHEEL.open_prize) return 0; const p = WH
 const grand = () => total() + FEE - disc() - wheelCut();
 async function loadLoyalty() {
   const ph = String(info.phone || (store.get('reg', {}) || {}).phone || '').replace(/\D/g, '');
-  if (ph.length < 10) { LOY = null; return; }
+  if (ph.length < 10) { LOY = null; loyBtnSync(); return; }
   const r = await rp('loyalty_state', { p_phone: ph });
   LOY = (r && typeof r.filled !== 'undefined') ? r : null;
+  loyBtnSync();
   if (det === null && (tab === 'shop' || tab === 'orders')) render(true);
 }
 function loyaltyCard() {
@@ -38,9 +39,10 @@ function loyaltyCard() {
   for (let i = 0; i < 10; i++) cells += '<i class="lslot' + (i < filled ? ' on' : '') + '">' + (i < filled ? '✓' : '') + '</i>';
   const rw = esc(LOY.reward || 'هدية');
   const ttl = esc(LOY.title || 'كارت القبطان');
-  return '<div class="lcard' + (full ? ' full' : '') + '">'
+  return '<button type="button" class="lcard' + (full ? ' full' : '') + '" data-loy="1">'
     + '<div class="lhd"><b>' + (full ? '🎉 كسبت هدية!' : ttl) + '</b><small>' + (full ? (rw + ' هتتسجل مع طلبك الجاي مجاناً') : ('فاضل ' + (10 - filled) + ' طلب وتكسب ' + rw)) + '</small></div>'
-    + '<div class="lslots">' + cells + '</div></div>';
+    + '<div class="lslots">' + cells + '</div>'
+    + '<span class="lmore">اضغط لعرض الكارت ‹</span></button>';
 }
 (function () {
   if (document.getElementById('loy-css')) return;
@@ -53,8 +55,71 @@ function loyaltyCard() {
     + '.lcard .lhd small{color:#cfe0f0;font-size:12px;font-weight:700}'
     + '.lslots{display:flex;gap:5px;direction:ltr}'
     + '.lslot{flex:1;height:30px;border-radius:9px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;font-weight:900;color:#0b2a4a}'
-    + '.lslot.on{background:linear-gradient(135deg,#f5c945,#d8a219);border-color:#f5c945}';
+    + '.lslot.on{background:linear-gradient(135deg,#f5c945,#d8a219);border-color:#f5c945}'
+    + '.lcard{display:block;width:100%;text-align:right;font-family:inherit;cursor:pointer}'
+    + '.lmore{display:block;margin-top:9px;color:#f5c945;font-size:11px;font-weight:800}'
+    + '.lsheet{position:fixed;inset:0;z-index:9999;background:rgba(4,12,20,.72);display:flex;align-items:flex-end;justify-content:center;padding:0}'
+    + '.lscard{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:linear-gradient(160deg,#0e2b4d,#0b1a2b);border:1px solid rgba(245,201,69,.4);border-radius:22px 22px 0 0;padding:18px 16px 22px;color:#fff;animation:lup .18s ease-out}'
+    + '@keyframes lup{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}'
+    + '.lshd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}'
+    + '.lshd b{color:#f5c945;font-size:18px}'
+    + '.lsx{background:rgba(255,255,255,.1);border:0;color:#fff;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer}'
+    + '.lsbig{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 16px}'
+    + '.ls2slot{height:52px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;font-weight:900;color:#0b2a4a}'
+    + '.ls2slot.on{background:linear-gradient(135deg,#f5c945,#d8a219);border-color:#f5c945}'
+    + '.lsrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px dashed rgba(255,255,255,.12);font-size:14px}'
+    + '.lsrow span{color:#cfe0f0;font-weight:700}'
+    + '.lsrow b{color:#fff;font-weight:900;text-align:left}'
+    + '.lsnote{margin:14px 0 0;padding:12px;border-radius:14px;background:rgba(245,201,69,.14);border:1px solid rgba(245,201,69,.5);color:#f7e7a8;font-size:13px;font-weight:800;line-height:1.6}'
+    + '.lsgo{display:block;width:100%;margin-top:16px;padding:13px;border:0;border-radius:14px;background:linear-gradient(135deg,#f5c945,#dfa62a);color:#0b2a4a;font-weight:900;font-size:15px;font-family:inherit;cursor:pointer}'
+    + '.tabs button#loytab{font-size:11px;white-space:nowrap}';
   document.head.appendChild(st);
+})();
+function loySheetHtml() {
+  if (!LOY || !LOY.on) return '';
+  const filled = Math.min(10, +LOY.filled || 0), full = filled >= 10;
+  let cells = '';
+  for (let i = 0; i < 10; i++) cells += '<i class="ls2slot' + (i < filled ? ' on' : '') + '">' + (i < filled ? '✓' : '') + '</i>';
+  const rw = esc(LOY.reward || 'هدية');
+  const ttl = esc(LOY.title || 'كارت القبطان');
+  const lastLbl = (LOY.last && LOY.last.label) ? esc(LOY.last.label) : '';
+  const lastAt = (LOY.last && LOY.last.at) ? fmtDate(LOY.last.at) : '';
+  return '<div class="lsheet" id="loysheet"><div class="lscard">'
+    + '<div class="lshd"><b>🎫 ' + ttl + '</b><button type="button" class="lsx" data-loyx="1" aria-label="قفل">✕</button></div>'
+    + '<div class="lsbig">' + cells + '</div>'
+    + '<div class="lsrow"><span>الطلبات الفاضلة</span><b>' + (full ? '٠ — كارتك كامل' : (10 - filled) + ' طلب') + '</b></div>'
+    + '<div class="lsrow"><span>اسم الهدية</span><b>' + rw + '</b></div>'
+    + '<div class="lsrow"><span>آخر هدية اتاخدت</span><b>' + (lastLbl ? (lastLbl + (lastAt ? ' · ' + lastAt : '')) : 'لسه مفيش') + '</b></div>'
+    + (full ? '<div class="lsnote">🎉 كارتك كامل — ' + rw + ' هتتسجل مع طلبك الجاي مجاناً</div>' : '')
+    + '<button type="button" class="lsgo" data-loyx="1">تمام</button>'
+    + '</div></div>';
+}
+function openLoy() {
+  const old = document.getElementById('loysheet'); if (old) old.remove();
+  if (!LOY || !LOY.on) { try { loadLoyalty().then(() => openLoy()); } catch (e) {} return; }
+  const d = document.createElement('div');
+  d.innerHTML = loySheetHtml();
+  const el = d.firstChild; if (!el) return;
+  document.body.appendChild(el);
+  document.body.style.overflow = 'hidden';
+}
+function loyBtnSync() { const b = document.getElementById('loytab'); if (b) b.hidden = !(LOY && LOY.on); }
+function closeLoy() {
+  const s = document.getElementById('loysheet'); if (s) s.remove();
+  document.body.style.overflow = '';
+}
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  if (t.closest('[data-loyx]')) { e.preventDefault(); closeLoy(); return; }
+  if (t.closest('[data-loy],[data-loybtn]')) { e.preventDefault(); openLoy(); }
+}, true);
+(function () {
+  const nav = document.querySelector('.tabs');
+  if (!nav || document.getElementById('loytab')) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.id = 'loytab'; b.setAttribute('data-loybtn', '1'); b.textContent = '🎫 كارت القبطان'; b.hidden = true;
+  nav.appendChild(b);
 })();
 const wOkMin = () => { const m = +((WHEEL && WHEEL.min) || 0); return m <= 0 || total() >= m; };
 const rp = async (n, b) => { try { const r = await fetch(SUPA_URL + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
