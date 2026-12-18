@@ -397,7 +397,13 @@ function waCust(phone, o) {
   let n = String(phone).replace(/\D/g, '');
   if (n.startsWith('00')) n = n.slice(2);
   if (n.startsWith('0')) n = '20' + n.slice(1);
-  const txt = 'أهلاً ' + o.customer_name + '، معاك منظفات القبطان بخصوص طلبك رقم ' + o.id + '.';
+  const its = (o.items || []).filter(i => i && i.name).map(i => '• ' + i.name + ' ×' + (+i.qty || 1) + ' = ' + (((+i.qty || 1) * (+i.price || 0))) + ' ج.م');
+  const txt = 'أهلاً ' + o.customer_name + ' 🌹 معاك منظفات القبطان.\n'
+    + 'تفاصيل طلبك رقم ' + o.id + ':\n'
+    + (its.length ? its.join('\n') + '\n' : '')
+    + 'الإجمالي: ' + (+o.total || 0) + ' ج.م\n'
+    + 'التوصيل: ' + (o.address || '') + (o.city ? ' — ' + o.city : '') + '\n'
+    + 'شكراً لثقتك!';
   return 'https://wa.me/' + n + '?text=' + encodeURIComponent(txt);
 }
 async function loadOrders() {
