@@ -346,7 +346,7 @@ function shopGrid() {
   const list = PRODUCTS.filter(p => (CAT === 'الكل' || (p.cat || 'منظفات') === CAT) && (!q.trim() || p.name.includes(q.trim())));
   $('#grid').innerHTML = list.map(cardHtml).join('');
   $('#cnt').textContent = list.length + ' منتج';
-  $('#empty').innerHTML = list.length ? '' : '<div class="empty">مفيش منتج بالاسم ده</div>';
+  $('#empty').innerHTML = list.length ? '' : '<div class="empty">' + (q.trim() ? 'مفيش منتج بالاسم ده' : 'مفيش منتجات في القسم ده لسه') + '</div>';
 }
 function waLink() {
   const L = lines();
