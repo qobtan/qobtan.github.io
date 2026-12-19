@@ -11,6 +11,7 @@ const store = {
 let cart = store.get('cart', {});
 let info = store.get('info', { name: '', phone: '', address: '' });
 let CAT = 'منظفات';
+const CATS = [['منظفات', 'منظفات 🧴'], ['عطور', 'عطور وبخور 🪔'], ['شخصية', 'العناية الشخصية 🧼']];
 let tab = /tab=orders/.test(location.search) ? 'orders' : 'shop', q = '', det = null;
 let PEND = (function () { const m = /[?&]p=(\d+)/.exec(location.search); return m ? +m[1] : 0; })();
 if (PEND) { try { history.replaceState({ root: 1 }, '', location.pathname); } catch (e) {} }
@@ -72,7 +73,8 @@ function loyaltyCard() {
     + '.lsrow b{color:#fff;font-weight:900;text-align:left}'
     + '.lsnote{margin:14px 0 0;padding:12px;border-radius:14px;background:rgba(245,201,69,.14);border:1px solid rgba(245,201,69,.5);color:#f7e7a8;font-size:13px;font-weight:800;line-height:1.6}'
     + '.lsgo{display:block;width:100%;margin-top:16px;padding:13px;border:0;border-radius:14px;background:linear-gradient(135deg,#f5c945,#dfa62a);color:#0b2a4a;font-weight:900;font-size:15px;font-family:inherit;cursor:pointer}'
-    + '.tabs button#loytab{font-size:11px;white-space:nowrap}';
+    + '.tabs button#loytab{font-size:11px;white-space:nowrap}'
+    + '.cats .cat{font-size:14.5px;padding:0 6px}';
   document.head.appendChild(st);
 })();
 function loySheetHtml() {
@@ -335,7 +337,7 @@ function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); }
   view.innerHTML = `<div class="search"><input type="search" id="q" placeholder="دوّر على منتج..." value="${esc(q)}"></div>
-  <div class="cats" id="cats">${['منظفات', 'عطور'].map(c => `<button type="button" class="cat${CAT === c ? ' on' : ''}" data-cat="${c}">${c === 'منظفات' ? 'منظفات 🧴' : 'عطور وبخور 🪔'}</button>`).join('')}</div>${PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span>🔥 عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : ''}${wheelBanner()}${loyaltyCard()}<div class="sec"><span>منتجاتنا</span><em id="cnt"></em></div><div class="grid" id="grid"></div><div id="empty"></div>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
+  <div class="cats" id="cats">${CATS.map(c => `<button type="button" class="cat${CAT === c[0] ? ' on' : ''}" data-cat="${c[0]}">${c[1]}</button>`).join('')}</div>${PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span>🔥 عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : ''}${wheelBanner()}${loyaltyCard()}<div class="sec"><span>منتجاتنا</span><em id="cnt"></em></div><div class="grid" id="grid"></div><div id="empty"></div>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
   shopGrid();
   $('#q').addEventListener('input', e => { q = e.target.value; shopGrid(); });
   $('#cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; CAT = b.dataset.cat; document.querySelectorAll('#cats .cat').forEach(x => x.classList.toggle('on', x.dataset.cat === CAT)); shopGrid(); });

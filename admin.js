@@ -235,7 +235,7 @@ function card(p) {
   <input type="number" class="f-old" min="0" step="1" value="${p.old_price ? +p.old_price : ''}" placeholder="مثال: 120">
   <div class="hint2" style="margin-top:4px">لو كتبت السعر القديم، العميل هيشوفه مشطوب جنب السعر الحالي.</div>
   <label class="lbl">القسم</label>
-  <select class="f-cat"><option value="منظفات"${(p.cat || 'منظفات') === 'منظفات' ? ' selected' : ''}>🧴 منظفات</option><option value="عطور"${p.cat === 'عطور' ? ' selected' : ''}>🪔 عطور وبخور</option></select>
+  <select class="f-cat"><option value="منظفات"${(p.cat || 'منظفات') === 'منظفات' ? ' selected' : ''}>🧴 منظفات</option><option value="عطور"${p.cat === 'عطور' ? ' selected' : ''}>🪔 عطور وبخور</option><option value="شخصية"${p.cat === 'شخصية' ? ' selected' : ''}>🧼 العناية الشخصية</option></select>
   <label class="lbl">تفاصيل قصيرة (مثال: 4 لتر) — اختياري</label>
   <input type="text" class="f-detail" value="${esc(p.detail || '')}">
   <label class="lbl">المخزون (عدد القطع الموجودة) — بيظهرلك إنت بس</label>
@@ -1437,13 +1437,13 @@ document.addEventListener('change', async e => {
 });
 
 /* ===== تجميع المنتجات + ترتيب بالسحب ===== */
-const CAT_ORDER = ['منظفات', 'عطور'];
+const CAT_ORDER = ['منظفات', 'عطور', 'شخصية'];
 const catOf = p => (p.cat && String(p.cat).trim()) || 'منظفات';
-const catLabel = c => c === 'عطور' ? '🪔 معطر وبخور' : '🧴 منظفات';
+const catLabel = c => c === 'عطور' ? '🪔 معطر وبخور' : c === 'شخصية' ? '🧼 العناية الشخصية' : '🧴 منظفات';
 function grouped(list) {
   const map = {};
   (list || []).forEach(p => { const c = catOf(p); (map[c] = map[c] || []).push(p); });
-  const keys = CAT_ORDER.filter(k => map[k]).concat(Object.keys(map).filter(k => CAT_ORDER.indexOf(k) < 0));
+  const keys = CAT_ORDER.concat(Object.keys(map).filter(k => CAT_ORDER.indexOf(k) < 0));
   return keys.map(k => ({ cat: k, label: catLabel(k), items: map[k] }));
 }
 let DRG = null;
