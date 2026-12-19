@@ -12,6 +12,7 @@ let cart = store.get('cart', {});
 let info = store.get('info', { name: '', phone: '', address: '' });
 let CAT = 'منظفات';
 const CATS = [['منظفات', 'منظفات 🧴'], ['عطور', 'عطور وبخور 🪔'], ['شخصية', 'العناية الشخصية 🧼']];
+const normCat = v => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return s === 'عطور' ? 'عطور' : s === 'شخصية' ? 'شخصية' : 'منظفات'; };
 let tab = /tab=orders/.test(location.search) ? 'orders' : 'shop', q = '', det = null;
 let PEND = (function () { const m = /[?&]p=(\d+)/.exec(location.search); return m ? +m[1] : 0; })();
 if (PEND) { try { history.replaceState({ root: 1 }, '', location.pathname); } catch (e) {} }
@@ -343,7 +344,7 @@ function shop() {
   $('#cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; CAT = b.dataset.cat; document.querySelectorAll('#cats .cat').forEach(x => x.classList.toggle('on', x.dataset.cat === CAT)); shopGrid(); });
 }
 function shopGrid() {
-  const list = PRODUCTS.filter(p => (CAT === 'الكل' || (p.cat || 'منظفات') === CAT) && (!q.trim() || p.name.includes(q.trim())));
+  const list = PRODUCTS.filter(p => (CAT === 'الكل' || normCat(p.cat) === CAT) && (!q.trim() || p.name.includes(q.trim())));
   $('#grid').innerHTML = list.map(cardHtml).join('');
   $('#cnt').textContent = list.length + ' منتج';
   $('#empty').innerHTML = list.length ? '' : '<div class="empty">' + (q.trim() ? 'مفيش منتج بالاسم ده' : 'مفيش منتجات في القسم ده لسه') + '</div>';
@@ -637,7 +638,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button');
   if (!t) { const c = e.target.closest('[data-open]'); if (c) openP(+c.dataset.open); return; }
   if (t.dataset.back) { if (history.state && history.state.d) history.back(); else closeP(); }
-  else if (t.dataset.offjump) { const p = PRODUCTS.filter(offOn)[0]; if (!p) return; const oc = p.cat || 'منظفات'; if (oc !== CAT) { CAT = oc; document.querySelectorAll('#cats .cat').forEach(x => x.classList.toggle('on', x.dataset.cat === CAT)); } if (q) { q = ''; const qi = $('#q'); if (qi) qi.value = ''; } openP(p.id); }
+  else if (t.dataset.offjump) { const p = PRODUCTS.filter(offOn)[0]; if (!p) return; const oc = normCat(p.cat); if (oc !== CAT) { CAT = oc; document.querySelectorAll('#cats .cat').forEach(x => x.classList.toggle('on', x.dataset.cat === CAT)); } if (q) { q = ''; const qi = $('#q'); if (qi) qi.value = ''; } openP(p.id); }
   else if (t.dataset.share) { shareProduct(PRODUCTS.find(x => x.id === +t.dataset.share)); }
   else if (t.dataset.star) { const id = +t.dataset.oid, n = +t.dataset.star; RATE[id] = n; document.querySelectorAll('.star[data-oid="' + id + '"]').forEach(b => b.classList.toggle('on', +b.dataset.star <= n)); }
   else if (t.dataset.skiprate) { const id = +t.dataset.skiprate; MYO = MYO.filter(o => o.id !== id); store.set('myorders', MYO); MYDATA = (MYDATA || []).filter(o => o.id !== id); render(true); }
@@ -663,7 +664,7 @@ async function liveProducts() {
     if (!r.ok) return;
     const rows = await r.json();
     if (!Array.isArray(rows) || !rows.length) return;
-    PRODUCTS = rows.map(x => ({ id: x.id, name: x.name, detail: x.detail || '', price: +x.price || 0, img: x.img || '', cat: x.cat || 'منظفات', offer: x.offer === true, old: +x.old_price || 0, opts: (x.opts && Array.isArray(x.opts.choices) && x.opts.choices.length) ? { title: x.opts.title || 'الاختيار', choices: x.opts.choices.map(String) } : null, desc: (x.intro || (Array.isArray(x.pts) && x.pts.length)) ? { intro: x.intro || '', pts: Array.isArray(x.pts) ? x.pts : [] } : null }));
+    PRODUCTS = rows.map(x => ({ id: x.id, name: x.name, detail: x.detail || '', price: +x.price || 0, img: x.img || '', cat: normCat(x.cat), offer: x.offer === true, old: +x.old_price || 0, opts: (x.opts && Array.isArray(x.opts.choices) && x.opts.choices.length) ? { title: x.opts.title || 'الاختيار', choices: x.opts.choices.map(String) } : null, desc: (x.intro || (Array.isArray(x.pts) && x.pts.length)) ? { intro: x.intro || '', pts: Array.isArray(x.pts) ? x.pts : [] } : null }));
     store.set('liveProducts', PRODUCTS);
     applyPend();
     render(true);

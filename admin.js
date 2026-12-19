@@ -1440,7 +1440,7 @@ document.addEventListener('change', async e => {
 
 /* ===== تجميع المنتجات + ترتيب بالسحب ===== */
 const CAT_ORDER = ['منظفات', 'عطور', 'شخصية'];
-const catOf = p => (p.cat && String(p.cat).trim()) || 'منظفات';
+const catOf = p => { const s = String(p.cat == null ? '' : p.cat).replace(/\s+/g, ' ').trim(); return s === 'عطور' ? 'عطور' : s === 'شخصية' ? 'شخصية' : 'منظفات'; };
 const catLabel = c => c === 'عطور' ? '🪔 معطر وبخور' : c === 'شخصية' ? '🧼 العناية الشخصية' : '🧴 منظفات';
 function grouped(list) {
   const map = {};
