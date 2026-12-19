@@ -74,7 +74,7 @@ function loyaltyCard() {
     + '.lsnote{margin:14px 0 0;padding:12px;border-radius:14px;background:rgba(245,201,69,.14);border:1px solid rgba(245,201,69,.5);color:#f7e7a8;font-size:13px;font-weight:800;line-height:1.6}'
     + '.lsgo{display:block;width:100%;margin-top:16px;padding:13px;border:0;border-radius:14px;background:linear-gradient(135deg,#f5c945,#dfa62a);color:#0b2a4a;font-weight:900;font-size:15px;font-family:inherit;cursor:pointer}'
     + '.tabs button#loytab{font-size:11px;white-space:nowrap}'
-    + '.cats{gap:6px}.cats .cat{font-size:12.5px;padding:0 2px;letter-spacing:-.2px}';
+    + '.cats{gap:4px}.cats .cat{font-size:12px;padding:0 1px;letter-spacing:-.3px;overflow:hidden}';
   document.head.appendChild(st);
 })();
 function loySheetHtml() {
