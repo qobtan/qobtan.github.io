@@ -189,8 +189,10 @@ function renderOrd() {
   const groups = grouped(rows);
   $('#list').innerHTML = groups.map(g => '<div class="ordgrp" data-cat="' + wesc(g.cat) + '">'
     + '<div class="ordgh">' + g.label + '<small>' + g.items.length + ' منتج</small></div>'
-    + g.items.map((p, i) => '<div class="pli rord" data-rid="' + p.id + '"><span class="rdrag" role="button" aria-label="اسحب">⠿</span><em class="no">' + (i + 1) + '</em><img src="' + esc(p.img || 'logo.jpg') + '" alt=""><span class="pn">' + esc(p.name) + (p.detail ? '<small>' + esc(p.detail) + '</small>' : '') + '</span></div>').join('')
-    + '</div>').join('') || '<div class="pempty">مفيش منتجات</div>';
+    + g.items.map((p, i) => '<div class="pli rord" data-rid="' + p.id + '"><span class="rdrag" role="button" aria-label="اسحب">⠿</span><em class="no">' + (i + 1) + '</em><img src="' + esc(p.img || 'logo.jpg') + '" alt=""><span class="pn">' + esc(p.name) + (p.detail ? '<small>' + esc(p.detail) + '</small>' : '') + '</span>'
+      + '<select class="mcat" data-mcat="' + p.id + '" aria-label="نقل للقسم">' + CAT_ORDER.map(k => '<option value="' + wesc(k) + '"' + (catOf(p) === k ? ' selected' : '') + '>' + catLabel(k) + '</option>').join('') + '</select></div>').join('')
+    + (g.items.length ? '' : '<div class="ordempty">انقل منتجات هنا من خانة القسم في المنتج أو بالسحب</div>')
+    + '</div>').join('') || '<div class="pempty">مفيش أقسام</div>';
 }
 async function saveOrder() {
   const r = await rpc('admin_set_order', { p_pin: PIN, p_ids: rows.map(p => p.id) }).catch(() => null);
@@ -1444,7 +1446,7 @@ function grouped(list) {
   const map = {};
   (list || []).forEach(p => { const c = catOf(p); (map[c] = map[c] || []).push(p); });
   const keys = CAT_ORDER.concat(Object.keys(map).filter(k => CAT_ORDER.indexOf(k) < 0));
-  return keys.map(k => ({ cat: k, label: catLabel(k), items: map[k] }));
+  return keys.map(k => ({ cat: k, label: catLabel(k), items: map[k] || [] }));
 }
 let DRG = null;
 function ordRenumber(grp) {
@@ -1480,7 +1482,11 @@ document.addEventListener('pointermove', e => {
   if (!DRG) return;
   if (!DRG.on) { if (Math.abs(e.clientY - DRG.y0) > 12) { clearTimeout(DRG.t); DRG = null; } return; }
   e.preventDefault();
-  const row = DRG.row, grp = row.parentElement; if (!grp) return;
+  const row = DRG.row;
+  const over = document.elementFromPoint(e.clientX, e.clientY);
+  const overGrp = over && over.closest ? over.closest('.ordgrp') : null;
+  if (overGrp && overGrp !== row.parentElement) { overGrp.appendChild(row); }
+  const grp = row.parentElement; if (!grp) return;
   const before = row.getBoundingClientRect();
   const sibs = Array.prototype.slice.call(grp.querySelectorAll('.pli')).filter(x => x !== row);
   let target = null;
@@ -1502,8 +1508,37 @@ function ordEnd() {
   if (!d.on) return;
   d.row.classList.remove('drag');
   d.row.style.transform = '';
-  ordRenumber(d.row.parentElement);
+  const grp = d.row.parentElement;
+  ordRenumber(grp);
+  const pid = +d.row.dataset.rid;
+  const p = rows.find(x => x.id === pid);
+  const targetCat = grp ? grp.getAttribute('data-cat') : null;
+  if (p && targetCat && catOf(p) !== targetCat) {
+    p.cat = targetCat;
+    rpc('admin_set_cat', { p_pin: PIN, p_id: pid, p_cat: targetCat }).then(r => {
+      const m = $('#ordmsg');
+      if (m) { m.textContent = (r && r.ok) ? '✓ اتنقل للقسم ' + catLabel(targetCat) : 'فشل النقل — جرّب تاني'; m.style.color = (r && r.ok) ? '#1a7f37' : '#b3261e'; }
+      if (!(r && r.ok)) load();
+    }).catch(() => {});
+  }
   ordCommit();
 }
+document.addEventListener('change', async e => {
+  const sel = e.target && e.target.closest ? e.target.closest('.mcat') : null;
+  if (!sel) return;
+  const pid = +sel.getAttribute('data-mcat');
+  const cat = sel.value;
+  const p = rows.find(x => x.id === pid); if (!p) return;
+  const m = $('#ordmsg'); if (m) { m.textContent = 'بنقل...'; m.style.color = '#6b7a8c'; }
+  const r = await rpc('admin_set_cat', { p_pin: PIN, p_id: pid, p_cat: cat }).catch(() => null);
+  if (r && r.ok) {
+    p.cat = cat;
+    if (m) { m.textContent = '✓ ' + p.name + ' اتنقل لـ ' + catLabel(cat); m.style.color = '#1a7f37'; }
+    renderOrd();
+  } else {
+    if (m) { m.textContent = 'فشل النقل — جرّب تاني'; m.style.color = '#b3261e'; }
+    sel.value = catOf(p);
+  }
+});
 document.addEventListener('pointerup', ordEnd);
 document.addEventListener('pointercancel', ordEnd);
