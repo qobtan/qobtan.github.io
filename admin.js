@@ -1665,6 +1665,21 @@ if ($('#savereo')) $('#savereo').onclick = async () => {
 loadReorderAdmin();
 
 /* ===== المساعد الذكي ===== */
+async function loadAutoReplyAdmin() {
+  try {
+    const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=value&key=eq.autoreply_on', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } });
+    const d = await r.json();
+    if ($('#ar_on')) $('#ar_on').checked = ((d && d[0] && d[0].value) || 'on') === 'on';
+  } catch (e) {}
+}
+if ($('#savear')) $('#savear').onclick = async () => {
+  const m = $('#armsg');
+  const r = await rpc('admin_set_setting', { p_pin: PIN, p_key: 'autoreply_on', p_value: $('#ar_on').checked ? 'on' : 'off' }).catch(() => null);
+  if (r && r.ok && r.data === true) { m.className = 'msg ok'; m.textContent = 'اتحفظ ✓'; }
+  else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — اتأكد من الرقم السري'; }
+};
+loadAutoReplyAdmin();
+
 if ($('#aitest')) $('#aitest').onclick = async () => {
   const m = $('#aimsg'); m.className = 'msg'; m.textContent = 'بختبر...';
   try {

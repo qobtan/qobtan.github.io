@@ -546,6 +546,10 @@ html,body{overscroll-behavior-y:contain}
     <div class="pcard">
       <b style="font-size:14px;color:inherit">🤖 المساعد الذكي (Gemini)</b>
       <div class="hint2">المفتاح محفوظ على السيرفر ومش بيظهر هنا خالص. دوس «اختبار» عشان تتأكد إنه شغال.</div>
+      <label style="display:flex;align-items:center;gap:8px;margin:10px 0"><input type="checkbox" id="ar_on" style="width:20px;height:20px"><span>الرد التلقائي في شات خدمة العملاء شغال</span></label>
+      <div class="hint2">بيرد لوحده بعد ٣ دقايق، مرة واحدة لكل محادثة، مش بيرد على رسايلك، ومش بيرد من ١٢ بالليل لـ ٨ الصبح.</div>
+      <button class="abtn" id="savear" type="button">حفظ إعداد الرد التلقائي</button>
+      <div class="msg" id="armsg"></div>
       <button class="abtn" id="aitest" type="button">اختبار المساعد</button>
       <div class="msg" id="aimsg"></div>
       <div class="hint2">لو المفتاح مش موجود أو الحد اليومي خلص، المساعد بيرجع للنسخة البسيطة أوتوماتيك من غير أي خطأ للعميل.</div>
@@ -583,6 +587,6 @@ html,body{overscroll-behavior-y:contain}
   <button data-sec="materials" type="button"><span>📦</span>الخامات</button>
   <button data-sec="more" type="button"><span>☰</span>المزيد<i class="nbadge" id="nbchat" hidden></i></button>
 </nav>
-<script src="admin.js?v=144"></script>
+<script src="admin.js?v=145"></script>
 </body>
 </html>
