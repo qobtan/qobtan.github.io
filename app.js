@@ -704,6 +704,12 @@ async function fcmSync() {
   } catch (e) {}
 }
 let JUST = null;
+function invBtn(o) {
+  const ref = (MYO || []).filter(x => x.id === o.id)[0];
+  const tk = ref && ref.token ? ref.token : '';
+  if (!tk) return '';
+  return '<a class="go ghost" href="invoice.html?id=' + o.id + '&t=' + tk + '" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;width:100%;margin-top:8px">🧾 تحميل الفاتورة</a>';
+}
 function ordersView() {
   let h = loyaltyCard();
   h += (JUST ? '<div class="empty" style="padding:14px 0 4px"><b style="font-size:20px">✅ الطلب اتبعت</b><br>رقم طلبك #' + JUST.id + '<br>الإجمالي ' + money(JUST.gt) + ' (شامل التوصيل)<br>' + (JUST.gift ? '<div style="margin:12px 0;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#f5c945,#dfa62a);color:#0b2a4a;font-weight:800;font-size:15px;line-height:1.6">🎉 مبروك! كسبت ' + esc(JUST.gift) + ' — اتحطت في طلبك</div>' : '') + THX + '<br>' + (JUST.pay === 'vodafone' ? (VF ? '<div class="vfnote" style="margin:10px 0">' + vfLine() + '</div>' : '') : 'هنكلمك على رقمك لتأكيد الطلب والتوصيل.') + (JUST.askPush ? '<div class="pushc"><b>🔔 عايز تعرف حالة طلبك أول بأول؟</b><span>فعّل الإشعارات وهنبعتلك رسالة لما الطلب يتأكد، يخرج للتوصيل، ويوصل.</span><button type="button" class="go" data-push="1">فعّل الإشعارات</button></div>' : '') + '</div>' : '') + '<div class="sec"><span>طلباتي</span><em>' + (MYDATA ? MYDATA.length + ' طلب' : '') + '</em></div>';
@@ -717,7 +723,7 @@ function ordersView() {
       const SI = [['📥', 'استلمنا'], ['✅', 'اتأكد'], ['🚚', 'في الطريق'], ['🎁', 'وصل']];
       const steps = SI.map((s, i) => '<div class="stp' + (i < idx ? ' done' : i === idx ? ' cur' : '') + '"><i>' + (i < idx ? '✓' : s[0]) + '</i><span>' + s[1] + '</span></div>').join('');
       const its = (o.items || []).map(it => { const p = PRODUCTS.find(x => x.id === it.id); return '<div class="l3">' + (p && p.img ? '<img src="' + p.img + '" alt="">' : '<div class="ph"></div>') + '<div class="li3"><b>' + esc(it.name) + '</b><span class="q">الكمية ' + it.qty + ' × ' + money(it.price) + '</span></div><div class="lt3">' + money(it.qty * it.price) + '</div></div>'; }).join('');
-      return '<div class="mo2"><div class="mh2"><div><small>رقم الطلب</small><b>#' + o.id + '</b></div><span class="chip s-' + esc(o.status) + '">' + esc(MYST[o.status] || o.status) + '</span></div><div class="md2">🗓 ' + esc(fmtDate(o.created_at)) + '</div><div class="stps2" style="--n:' + idx + '">' + steps + '</div><div class="sh">المنتجات</div><div class="lines3">' + its + '</div><div class="sum2"><div><span>إجمالي المنتجات</span><b>' + money(+o.subtotal || (+o.total - +o.delivery_fee)) + '</b></div><div><span>خدمة التوصيل</span><b>' + money(+o.delivery_fee) + '</b></div><div class="gt2"><span>الإجمالي</span><b>' + money(+o.total) + '</b></div></div><div class="pay2">' + (o.payment === 'vodafone' ? '📱' : '💵') + ' الدفع: ' + payLabel(o.payment) + '</div>' + (o.status !== 'canceled' ? '<button type="button" class="go ghost" data-reorder="' + o.id + '" style="width:100%;margin-top:8px">🔁 اطلب تاني</button>' : '') + '</div>';
+      return '<div class="mo2"><div class="mh2"><div><small>رقم الطلب</small><b>#' + o.id + '</b></div><span class="chip s-' + esc(o.status) + '">' + esc(MYST[o.status] || o.status) + '</span></div><div class="md2">🗓 ' + esc(fmtDate(o.created_at)) + '</div><div class="stps2" style="--n:' + idx + '">' + steps + '</div><div class="sh">المنتجات</div><div class="lines3">' + its + '</div><div class="sum2"><div><span>إجمالي المنتجات</span><b>' + money(+o.subtotal || (+o.total - +o.delivery_fee)) + '</b></div><div><span>خدمة التوصيل</span><b>' + money(+o.delivery_fee) + '</b></div><div class="gt2"><span>الإجمالي</span><b>' + money(+o.total) + '</b></div></div><div class="pay2">' + (o.payment === 'vodafone' ? '📱' : '💵') + ' الدفع: ' + payLabel(o.payment) + '</div>' + (o.status !== 'canceled' ? '<button type="button" class="go ghost" data-reorder="' + o.id + '" style="width:100%;margin-top:8px">🔁 اطلب تاني</button>' + invBtn(o) : '') + '</div>';
     }).join('') + '<div class="thx" style="text-align:center;color:#0b2a4a;font-weight:700;margin:12px 0">' + THX + '</div>';
   }
   view.innerHTML = h;

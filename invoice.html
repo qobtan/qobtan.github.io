@@ -48,7 +48,7 @@ const q=new URLSearchParams(location.search);const DEMO=q.get('demo')==='1';
   const app=document.getElementById('app');
   try{
     const r=DEMO?null:await fetch(U+'/rest/v1/rpc/get_invoice',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify({p_id:+q.get('id'),p_token:q.get('t')})});
-    const o=DEMO?{id:1042,customer_name:'أحمد محمد',phone:'01012345678',address:'شارع الجمهورية، بجوار مسجد النور',city:'الفيوم',payment:'cod',delivery_fee:25,total:185,created_at:new Date().toISOString(),items:[{name:'سائل جلي ليمون 1 لتر',qty:2,price:45},{name:'مطهر أرضيات 2 لتر',qty:1,price:70}]}:(r.ok?await r.json():null);
+    const o=DEMO?{id:1042,customer_name:'أحمد محمد',phone:'01012345678',address:'شارع الجمهورية، بجوار مسجد النور',city:'الفيوم',payment:'cod',delivery_fee:25,total:245,slot_at:new Date(Date.now()+3600e3).toISOString(),created_at:new Date().toISOString(),items:[{id:3,name:'صابون مواعين بريلو ليمون',qty:2,price:110},{id:9,name:'معطر جو البنفسجي',qty:1,price:85}]}:(r.ok?await r.json():null);
     if(!o){app.innerHTML='<div class="msg">الفاتورة مش موجودة أو اللينك غلط.</div>';return;}
     let PM=[];try{if(!DEMO){const pr=await fetch(U+'/rest/v1/products?select=id,name,img',{headers:{apikey:K,Authorization:'Bearer '+K}});if(pr.ok)PM=await pr.json();}else PM=[{id:1,name:'سائل جلي ليمون 1 لتر',img:'p1.jpg'},{id:2,name:'مطهر أرضيات 2 لتر',img:'p2.jpg'}];}catch(e){}
     const imgOf=i=>{const p=PM.find(x=>x.id===+i.id)||PM.find(x=>x.name===i.name);return p&&p.img?p.img:'logo.jpg';};
@@ -57,6 +57,7 @@ const q=new URLSearchParams(location.search);const DEMO=q.get('demo')==='1';
     const its=o.items||[];const sub=its.reduce((s,i)=>s+(+i.qty||0)*(+i.price||0),0);
     const fee=+o.delivery_fee||Math.max(0,(+o.total||0)-sub);
     const d=new Date(o.created_at).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'});
+    const slotTxt=o.slot_at?new Date(o.slot_at).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
     const pay=o.payment==='vodafone'?'فودافون كاش':'كاش عند الاستلام';
     app.innerHTML=`<div class="inv"><div class="hd"><img src="logo.jpg" alt=""><h1>منظفات القبطان</h1><p>نظافة .. ثقة .. جودة</p><div class="orn">◆ ◆ ◆</div></div>
     <div class="ttl"><h2>فاتورة بيع</h2><div class="num">${NO}</div></div><div class="bd">
@@ -64,7 +65,7 @@ const q=new URLSearchParams(location.search);const DEMO=q.get('demo')==='1';
     <div class="card"><small>تاريخ الفاتورة</small><b style="font-size:15px;line-height:1.7">${esc(d)}</b></div></div>
     <table><thead><tr><th class="i">#</th><th>الصنف</th><th class="n">الكمية</th><th class="n">السعر</th><th class="n">الإجمالي</th></tr></thead><tbody>${its.map((i,k)=>`<tr><td class="i">${k+1}</td><td><div class="pn"><img src="${esc(imgOf(i))}" alt="" crossorigin="anonymous"><span>${esc(i.name)}</span></div></td><td class="n">${+i.qty}</td><td class="n">${+i.price}</td><td class="n">${(+i.qty)*(+i.price)}</td></tr>`).join('')}</tbody></table>
     <div class="low"><div class="qr"><img src="qr.svg" alt="">واتساب<br>القبطان</div><div class="tot"><div><span>إجمالي المنتجات</span><b>${money(sub)}</b></div><div><span>خدمة التوصيل</span><b>${money(fee)}</b></div><div class="g"><span>الإجمالي المطلوب</span><span>${money(+o.total)}</span></div></div></div>
-    <div class="pay"><span>طريقة الدفع</span><b>${pay}</b></div>
+    ${slotTxt?`<div class="pay"><span>ميعاد التوصيل</span><b>${esc(slotTxt)}</b></div>`:""}<div class="pay"><span>طريقة الدفع</span><b>${pay}</b></div>
     </div><div class="ft">شكراً لثقتك بنا<b>منظفات القبطان 🌹</b><div class="c">WhatsApp: 01028540358</div><small>نظافة .. ثقة .. جودة</small></div></div>
     <div class="btns"><button type="button" id="bk" style="background:#071c35;color:#f5c945;flex:.6">← رجوع</button><button type="button" id="pr">🖨️ طباعة / PDF</button><button type="button" id="im">🖼️ حفظ كصورة</button></div>`;
     document.title=NO+' - منظفات القبطان';
