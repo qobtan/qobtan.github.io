@@ -452,7 +452,7 @@ function cardHtml(p) {
 function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); loadPoints(); }
-  view.innerHTML = `<div class="search"><input type="search" id="q" placeholder="دوّر على منتج..." value="${esc(q)}"></div>
+  view.innerHTML = `<div class="search"><input type="search" id="q" placeholder="دوّر على منتج..." value="${esc(q)}"></div><button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px">🤖 اسأل القبطان — إيه أنسب حاجة ليك؟</button>
   <div class="cats" id="cats">${CATS.map(c => `<button type="button" class="cat${CAT === c[0] ? ' on' : ''}" data-cat="${c[0]}">${c[1]}</button>`).join('')}</div>${PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span>🔥 عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : ''}${wheelBanner()}${loyaltyCard()}${pointsCard()}<div class="sec"><span>منتجاتنا</span><em id="cnt"></em></div><div class="grid" id="grid"></div><div id="empty"></div>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
   shopGrid();
   $('#q').addEventListener('input', e => { q = e.target.value; shopGrid(); });
@@ -722,7 +722,77 @@ function ordersView() {
   }
   view.innerHTML = h;
 }
-function render(keepScroll) { badge(); syncRevTab(); document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); const y = scrollY; if (det !== null && tab === 'shop') detailView(PRODUCTS.find(p => p.id === det)); else tab === 'shop' ? shop() : tab === 'reviews' ? reviewsView() : tab === 'orders' ? ordersView() : tab === 'invite' ? inviteView() : (cartView(), loadCredit()); if (keepScroll) scrollTo(0, y); }
+
+/* ===== اسأل القبطان ===== */
+let ASKT = null;
+const ARN = t => String(t || '')
+  .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+  .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+  .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+  .replace(/[^\u0600-\u06FFa-z0-9 ]/gi, ' ').replace(/\s+/g, ' ').trim();
+const ASK_TAGS = [
+  { k: ['مواعين', 'صحون', 'اطباق', 'جلي', 'طبق', 'كوبايات'], tag: 'dishes' },
+  { k: ['غسيل', 'هدوم', 'ملابس', 'غساله', 'بقع', 'اوتوماتيك', 'مسحوق'], tag: 'laundry' },
+  { k: ['ارض', 'ارضيه', 'سيراميك', 'بلاط', 'تلميع', 'مساحه'], tag: 'floor' },
+  { k: ['حمام', 'تواليت', 'مرحاض', 'حوض'], tag: 'bath' },
+  { k: ['مطهر', 'كلور', 'تعقيم', 'ديتول', 'جراثيم'], tag: 'disinfect' },
+  { k: ['معطر', 'بخور', 'ريحه', 'عطر', 'فواحه', 'جو'], tag: 'fragrance' },
+  { k: ['شعر', 'شامبو', 'بشره', 'جسم', 'استحمام', 'صابون'], tag: 'personal' },
+  { k: ['قوي', 'تقيل', 'مركز', 'شديد'], tag: 'strong' },
+  { k: ['رخيص', 'اقتصادي', 'ارخص', 'سعر'], tag: 'cheap' },
+  { k: ['عرض', 'عروض', 'خصم'], tag: 'offer' }
+];
+const ASK_HEALTH = ['حساسيه', 'مرض', 'جلد', 'حكه', 'طفح', 'علاج', 'دكتور', 'طبيه'];
+function askTags(q) {
+  const n = ARN(q); const out = [];
+  ASK_TAGS.forEach(t => { if (t.k.some(k => n.indexOf(ARN(k)) > -1)) out.push(t.tag); });
+  return out;
+}
+function askScore(p, n, tags) {
+  let sc = 0;
+  const hay = ARN((p.name || '') + ' ' + (p.detail || '') + ' ' + ((p.desc && p.desc.intro) || ''));
+  n.split(' ').filter(w => w.length > 2).forEach(w => { if (hay.indexOf(w) > -1) sc += 2; });
+  const cat = normCat(p.cat);
+  if (tags.indexOf('fragrance') > -1 && cat === 'عطور') sc += 4;
+  if (tags.indexOf('personal') > -1 && cat === 'شخصية') sc += 4;
+  if (tags.indexOf('dishes') > -1 && /مواعين|صحون|جلي/.test(hay)) sc += 5;
+  if (tags.indexOf('laundry') > -1 && /غسيل|مسحوق|جل|اوتوماتيك|ملابس|كلور/.test(hay)) sc += 5;
+  if (tags.indexOf('floor') > -1 && /ارض|سيراميك|تلميع|كلور|منظف/.test(hay)) sc += 4;
+  if (tags.indexOf('bath') > -1 && /حمام|تواليت|مطهر|كلور/.test(hay)) sc += 3;
+  if (tags.indexOf('disinfect') > -1 && /ديتول|كلور|مطهر|تعقيم/.test(hay)) sc += 4;
+  if (tags.indexOf('strong') > -1 && /مركز|قوي|جل/.test(hay)) sc += 1;
+  if (tags.indexOf('cheap') > -1) sc += (p.price > 0 && p.price <= 40) ? 2 : 0;
+  if (tags.indexOf('offer') > -1 && p.offer) sc += 3;
+  return sc;
+}
+function askAnswer(q) {
+  const n = ARN(q);
+  if (!n) return { kind: 'ask', text: 'اكتب سؤالك وأنا أرشحلك من منتجاتنا.' };
+  if (ASK_HEALTH.some(h => n.indexOf(ARN(h)) > -1)) return { kind: 'none', text: 'الحاجات الطبيه مش من شغلي — اسأل دكتور أو صيدلي. أقدر أساعدك في المنظفات والعطور.' };
+  const tags = askTags(q);
+  if (!tags.length && n.split(' ').length < 3) return { kind: 'ask', text: 'عايز أعرف سؤالك عن إيه بالظبط: مواعين، غسيل، أرضيات، حمام، عطور، ولا حاجة شخصية؟' };
+  const scored = PRODUCTS.filter(p => p.price > 0).map(p => ({ p: p, sc: askScore(p, n, tags) }))
+    .filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc);
+  if (!scored.length || scored[0].sc < 2) return { kind: 'ask', text: 'مش واضح لي أقصد إيه. تحب أساعدك في مواعين، غسيل، أرضيات، حمام، عطور، ولا حاجة شخصية؟' };
+  return { kind: 'ok', items: scored.slice(0, 2).map(x => x.p) };
+}
+function askCard(p) {
+  return '<div class="askp">' + (p.img ? '<img src="' + p.img + '" alt="">' : '') +
+    '<div class="askb"><b>' + esc(p.name) + '</b><span>' + (p.detail ? esc(p.detail) + ' · ' : '') + '<b>' + money(p.price) + '</b></span></div>' +
+    '<button type="button" class="go" data-askadd="' + p.id + '">أضف للسلة</button></div>';
+}
+function askView() {
+  const st = ASKT || { q: '', ans: null };
+  let h = '<button class="back" data-back="1">› رجوع للمنتجات</button><div class="sec"><span>🤖 اسأل القبطان</span></div>';
+  h += '<div class="note">اسألني عن أي حاجة في المنظفات أو العطور وأنا أرشحلك من منتجاتنا بس.</div>';
+  h += '<div style="display:flex;gap:6px;margin:10px 0"><input id="askq" type="text" placeholder="مثال: إيه أنسب صابون للمواعين؟" value="' + esc(st.q) + '" style="flex:1;padding:11px;border-radius:12px;border:1px solid #d8d2c4;font-family:inherit;font-size:14px"><button type="button" class="go" data-askgo="1">اسأل</button></div>';
+  if (st.ans) {
+    if (st.ans.kind === 'ok') h += '<div class="empty" style="text-align:right">أقرب حاجة لسؤالك:</div>' + st.ans.items.map(askCard).join('');
+    else h += '<div class="empty">' + esc(st.ans.text) + '</div>';
+  }
+  view.innerHTML = h;
+}
+function render(keepScroll) { badge(); syncRevTab(); document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); const y = scrollY; if (det !== null && tab === 'shop') detailView(PRODUCTS.find(p => p.id === det)); else tab === 'shop' ? shop() : tab === 'ask' ? askView() : tab === 'reviews' ? reviewsView() : tab === 'orders' ? ordersView() : tab === 'invite' ? inviteView() : (cartView(), loadCredit()); if (keepScroll) scrollTo(0, y); }
 async function placeOrder(btn) {
   if (!ready()) return;
   const L = lines();
@@ -776,6 +846,9 @@ document.addEventListener('click', e => {
   else if (t.dataset.ratep) { rateProduct(+t.dataset.ratep, +t.dataset.stars); }
   else if (t.dataset.pts) { USEPTS = !USEPTS; render(true); }
   else if (t.dataset.reorder) { reorder(+t.dataset.reorder); }
+  else if (t.dataset.ask) { ASKT = { q: '', ans: null }; tab = 'ask'; render(); scrollTo(0, 0); }
+  else if (t.dataset.askgo) { const q = ($('#askq') || {}).value || ''; ASKT = { q: q, ans: askAnswer(q) }; render(true); }
+  else if (t.dataset.askadd) { const p = PRODUCTS.find(x => x.id === +t.dataset.askadd); if (p) { change('' + p.id, 1); t.textContent = 'اتضاف ✓'; } }
   else if (t.dataset.copy) { try { navigator.clipboard.writeText(t.dataset.copy); t.textContent = 'اتنسخ ✓'; } catch (e) { t.textContent = t.dataset.copy; } }
   else if (t.dataset.tab) { det = null; JUST = null; tab = t.dataset.tab; render(); scrollTo(0, 0); if (tab === 'orders') loadMyOrders(); }
   else if (t.dataset.open) openP(+t.dataset.open);
