@@ -405,6 +405,7 @@ function waCust(phone, o) {
     + (its.length ? its.join('\n') + '\n' : '')
     + 'الإجمالي: ' + (+o.total || 0) + ' ج.م\n'
     + 'التوصيل: ' + (o.address || '') + (o.city ? ' — ' + o.city : '') + '\n'
+    + (o.slot_at ? 'ميعاد التوصيل: ' + slotTxt(o.slot_at) + '\n' : '')
     + 'شكراً لثقتك!';
   return 'https://wa.me/' + n + '?text=' + encodeURIComponent(txt);
 }
@@ -442,6 +443,7 @@ function renderOrders() {
     <div class="oc-h"><b class="oc-id">#${o.id}</b><span class="bd s-${esc(o.status)}">${esc(ST[o.status] || o.status)}</span><span class="oc-t">${esc(fmtD(o.created_at))}</span></div>
     <div class="oc-who">${esc(o.customer_name)}</div>
     <div class="oc-ad">📍 ${esc(o.address)}${o.city ? ' — ' + esc(o.city) : ''}</div>
+    ${o.slot_at ? `<div class="oc-ad" style="font-weight:800;color:#0b2a4a">🕒 التوصيل: ${esc(slotTxt(o.slot_at))}</div>` : ''}
     <div class="oc-ct"><a class="ob call" href="tel:${esc(o.phone)}">📞 ${esc(o.phone)}</a><a class="ob wa2" href="${esc(waCust(o.phone, o))}">واتساب</a></div>
     <div class="oc-ct oc-inv"><a class="ob inv" href="${esc(invUrl(o))}">🧾 فاتورة</a><a class="ob wa2" href="${esc(waInv(o))}">ابعت الفاتورة واتساب</a></div>
     <details class="oc-it"><summary>🧺 ${qty} قطعة — ${first}${more}</summary>${items}</details>
@@ -459,6 +461,7 @@ document.addEventListener('click', e => {
   if (n) { const card = n.closest('.oc'); const sel = card.querySelector('.ost'); n.disabled = true; sel.value = n.dataset.to; sel.dispatchEvent(new Event('change', { bubbles: true })); }
 });
 let OPEND = 0;
+function slotTxt(v){ try { const d = new Date(v); if (isNaN(d.getTime())) return ''; const h = +new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hour12:false,timeZone:'Africa/Cairo'}).format(d); const dy = new Intl.DateTimeFormat('ar-EG',{weekday:'long',timeZone:'Africa/Cairo'}).format(d); const nm = h < 12 ? 'الصبح' : h < 16 ? 'الظهر' : h < 19 ? 'العصر' : 'بالليل'; const h12 = h > 12 ? h - 12 : h; const ar = ['١٢','١','٢','٣','٤','٥','٦','٧','٨','٩','١٠','١١'][h12 % 12]; return ar + ' ' + nm + ' — ' + dy; } catch (e) { return ''; } }
 function toast(t, bad) { let d = document.getElementById('toast2'); if (!d) { d = document.createElement('div'); d.id = 'toast2'; d.style.cssText = 'position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:99999;padding:11px 22px;border-radius:24px;font:700 15px inherit;font-family:inherit;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.3);transition:opacity .25s;pointer-events:none;opacity:0'; document.body.appendChild(d); } d.textContent = t; d.style.background = bad ? '#d93025' : '#1a9a52'; d.style.opacity = '1'; clearTimeout(toast.t); toast.t = setTimeout(() => { d.style.opacity = '0'; }, bad ? 3500 : 1600); }
 document.addEventListener('change', async e => {
   if (!e.target.classList || !e.target.classList.contains('ost')) return;

@@ -301,6 +301,84 @@ async function spinWheel(prizes, n, seg, face) {
 }
 async function loadCredit() { const ph = (info.phone || '').replace(/\D/g, ''); if (ph.length < 10 || ph === CREDPH) return; CREDPH = ph; const r = await rp('ref_credit', { p_phone: ph }); const n = r && r.available > 0 ? 1 : 0; if (n !== CREDIT) { CREDIT = n; if (tab === 'cart' && det === null) render(true); } }
 let PAY = store.get('pay', 'cash'); if (PAY !== 'vodafone') PAY = 'cash';
+let SLOT = store.get('slot', '') || '';
+const SLOT_H = [10,11,12,13,14,15,16,17,18,19,20,21,22];
+function slotList() {
+  const out = []; const now = Date.now(); const b = new Date();
+  for (let d = 0; d < 3 && out.length < 24; d++) {
+    for (const h of SLOT_H) {
+      const t = new Date(b.getFullYear(), b.getMonth(), b.getDate() + d, h, 0, 0, 0);
+      if (t.getTime() - now < 50 * 60 * 1000) continue;
+      out.push({ t: t, d: d, h: h });
+      if (out.length >= 18) break;
+    }
+  }
+  return out;
+}
+const AR_H = ['١٢','١','٢','٣','٤','٥','٦','٧','٨','٩','١٠','١١'];
+function slotLabel(x) {
+  const h = x.h, nm = h < 12 ? 'الصبح' : h < 16 ? 'الظهر' : h < 19 ? 'العصر' : 'بالليل';
+  const h12 = h > 12 ? h - 12 : h;
+  const pre = x.d === 0 ? 'النهاردة' : x.d === 1 ? 'بكرة' : 'بعد بكرة';
+  return pre + ' — ' + AR_H[h12 % 12] + ' ' + nm;
+}
+function slotOpts() {
+  return '<option value="">من غير تحديد</option>' + slotList().map(x => {
+    const v = x.t.toISOString();
+    return '<option value="' + v + '"' + (SLOT === v ? ' selected' : '') + '>' + slotLabel(x) + '</option>';
+  }).join('');
+}
+let CTMR = null, CLAST = '';
+function cartReport() {
+  try {
+    if (!PRODUCTS.length) return;
+    const did = localStorage.getItem('did') || ''; if (!did) return;
+    const L = lines(); const n = L.reduce((s, x) => s + x.q, 0); const tot = Math.round(L.reduce((s, x) => s + x.q * x.price, 0));
+    const key = n + ':' + tot; if (key === CLAST) return; CLAST = key;
+    const ph = String((store.get('reg', {}) || {}).phone || (store.get('info', {}) || {}).phone || '').replace(/[^0-9]/g, '');
+    const fn = n > 0 ? 'cart_touch' : 'cart_clear';
+    const body = n > 0 ? { p_did: did, p_items: n, p_total: tot, p_phone: ph } : { p_did: did };
+    fetch(SUPA_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
+  } catch (e) {}
+}
+function cartSync(now) {
+  try { clearTimeout(CTMR); if (now) { cartReport(); return; } CTMR = setTimeout(cartReport, 4000); } catch (e) {}
+}
+let PRAT = {}, PBOUGHT = [], PRATED = {};
+function ratLine(p) {
+  const r = PRAT[p.id]; if (!r || !r.n) return '';
+  return '<div style="font-size:12px;font-weight:800;color:#a8811f;margin-top:2px">★ ' + r.avg + ' <span style="color:#9a9a9a;font-weight:600">(' + r.n + ')</span></div>';
+}
+async function loadRatings() {
+  try {
+    const r = await fetch(SUPA_URL + '/rest/v1/rpc/product_ratings_all', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: '{}' });
+    const d = await r.json();
+    if (Array.isArray(d)) { PRAT = {}; d.forEach(x => { PRAT[+x.product_id] = { avg: +x.avg, n: +x.n }; }); }
+  } catch (e) {}
+}
+async function loadMyRatings() {
+  try {
+    const ph = String((store.get('reg', {}) || {}).phone || (store.get('info', {}) || {}).phone || '').replace(/[^0-9]/g, '');
+    if (ph.length < 10) return;
+    const r = await fetch(SUPA_URL + '/rest/v1/rpc/my_rating_data', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_phone: ph }) });
+    const d = await r.json();
+    if (d && !d.code) { PBOUGHT = (d.bought || []).map(Number); PRATED = d.rated || {}; }
+  } catch (e) {}
+}
+async function rateProduct(pid, stars) {
+  try {
+    const ph = String((store.get('reg', {}) || {}).phone || (store.get('info', {}) || {}).phone || '').replace(/[^0-9]/g, '');
+    const r = await fetch(SUPA_URL + '/rest/v1/rpc/rate_product', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_phone: ph, p_product_id: pid, p_stars: stars }) });
+    const d = await r.json();
+    if (d && d.ok) { PRATED[pid] = stars; PRAT[pid] = { avg: +d.avg, n: +d.n }; render(true); }
+    else alert('التقييم متاح بعد ما يوصلك المنتج وتأكده.');
+  } catch (e) {}
+}
+function rateWidget(p) {
+  if (PBOUGHT.indexOf(p.id) < 0) return '';
+  const cur = +PRATED[p.id] || 0;
+  return '<div style="margin:10px 0;display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="font-size:13px;font-weight:800;color:#0b2a4a">' + (cur ? 'تقييمك:' : 'قيّم المنتج:') + '</span>' + [1,2,3,4,5].map(n => '<button type="button" data-ratep="' + p.id + '" data-stars="' + n + '" aria-label="' + n + ' نجوم" style="background:none;border:0;padding:0 1px;font-size:24px;line-height:1;cursor:pointer;color:' + (cur >= n ? '#e0a800' : '#cfcfcf') + '">★</button>').join('') + '</div>';
+}
 let VF = store.get('vf', '01028540358');
 const vfLine = () => `للدفع عبر فودافون كاش، حوّل إجمالي طلبك على الرقم التالي، ونتشرف بخدمتك 🌹<div style="margin-top:6px"><b dir="ltr">${esc(VF)}</b> <button type="button" class="vfcopy" data-copy="${esc(VF)}">نسخ</button></div>`;
 const payLabel = p => p === 'vodafone' ? 'فودافون كاش' : 'كاش عند الاستلام';
@@ -313,7 +391,7 @@ const lines = () => { const out = []; for (const k in cart) { const q = cart[k];
 const count = () => lines().reduce((s, l) => s + l.q, 0);
 const total = () => lines().reduce((s, l) => s + l.q * l.price, 0);
 const pq = p => lines().filter(l => l.id === p.id).reduce((s, l) => s + l.q, 0);
-function change(k, d) { cart[k] = Math.max(0, (cart[k] || 0) + d); store.set('cart', cart); render(true); }
+function change(k, d) { cart[k] = Math.max(0, (cart[k] || 0) + d); store.set('cart', cart); render(true); cartSync(); }
 function badge() { const b = $('#badge'); b.hidden = count() === 0; b.textContent = count(); const ob = $('#obadge'); if (ob) { const n = MYDATA ? MYDATA.length : MYO.length; ob.hidden = n === 0; ob.textContent = n; } }
 function ctl(p, isDet) {
   if (p.price <= 0) return '';
@@ -332,7 +410,7 @@ function offPct(p) { return offOn(p) && p.old > p.price ? Math.round((1 - p.pric
 function cardHtml(p) {
   const off = offOn(p), pct = offPct(p);
   return `<div class="card${pq(p) > 0 ? ' in' : ''}${off ? ' off' : ''}" data-open="${p.id}"><div class="pw">${off ? `<span class="offb">عرض${pct > 0 ? ' −' + pct + '%' : ''}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(p.name)}">` : '<div class="ph"></div>'}</div>
-  <div class="t">${esc(p.name)}</div>${(()=>{const l=p.desc?String(p.desc.intro||'').split('\n').map(s=>s.trim()).filter(Boolean)[0]||'':'';return l?`<div class="ds">${esc(l.replace(/^[✓•]\s*/,''))}</div>`:''})()}${p.detail && p.price > 0 ? `<div class="sz">${esc(p.detail)}</div>` : ''}<div class="more">التفاصيل ‹</div><div class="pr">${p.price > 0 ? `<b>${p.price}</b> ج.م${off && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${ctl(p)}</div>`;
+  <div class="t">${esc(p.name)}</div>${ratLine(p)}${(()=>{const l=p.desc?String(p.desc.intro||'').split('\n').map(s=>s.trim()).filter(Boolean)[0]||'':'';return l?`<div class="ds">${esc(l.replace(/^[✓•]\s*/,''))}</div>`:''})()}${p.detail && p.price > 0 ? `<div class="sz">${esc(p.detail)}</div>` : ''}<div class="more">التفاصيل ‹</div><div class="pr">${p.price > 0 ? `<b>${p.price}</b> ج.م${off && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${ctl(p)}</div>`;
 }
 function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
@@ -367,12 +445,14 @@ function cartView() {
   <label class="f"><span>رقم التليفون</span><input type="tel" id="f-phone" value="${esc(info.phone)}" autocomplete="tel"></label>
   <label class="f"><span>العنوان بالتفصيل</span><input type="text" id="f-address" value="${esc(info.address)}" autocomplete="street-address"></label>
   <div class="f"><span>طريقة الدفع</span><div class="pay"><button type="button" class="pb${PAY === 'cash' ? ' on' : ''}" data-pay="cash">كاش عند الاستلام</button><button type="button" class="pb${PAY === 'vodafone' ? ' on' : ''}" data-pay="vodafone">فودافون كاش</button></div></div>
+  <label class="f"><span>ميعاد التوصيل (اختياري)</span><select id="f-slot" style="width:100%;padding:11px;border-radius:12px;border:1px solid #d8d2c4;background:#fff;font-family:inherit;font-size:14px">${slotOpts()}</select></label>
   ${PAY === 'vodafone' && VF ? `<div class="vfnote">${vfLine()}</div>` : ''}
   <div id="sendbox"></div><div class="note">الطلب بيوصل لمنظفات القبطان على طول، ومش بيتأكد غير لما يكلموك.</div>`);
   if (L.length) {
     const upd = () => { $('#sendbox').innerHTML = ready() ? `<button class="wa" id="place" type="button" style="width:100%;border:0;cursor:pointer;font-family:inherit">ابعت الطلب</button><div class="msg-p" id="pmsg" style="text-align:center;margin-top:8px;font-size:13px"></div>` : '<div class="hint">اكتب الاسم والتليفون والعنوان عشان زرار الإرسال يظهر.</div>'; };
     for (const [id, k] of [['f-name', 'name'], ['f-phone', 'phone'], ['f-address', 'address']]) $('#' + id).addEventListener('input', e => { info[k] = e.target.value; store.set('info', info); upd(); });
     upd();
+    const fsl = $('#f-slot'); if (fsl) fsl.addEventListener('change', e => { SLOT = e.target.value || ''; store.set('slot', SLOT); });
   }
   wAutoMaybe();
 }
@@ -497,7 +577,7 @@ function detailView(p) {
   if (p.detail) rows.push(['تفاصيل', p.detail]);
   view.innerHTML = `<button class="back" data-back="1">› رجوع للمنتجات</button>
   <div class="dimg">${offOn(p) ? `<span class="offb offb2">عرض${offPct(p) > 0 ? ' −' + offPct(p) + '%' : ''}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(p.name)}">` : '<div class="ph"></div>'}</div>
-  <h2 class="dt">${esc(p.name)}</h2><div class="dp">${p.price > 0 ? `<b>${p.price}</b> ج.م${offOn(p) && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>
+  <h2 class="dt">${esc(p.name)}</h2>${ratLine(p)}${rateWidget(p)}<div class="dp">${p.price > 0 ? `<b>${p.price}</b> ج.م${offOn(p) && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>
   ${p.desc ? `<div class="dd">${String(p.desc.intro || '').split('\n').map(s => s.trim()).filter(Boolean).map(s => /^[✓•]/.test(s) ? `<p class="ck"><i>✓</i>${esc(s.replace(/^[✓•]\s*/, ''))}</p>` : `<p>${esc(s)}</p>`).join('')}${p.desc.pts.map(t => `<p class="ck"><i>✓</i>${esc(t)}</p>`).join('')}</div>` : ''}
   <div class="sum">${rows.map(r => `<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div>
   <div class="dctl">${ctl(p, true)}</div><button class="shr" data-share="${p.id}">مشاركة المنتج</button>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
@@ -570,6 +650,13 @@ async function fcmSync() {
   try {
     if (!window.AndroidFCM) return;
     const t = AndroidFCM.token(); if (!t) return;
+    const did = localStorage.getItem('did') || '';
+    const dk = did + '|' + t.slice(-12);
+    if (did && store.get('devpush', '') !== dk) {
+      const ph = String((store.get('reg', {}) || {}).phone || (store.get('info', {}) || {}).phone || '').replace(/[^0-9]/g, '');
+      const dr = await fetch(SUPA_URL + '/rest/v1/rpc/save_device_push', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_did: did, p_fcm: t, p_phone: ph }) });
+      if (dr.ok) store.set('devpush', dk);
+    }
     const done = store.get('fcmdone', {});
     for (const o of MYO) {
       const k = o.id + ':' + t.slice(-12);
@@ -614,11 +701,12 @@ async function placeOrder(btn) {
     if (!r.ok || typeof id !== 'number' || !res.token) throw new Error('x');
     MYO = MYO.filter(o => o.id !== id); MYO.unshift({ id: id, token: res.token }); store.set('myorders', MYO); MYDATA = null;
     try { fetch(SUPA_URL + '/rest/v1/rpc/order_set_did', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id, p_token: res.token, p_did: localStorage.getItem('did') || '' }) }).catch(() => {}); } catch (e) {}
+    try { if (SLOT) fetch(SUPA_URL + '/rest/v1/rpc/order_set_slot', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id, p_token: res.token, p_slot: SLOT }) }).catch(() => {}); } catch (e) {}
     let dsc = 0; try { const rc = store.get('refcode', ''); if (rc) { await rp('ref_apply', { p_code: rc, p_order_id: id, p_token: res.token }); store.set('refcode', ''); } if (CREDIT > 0) { const u = await rp('ref_use_credit', { p_order_id: id, p_token: res.token }); if (u && u.ok) dsc = +u.discount || 0; CREDIT = 0; CREDPH = ''; } } catch (e) {}
     try { if (WHEEL && WHEEL.open_prize) { const wu = await rp('wheel_use', { p_phone: info.phone.trim(), p_order_id: id, p_token: res.token }); if (wu && wu.ok) { dsc += (+wu.discount || 0); } WHEEL.open_prize = null; } } catch (e) {}
     let LOYG = ''; try { const lu = await rp('loyalty_use', { p_phone: info.phone.trim(), p_order_id: id, p_token: res.token }); if (lu && lu.ok && lu.gift) LOYG = lu.gift; LOY = null; LOYLOADED = false; } catch (e) {}
     const wl = waLink(); const gt = total() + FEE - dsc; const payP = PAY; try { if (localStorage.getItem('mute') !== '1') { const oa = new Audio('order.mp3'); oa.play().catch(() => {}); } } catch (e) {}
-    cart = {}; store.set('cart', cart); badge();
+    cart = {}; store.set('cart', cart); badge(); CLAST = ''; cartSync(1);
     JUST = { id: id, gt: gt, pay: payP, askPush: false, gift: LOYG }; if (canPush()) { if (Notification.permission === 'granted') pushSave({ id: id, token: res.token }).catch(() => {}); else if (Notification.permission === 'default') JUST.askPush = true; } tab = 'orders'; det = null; render(); scrollTo(0, 0); loadMyOrders();
   } catch (err) {
     btn.disabled = false; btn.textContent = 'ابعت الطلب';
@@ -645,6 +733,7 @@ document.addEventListener('click', e => {
   else if (t.dataset.push) { enablePush(t); }
   else if (t.dataset.sendrate) { sendRate(+t.dataset.sendrate, t); }
   else if (t.dataset.pay) { PAY = t.dataset.pay; store.set('pay', PAY); render(true); }
+  else if (t.dataset.ratep) { rateProduct(+t.dataset.ratep, +t.dataset.stars); }
   else if (t.dataset.copy) { try { navigator.clipboard.writeText(t.dataset.copy); t.textContent = 'اتنسخ ✓'; } catch (e) { t.textContent = t.dataset.copy; } }
   else if (t.dataset.tab) { det = null; JUST = null; tab = t.dataset.tab; render(); scrollTo(0, 0); if (tab === 'orders') loadMyOrders(); }
   else if (t.dataset.open) openP(+t.dataset.open);
@@ -665,7 +754,7 @@ async function liveProducts() {
     const rows = await r.json();
     if (!Array.isArray(rows) || !rows.length) return;
     PRODUCTS = rows.map(x => ({ id: x.id, name: x.name, detail: x.detail || '', price: +x.price || 0, img: x.img || '', cat: normCat(x.cat), offer: x.offer === true, old: +x.old_price || 0, opts: (x.opts && Array.isArray(x.opts.choices) && x.opts.choices.length) ? { title: x.opts.title || 'الاختيار', choices: x.opts.choices.map(String) } : null, desc: (x.intro || (Array.isArray(x.pts) && x.pts.length)) ? { intro: x.intro || '', pts: Array.isArray(x.pts) ? x.pts : [] } : null }));
-    store.set('liveProducts', PRODUCTS);
+    store.set('liveProducts', PRODUCTS); cartSync(1); loadRatings().then(() => { if (tab === 'shop') render(true); }); loadMyRatings();
     applyPend();
     render(true);
   } catch (e) {}
