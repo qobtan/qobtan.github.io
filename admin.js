@@ -1621,3 +1621,25 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('pointerup', ordEnd);
 document.addEventListener('pointercancel', ordEnd);
+
+
+/* ===== نقاط ===== */
+async function loadPointsAdmin() {
+  try {
+    const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=key,value&key=in.(points_on,points_per_egp,points_to_egp)', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } });
+    const d = await r.json(); const g = {};
+    (d || []).forEach(x => { g[x.key] = x.value; });
+    if ($('#pts_on')) $('#pts_on').checked = (g.points_on || 'on') === 'on';
+    if ($('#pts_per')) $('#pts_per').value = g.points_per_egp || 10;
+    if ($('#pts_to')) $('#pts_to').value = g.points_to_egp || 10;
+  } catch (e) {}
+}
+if ($('#savepts')) $('#savepts').onclick = async () => {
+  const m = $('#ptsmsg');
+  const per = parseFloat($('#pts_per').value), to = parseFloat($('#pts_to').value);
+  if (!(per >= 1) || !(to >= 1)) { m.className = 'msg err'; m.textContent = 'اكتب أرقام أكبر من صفر'; return; }
+  const r = await rpc('admin_points_save', { p_pin: PIN, p_on: $('#pts_on').checked, p_per: per, p_to: to }).catch(() => null);
+  if (r && r.ok && r.data === true) { m.className = 'msg ok'; m.textContent = 'اتحفظ ✓'; }
+  else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — اتأكد من الرقم السري'; }
+};
+loadPointsAdmin();

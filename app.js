@@ -22,6 +22,7 @@ let FEE = store.get('fee', 25);
 let CREDIT = 0, CREDPH = '', REVS = store.get('revs', null), IMGS = store.get('rimgs', []), IMGD = {};
 let WHEEL = null, WROT = 0, WSPIN = false, WHEELLOADED = false, WAUTO = false;
 let LOY = null, LOYLOADED = false;
+let PTS = null, USEPTS = false;
 const disc = () => CREDIT > 0 ? FEE : 0;
 const wheelCut = () => { if (!WHEEL || !WHEEL.open_prize) return 0; const p = WHEEL.open_prize, t = total(); let c = p.kind === 'pct' ? Math.round(t * (+p.value || 0) / 100) : p.kind === 'fixed' ? (+p.value || 0) : 0; return Math.min(Math.max(c, 0), t); };
 const grand = () => total() + FEE - disc() - wheelCut();
@@ -46,6 +47,29 @@ function loyaltyCard() {
     + '<div class="lslots">' + cells + '</div>'
     + '<span class="lmore">اضغط لعرض الكارت ‹</span></button>';
 }
+function pointsCard() {
+  if (!PTS || !PTS.on) return '';
+  const n = +PTS.points || 0;
+  const te = +PTS.to_egp || 10;
+  const sub = n >= te ? ('تساوي ' + PTS.egp + ' ج.م خصم') : ('فاضل ' + PTS.need + ' نقطة وتاخد ١ ج.م خصم');
+  return '<div class="ptcard"><b>⭐ نقاطك: ' + n + '</b><small>' + sub + '</small></div>';
+}
+async function loadPoints() {
+  try {
+    const ph = String(info.phone || (store.get('reg', {}) || {}).phone || '').replace(/[^0-9]/g, '');
+    if (ph.length < 10) { PTS = null; return; }
+    const r = await rp('points_state', { p_phone: ph });
+    PTS = (r && typeof r.points !== 'undefined') ? r : null;
+    if (det === null && (tab === 'shop' || tab === 'cart')) render(true);
+  } catch (e) {}
+}
+(function () {
+  if (document.getElementById('pt-css')) return;
+  const st = document.createElement('style'); st.id = 'pt-css';
+  st.textContent = '.ptcard{margin:6px 0 4px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#0e2b4d,#123a63);border:1px solid rgba(245,201,69,.3);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px}'
+    + '.ptcard b{color:#f5c945;font-size:14px}.ptcard small{color:#cfe0f0;font-size:12px;font-weight:700}';
+  document.head.appendChild(st);
+})();
 (function () {
   if (document.getElementById('loy-css')) return;
   const st = document.createElement('style');
@@ -414,9 +438,9 @@ function cardHtml(p) {
 }
 function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
-  if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); }
+  if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); loadPoints(); }
   view.innerHTML = `<div class="search"><input type="search" id="q" placeholder="دوّر على منتج..." value="${esc(q)}"></div>
-  <div class="cats" id="cats">${CATS.map(c => `<button type="button" class="cat${CAT === c[0] ? ' on' : ''}" data-cat="${c[0]}">${c[1]}</button>`).join('')}</div>${PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span>🔥 عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : ''}${wheelBanner()}${loyaltyCard()}<div class="sec"><span>منتجاتنا</span><em id="cnt"></em></div><div class="grid" id="grid"></div><div id="empty"></div>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
+  <div class="cats" id="cats">${CATS.map(c => `<button type="button" class="cat${CAT === c[0] ? ' on' : ''}" data-cat="${c[0]}">${c[1]}</button>`).join('')}</div>${PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span>🔥 عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : ''}${wheelBanner()}${loyaltyCard()}${pointsCard()}<div class="sec"><span>منتجاتنا</span><em id="cnt"></em></div><div class="grid" id="grid"></div><div id="empty"></div>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
   shopGrid();
   $('#q').addEventListener('input', e => { q = e.target.value; shopGrid(); });
   $('#cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; CAT = b.dataset.cat; document.querySelectorAll('#cats .cat').forEach(x => x.classList.toggle('on', x.dataset.cat === CAT)); shopGrid(); });
@@ -440,7 +464,7 @@ function cartView() {
   <div class="lines">${L.map(l => `<div class="l2">${l.img ? `<img src="${l.img}" alt="">` : ''}<div class="li"><b>${esc(l.p.name)}</b>${l.c ? `<span class="lo">${esc(l.p.opts.title)}: ${esc(l.c)}</span>` : ''}<span>${l.q} × ${money(l.price)}</span><span class="lt">${money(l.price * l.q)}</span></div>
   <div class="step"><button data-dec="${esc(l.k)}">−</button><bdi>${l.q}</bdi><button data-inc="${esc(l.k)}">+</button></div></div>`).join('')}</div>
   ${wheelBanner()}<div class="sum"><div><span>عدد القطع</span><b>${count()}</b></div><div><span>إجمالي المنتجات</span><b>${money(total())}</b></div><div><span>خدمة توصيل${disc() ? ' (توصيل مجاني - دعوة أصدقاء)' : ''}</span><b>${money(FEE - disc())}</b></div>${WHEEL && WHEEL.open_prize && WHEEL.open_prize.kind === 'gift' ? `<div class="wcut gift"><span>🎁 هدية العجلة: ${esc(WHEEL.open_prize.label)}</span><b>مجاناً</b></div>` : ''}${wheelCut() ? `<div class="wcut"><span>🎡 خصم العجلة</span><b>-${money(wheelCut())}</b></div>` : ''}<div class="gt"><span>الإجمالي</span><b>${money(grand())}</b></div></div><div class="thx" style="text-align:center;color:#0b2a4a;font-weight:700;margin:8px 0">${THX}</div>
-  ${refNote()}<div class="sec"><span>بيانات التوصيل</span><em>الفيوم</em></div>
+  ${(PTS && PTS.on && PTS.egp >= 1) ? `<button type="button" data-pts="1" style="width:100%;margin:6px 0 10px;padding:11px;border-radius:14px;border:1.5px dashed #c9a227;background:#fffaf0;color:#0b2a4a;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer">${USEPTS ? ('✓ هتستخدم ' + PTS.egp + ' ج.م من نقاطك') : ('⭐ استخدم نقاطي (' + PTS.egp + ' ج.م خصم)')}</button>` : ''}${refNote()}<div class="sec"><span>بيانات التوصيل</span><em>الفيوم</em></div>
   <label class="f"><span>الاسم</span><input type="text" id="f-name" value="${esc(info.name)}" autocomplete="name"></label>
   <label class="f"><span>رقم التليفون</span><input type="tel" id="f-phone" value="${esc(info.phone)}" autocomplete="tel"></label>
   <label class="f"><span>العنوان بالتفصيل</span><input type="text" id="f-address" value="${esc(info.address)}" autocomplete="street-address"></label>
@@ -705,7 +729,10 @@ async function placeOrder(btn) {
     let dsc = 0; try { const rc = store.get('refcode', ''); if (rc) { await rp('ref_apply', { p_code: rc, p_order_id: id, p_token: res.token }); store.set('refcode', ''); } if (CREDIT > 0) { const u = await rp('ref_use_credit', { p_order_id: id, p_token: res.token }); if (u && u.ok) dsc = +u.discount || 0; CREDIT = 0; CREDPH = ''; } } catch (e) {}
     try { if (WHEEL && WHEEL.open_prize) { const wu = await rp('wheel_use', { p_phone: info.phone.trim(), p_order_id: id, p_token: res.token }); if (wu && wu.ok) { dsc += (+wu.discount || 0); } WHEEL.open_prize = null; } } catch (e) {}
     let LOYG = ''; try { const lu = await rp('loyalty_use', { p_phone: info.phone.trim(), p_order_id: id, p_token: res.token }); if (lu && lu.ok && lu.gift) LOYG = lu.gift; LOY = null; LOYLOADED = false; } catch (e) {}
-    const wl = waLink(); const gt = total() + FEE - dsc; const payP = PAY; try { if (localStorage.getItem('mute') !== '1') { const oa = new Audio('order.mp3'); oa.play().catch(() => {}); } } catch (e) {}
+    try { if (PTSG > 0) { await rp('points_use', { p_phone: info.phone.trim(), p_order_id: id, p_token: res.token }); } } catch (e) {}
+    USEPTS = false; PTS = null; loadPoints();
+    const PTSG = (USEPTS && PTS && PTS.on) ? Math.min(+PTS.egp || 0, Math.floor(total())) : 0;
+    const wl = waLink(); const gt = total() + FEE - dsc - PTSG; const payP = PAY; try { if (localStorage.getItem('mute') !== '1') { const oa = new Audio('order.mp3'); oa.play().catch(() => {}); } } catch (e) {}
     cart = {}; store.set('cart', cart); badge(); CLAST = ''; cartSync(1);
     JUST = { id: id, gt: gt, pay: payP, askPush: false, gift: LOYG }; if (canPush()) { if (Notification.permission === 'granted') pushSave({ id: id, token: res.token }).catch(() => {}); else if (Notification.permission === 'default') JUST.askPush = true; } tab = 'orders'; det = null; render(); scrollTo(0, 0); loadMyOrders();
   } catch (err) {
@@ -734,6 +761,7 @@ document.addEventListener('click', e => {
   else if (t.dataset.sendrate) { sendRate(+t.dataset.sendrate, t); }
   else if (t.dataset.pay) { PAY = t.dataset.pay; store.set('pay', PAY); render(true); }
   else if (t.dataset.ratep) { rateProduct(+t.dataset.ratep, +t.dataset.stars); }
+  else if (t.dataset.pts) { USEPTS = !USEPTS; render(true); }
   else if (t.dataset.copy) { try { navigator.clipboard.writeText(t.dataset.copy); t.textContent = 'اتنسخ ✓'; } catch (e) { t.textContent = t.dataset.copy; } }
   else if (t.dataset.tab) { det = null; JUST = null; tab = t.dataset.tab; render(); scrollTo(0, 0); if (tab === 'orders') loadMyOrders(); }
   else if (t.dataset.open) openP(+t.dataset.open);
