@@ -48,7 +48,7 @@ const q=new URLSearchParams(location.search);const DEMO=q.get('demo')==='1';
   const app=document.getElementById('app');
   try{
     const r=DEMO?null:await fetch(U+'/rest/v1/rpc/get_invoice',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify({p_id:+q.get('id'),p_token:q.get('t')})});
-    const o=DEMO?{id:1042,customer_name:'أحمد محمد',phone:'01012345678',address:'شارع الجمهورية، بجوار مسجد النور',city:'الفيوم',payment:'cod',delivery_fee:25,total:245,slot_at:new Date(Date.now()+3600e3).toISOString(),created_at:new Date().toISOString(),items:[{id:3,name:'صابون مواعين بريلو ليمون',qty:2,price:110},{id:9,name:'معطر جو البنفسجي',qty:1,price:85}]}:(r.ok?await r.json():null);
+    const o=DEMO?{id:1042,customer_name:'أحمد محمد',phone:'01012345678',address:'شارع الجمهورية، بجوار مسجد النور',city:'الفيوم',payment:'cod',delivery_fee:25,total:330,slot_at:new Date(Date.now()+3600e3).toISOString(),created_at:new Date().toISOString(),items:[{id:3,name:'صابون مواعين بريلو ليمون',qty:2,price:110},{id:9,name:'معطر جو البنفسجي',qty:1,price:85}]}:(r.ok?await r.json():null);
     if(!o){app.innerHTML='<div class="msg">الفاتورة مش موجودة أو اللينك غلط.</div>';return;}
     let PM=[];try{if(!DEMO){const pr=await fetch(U+'/rest/v1/products?select=id,name,img',{headers:{apikey:K,Authorization:'Bearer '+K}});if(pr.ok)PM=await pr.json();}else PM=[{id:1,name:'سائل جلي ليمون 1 لتر',img:'p1.jpg'},{id:2,name:'مطهر أرضيات 2 لتر',img:'p2.jpg'}];}catch(e){}
     const imgOf=i=>{const p=PM.find(x=>x.id===+i.id)||PM.find(x=>x.name===i.name);return p&&p.img?p.img:'logo.jpg';};
