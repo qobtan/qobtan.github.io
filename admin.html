@@ -536,6 +536,14 @@ html,body{overscroll-behavior-y:contain}
       <div class="msg" id="ptsmsg"></div>
     </div>
     <div class="pcard">
+      <b style="font-size:14px;color:inherit">🔁 تذكير إعادة الشراء</b>
+      <label style="display:flex;align-items:center;gap:8px;margin:10px 0"><input type="checkbox" id="re_on" style="width:20px;height:20px"><span>شغّل التذكير</span></label>
+      <div class="hint2">بعد كام يوم من الأوردر يتبعت التذكير</div>
+      <input type="number" id="re_days" inputmode="numeric" min="1" max="365" style="width:100%;margin:6px 0 10px;font-size:16px">
+      <button class="abtn" id="savereo" type="button">حفظ إعدادات التذكير</button>
+      <div class="msg" id="remsg"></div>
+    </div>
+    <div class="pcard">
       <b style="font-size:14px;color:inherit">رقم فودافون كاش</b>
       <input type="tel" id="vfval" inputmode="numeric" placeholder="01XXXXXXXXX" style="width:100%;margin:8px 0;font-size:16px;direction:ltr;text-align:right">
       <button class="abtn" id="savevf" type="button">حفظ رقم فودافون كاش</button>
@@ -568,6 +576,6 @@ html,body{overscroll-behavior-y:contain}
   <button data-sec="materials" type="button"><span>📦</span>الخامات</button>
   <button data-sec="more" type="button"><span>☰</span>المزيد<i class="nbadge" id="nbchat" hidden></i></button>
 </nav>
-<script src="admin.js?v=142"></script>
+<script src="admin.js?v=143"></script>
 </body>
 </html>

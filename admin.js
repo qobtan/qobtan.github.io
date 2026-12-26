@@ -1643,3 +1643,23 @@ if ($('#savepts')) $('#savepts').onclick = async () => {
   else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — اتأكد من الرقم السري'; }
 };
 loadPointsAdmin();
+
+/* ===== إعادة الشراء ===== */
+async function loadReorderAdmin() {
+  try {
+    const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=key,value&key=in.(reorder_on,reorder_days)', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } });
+    const d = await r.json(); const g = {};
+    (d || []).forEach(x => { g[x.key] = x.value; });
+    if ($('#re_on')) $('#re_on').checked = (g.reorder_on || 'on') === 'on';
+    if ($('#re_days')) $('#re_days').value = g.reorder_days || 21;
+  } catch (e) {}
+}
+if ($('#savereo')) $('#savereo').onclick = async () => {
+  const m = $('#remsg'); const dv = parseInt($('#re_days').value, 10);
+  if (!(dv >= 1 && dv <= 365)) { m.className = 'msg err'; m.textContent = 'اكتب عدد أيام بين ١ و٣٦٥'; return; }
+  const r1 = await rpc('admin_set_setting', { p_pin: PIN, p_key: 'reorder_on', p_value: $('#re_on').checked ? 'on' : 'off' }).catch(() => null);
+  const r2 = await rpc('admin_set_setting', { p_pin: PIN, p_key: 'reorder_days', p_value: String(dv) }).catch(() => null);
+  if (r1 && r1.ok && r1.data === true && r2 && r2.ok && r2.data === true) { m.className = 'msg ok'; m.textContent = 'اتحفظ ✓'; }
+  else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — اتأكد من الرقم السري'; }
+};
+loadReorderAdmin();

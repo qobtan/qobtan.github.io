@@ -63,6 +63,19 @@ async function loadPoints() {
     if (det === null && (tab === 'shop' || tab === 'cart')) render(true);
   } catch (e) {}
 }
+function reorder(id) {
+  const o = (MYDATA || []).find(x => x.id === id); if (!o) return;
+  const its = o.items || []; let n = 0;
+  its.forEach(it => {
+    const p = PRODUCTS.find(x => x.id === it.id); if (!p || !(p.price > 0)) return;
+    if (it.opt && p.opts && p.opts.choices && p.opts.choices.indexOf(it.opt) > -1) {
+      const k = p.id + '~' + it.opt; cart[k] = (cart[k] || 0) + (+it.qty || 1);
+    } else { cart[p.id] = (cart[p.id] || 0) + (+it.qty || 1); }
+    n++;
+  });
+  if (!n) { alert('منتجات الطلب ده مش متاحة دلوقتي.'); return; }
+  store.set('cart', cart); cartSync(); tab = 'cart'; det = null; render(); scrollTo(0, 0);
+}
 (function () {
   if (document.getElementById('pt-css')) return;
   const st = document.createElement('style'); st.id = 'pt-css';
@@ -704,7 +717,7 @@ function ordersView() {
       const SI = [['📥', 'استلمنا'], ['✅', 'اتأكد'], ['🚚', 'في الطريق'], ['🎁', 'وصل']];
       const steps = SI.map((s, i) => '<div class="stp' + (i < idx ? ' done' : i === idx ? ' cur' : '') + '"><i>' + (i < idx ? '✓' : s[0]) + '</i><span>' + s[1] + '</span></div>').join('');
       const its = (o.items || []).map(it => { const p = PRODUCTS.find(x => x.id === it.id); return '<div class="l3">' + (p && p.img ? '<img src="' + p.img + '" alt="">' : '<div class="ph"></div>') + '<div class="li3"><b>' + esc(it.name) + '</b><span class="q">الكمية ' + it.qty + ' × ' + money(it.price) + '</span></div><div class="lt3">' + money(it.qty * it.price) + '</div></div>'; }).join('');
-      return '<div class="mo2"><div class="mh2"><div><small>رقم الطلب</small><b>#' + o.id + '</b></div><span class="chip s-' + esc(o.status) + '">' + esc(MYST[o.status] || o.status) + '</span></div><div class="md2">🗓 ' + esc(fmtDate(o.created_at)) + '</div><div class="stps2" style="--n:' + idx + '">' + steps + '</div><div class="sh">المنتجات</div><div class="lines3">' + its + '</div><div class="sum2"><div><span>إجمالي المنتجات</span><b>' + money(+o.subtotal || (+o.total - +o.delivery_fee)) + '</b></div><div><span>خدمة التوصيل</span><b>' + money(+o.delivery_fee) + '</b></div><div class="gt2"><span>الإجمالي</span><b>' + money(+o.total) + '</b></div></div><div class="pay2">' + (o.payment === 'vodafone' ? '📱' : '💵') + ' الدفع: ' + payLabel(o.payment) + '</div></div>';
+      return '<div class="mo2"><div class="mh2"><div><small>رقم الطلب</small><b>#' + o.id + '</b></div><span class="chip s-' + esc(o.status) + '">' + esc(MYST[o.status] || o.status) + '</span></div><div class="md2">🗓 ' + esc(fmtDate(o.created_at)) + '</div><div class="stps2" style="--n:' + idx + '">' + steps + '</div><div class="sh">المنتجات</div><div class="lines3">' + its + '</div><div class="sum2"><div><span>إجمالي المنتجات</span><b>' + money(+o.subtotal || (+o.total - +o.delivery_fee)) + '</b></div><div><span>خدمة التوصيل</span><b>' + money(+o.delivery_fee) + '</b></div><div class="gt2"><span>الإجمالي</span><b>' + money(+o.total) + '</b></div></div><div class="pay2">' + (o.payment === 'vodafone' ? '📱' : '💵') + ' الدفع: ' + payLabel(o.payment) + '</div>' + (o.status !== 'canceled' ? '<button type="button" class="go ghost" data-reorder="' + o.id + '" style="width:100%;margin-top:8px">🔁 اطلب تاني</button>' : '') + '</div>';
     }).join('') + '<div class="thx" style="text-align:center;color:#0b2a4a;font-weight:700;margin:12px 0">' + THX + '</div>';
   }
   view.innerHTML = h;
@@ -762,6 +775,7 @@ document.addEventListener('click', e => {
   else if (t.dataset.pay) { PAY = t.dataset.pay; store.set('pay', PAY); render(true); }
   else if (t.dataset.ratep) { rateProduct(+t.dataset.ratep, +t.dataset.stars); }
   else if (t.dataset.pts) { USEPTS = !USEPTS; render(true); }
+  else if (t.dataset.reorder) { reorder(+t.dataset.reorder); }
   else if (t.dataset.copy) { try { navigator.clipboard.writeText(t.dataset.copy); t.textContent = 'اتنسخ ✓'; } catch (e) { t.textContent = t.dataset.copy; } }
   else if (t.dataset.tab) { det = null; JUST = null; tab = t.dataset.tab; render(); scrollTo(0, 0); if (tab === 'orders') loadMyOrders(); }
   else if (t.dataset.open) openP(+t.dataset.open);
