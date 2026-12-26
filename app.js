@@ -813,6 +813,20 @@ function waAsk(q) {
   const txt = 'أهلاً منظفات القبطان، عندي استفسار: ' + (q || '').trim();
   return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(txt);
 }
+const AI_URL = SUPA_URL + '/functions/v1/ai-ask';
+let AIB = 0;
+function aiCatalog() { return PRODUCTS.filter(p => p.price > 0).map(p => ({ id: p.id, name: p.name, price: p.price, cat: normCat(p.cat) })); }
+async function aiAsk(q) {
+  try {
+    const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const tm = ctl ? setTimeout(() => ctl.abort(), 12000) : 0;
+    const r = await fetch(AI_URL, { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q, items: aiCatalog() }), signal: ctl ? ctl.signal : undefined });
+    if (tm) clearTimeout(tm);
+    const d = await r.json();
+    if (!r.ok || !d || d.ok !== true || !d.answer) return null;
+    return d;
+  } catch (e) { return null; }
+}
 function askCard(p) {
   return '<div class="askp">' + (p.img ? '<img src="' + p.img + '" alt="">' : '') +
     '<div class="askb"><b>' + esc(p.name) + '</b><span>' + (p.detail ? esc(p.detail) + ' · ' : '') + '<b>' + money(p.price) + '</b></span></div>' +
@@ -823,8 +837,9 @@ function askView() {
   let h = '<button class="back" data-back="1">› رجوع للمنتجات</button><div class="sec"><span>🤖 اسأل القبطان</span></div>';
   h += '<div class="note">اسألني عن أي حاجة في المنظفات أو العطور وأنا أرشحلك من منتجاتنا بس.</div>';
   h += '<div style="display:flex;gap:6px;margin:10px 0"><input id="askq" type="text" placeholder="مثال: إيه أنسب صابون للمواعين؟" value="' + esc(st.q) + '" style="flex:1;padding:11px;border-radius:12px;border:1px solid #d8d2c4;font-family:inherit;font-size:14px"><button type="button" class="go" data-askgo="1">اسأل</button></div>';
+  if (st.ai) h += '<div class="note" style="opacity:.65">⏳ بيفكر شوية…</div>';
   if (st.ans) {
-    if (st.ans.kind === 'ok') h += '<div class="empty" style="text-align:right">أقرب حاجة لسؤالك:</div>' + st.ans.items.map(askCard).join('');
+    if (st.ans.kind === 'ok') h += '<div class="empty" style="text-align:right">' + (st.ans.text ? esc(st.ans.text) : 'أقرب حاجة لسؤالك:') + '</div>' + st.ans.items.map(askCard).join('');
     else if (st.ans.kind === 'wa') h += '<div class="empty">' + esc(st.ans.text) + '</div><a class="go" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="' + waAsk(st.q) + '" target="_blank" rel="noopener">💬 كلّم القبطان على واتساب</a>';
     else h += '<div class="empty">' + esc(st.ans.text) + '</div>';
   }
@@ -885,7 +900,21 @@ document.addEventListener('click', e => {
   else if (t.dataset.pts) { USEPTS = !USEPTS; render(true); }
   else if (t.dataset.reorder) { reorder(+t.dataset.reorder); }
   else if (t.dataset.ask) { ASKT = { q: '', ans: null }; tab = 'ask'; render(); scrollTo(0, 0); }
-  else if (t.dataset.askgo) { const q = ($('#askq') || {}).value || ''; ASKT = { q: q, ans: askAnswer(q) }; render(true); }
+  else if (t.dataset.askgo) {
+    const q = ($('#askq') || {}).value || '';
+    ASKT = { q: q, ans: askAnswer(q), ai: 1 }; render(true);
+    const my = ++AIB;
+    aiAsk(q).then(d => {
+      if (my !== AIB || !d) { if (ASKT && ASKT.ai) { ASKT.ai = 0; if (tab === 'ask') render(true); } return; }
+      let ans;
+      if (/^HANDOFF/i.test(String(d.answer).trim())) ans = { kind: 'wa', text: 'الحالة دي محتاجة القبطان بنفسه — اضغط واتساب وأنا أجهزلك الرسالة.' };
+      else {
+        const items = (d.ids || []).map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean).slice(0, 2);
+        ans = items.length ? { kind: 'ok', items: items, text: d.answer } : { kind: 'text', text: d.answer };
+      }
+      ASKT = { q: q, ans: ans }; if (tab === 'ask') render(true);
+    });
+  }
   else if (t.dataset.askadd) { const p = PRODUCTS.find(x => x.id === +t.dataset.askadd); if (p) { change('' + p.id, 1); t.textContent = 'اتضاف ✓'; } }
   else if (t.dataset.copy) { try { navigator.clipboard.writeText(t.dataset.copy); t.textContent = 'اتنسخ ✓'; } catch (e) { t.textContent = t.dataset.copy; } }
   else if (t.dataset.tab) { det = null; JUST = null; tab = t.dataset.tab; render(); scrollTo(0, 0); if (tab === 'orders') loadMyOrders(); }

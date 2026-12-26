@@ -1663,3 +1663,15 @@ if ($('#savereo')) $('#savereo').onclick = async () => {
   else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — اتأكد من الرقم السري'; }
 };
 loadReorderAdmin();
+
+/* ===== المساعد الذكي ===== */
+if ($('#aitest')) $('#aitest').onclick = async () => {
+  const m = $('#aimsg'); m.className = 'msg'; m.textContent = 'بختبر...';
+  try {
+    const r = await fetch(SUPA_URL + '/functions/v1/ai-ask', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ test: true }) });
+    const d = await r.json();
+    if (d && d.ok) { m.className = 'msg ok'; m.textContent = 'شغال ✓ (' + (d.model || '') + ')'; }
+    else if (d && d.error === 'no_key') { m.className = 'msg err'; m.textContent = 'مفيش مفتاح محفوظ على السيرفر'; }
+    else { m.className = 'msg err'; m.textContent = 'المفتاح مش شغال — اتأكد منه أو غيّره'; }
+  } catch (e) { m.className = 'msg err'; m.textContent = 'مفيش اتصال — جرّب تاني'; }
+};
