@@ -778,16 +778,40 @@ function askScore(p, n, tags) {
   if (tags.indexOf('offer') > -1 && p.offer) sc += 3;
   return sc;
 }
+const ASK_FAQ = [
+  { k: ['توصيل', 'الشحن', 'يوصل', 'بتوصلوا', 'التوصيل بكام'], a: () => ('التوصيل داخل الفيوم بـ ' + (FEE || 25) + ' ج.م على كل أوردر، وبيوصلك لحد الباب.') },
+  { k: ['امتي', 'امتى', 'مواعيد', 'ميعاد', 'وقت التوصيل'], a: () => ('بنوصل من ١٠ الصبح لحد ٩ بالليل. وفي صفحة الطلب تقدر تختار الساعة اللي تناسبك.') },
+  { k: ['دفع', 'فودافون', 'كاش', 'فيزا', 'الفلوس'], a: () => ('الدفع كاش عند الاستلام، أو فودافون كاش على الرقم اللي بيظهرلك في صفحة الطلب.') },
+  { k: ['ازاي اطلب', 'إزاي أطلب', 'اطلب ازاي', 'طريقة الطلب'], a: () => ('اختار المنتج، دوس «أضف للسلة»، وبعدين السلة و«ابعت الطلب». محتاج اسمك وتليفونك وعنوانك بس.') },
+  { k: ['عجله', 'عجلة', 'لفة', 'اللفة'], a: () => ('عجلة الحظ بتلف مع طلباتك، ولو كسبت جايزة بتتحط في طلبك على طول.') },
+  { k: ['كارت', 'نقاط', 'القبطان'], a: () => ('كارت القبطان بيجمع طلباتك، ولما تكمل بتكسب هدية. وكمان فيه نقاط بتتجمع من كل أوردر وتستخدمها خصم.') },
+  { k: ['سعر', 'بكام', 'اسعار', 'غالي', 'رخيص'], a: () => { const ps = PRODUCTS.filter(p => p.price > 0).map(p => p.price); return 'الأسعار مكتوبة على كل منتج، وأرخص حاجة عندنا بـ ' + Math.min.apply(null, ps) + ' ج.م.'; } },
+  { k: ['شكوي', 'شكوى', 'متاخر', 'متأخر', 'مشكلة', 'مشكله', 'طلبي فين', 'اوردر'], a: null },
+  { k: ['عايز اطلب حاجه مش موجوده', 'مش موجود', 'طلب خاص'], a: null }
+];
+function askFaq(n) {
+  for (const f of ASK_FAQ) { if (f.k.some(k => n.indexOf(ARN(k)) > -1)) return f; }
+  return null;
+}
 function askAnswer(q) {
   const n = ARN(q);
   if (!n) return { kind: 'ask', text: 'اكتب سؤالك وأنا أرشحلك من منتجاتنا.' };
   if (ASK_HEALTH.some(h => n.indexOf(ARN(h)) > -1)) return { kind: 'none', text: 'الحاجات الطبيه مش من شغلي — اسأل دكتور أو صيدلي. أقدر أساعدك في المنظفات والعطور.' };
+  const fq = askFaq(n);
+  if (fq) {
+    if (fq.a) return { kind: 'text', text: fq.a() };
+    return { kind: 'wa', text: 'الحالة دي محتاجة القبطان بنفسه — اضغط واتساب وأنا أجهزلك الرسالة.' };
+  }
   const tags = askTags(q);
   if (!tags.length && n.split(' ').length < 3) return { kind: 'ask', text: 'عايز أعرف سؤالك عن إيه بالظبط: مواعين، غسيل، أرضيات، حمام، عطور، ولا حاجة شخصية؟' };
   const scored = PRODUCTS.filter(p => p.price > 0).map(p => ({ p: p, sc: askScore(p, n, tags) }))
     .filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc);
   if (!scored.length || scored[0].sc < 2) return { kind: 'ask', text: 'مش واضح لي أقصد إيه. تحب أساعدك في مواعين، غسيل، أرضيات، حمام، عطور، ولا حاجة شخصية؟' };
   return { kind: 'ok', items: scored.slice(0, 2).map(x => x.p) };
+}
+function waAsk(q) {
+  const txt = 'أهلاً منظفات القبطان، عندي استفسار: ' + (q || '').trim();
+  return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(txt);
 }
 function askCard(p) {
   return '<div class="askp">' + (p.img ? '<img src="' + p.img + '" alt="">' : '') +
@@ -801,6 +825,7 @@ function askView() {
   h += '<div style="display:flex;gap:6px;margin:10px 0"><input id="askq" type="text" placeholder="مثال: إيه أنسب صابون للمواعين؟" value="' + esc(st.q) + '" style="flex:1;padding:11px;border-radius:12px;border:1px solid #d8d2c4;font-family:inherit;font-size:14px"><button type="button" class="go" data-askgo="1">اسأل</button></div>';
   if (st.ans) {
     if (st.ans.kind === 'ok') h += '<div class="empty" style="text-align:right">أقرب حاجة لسؤالك:</div>' + st.ans.items.map(askCard).join('');
+    else if (st.ans.kind === 'wa') h += '<div class="empty">' + esc(st.ans.text) + '</div><a class="go" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="' + waAsk(st.q) + '" target="_blank" rel="noopener">💬 كلّم القبطان على واتساب</a>';
     else h += '<div class="empty">' + esc(st.ans.text) + '</div>';
   }
   view.innerHTML = h;
