@@ -724,6 +724,19 @@ function ordersView() {
 }
 
 /* ===== اسأل القبطان ===== */
+(function () {
+  if (document.getElementById('ask-css')) return;
+  const st = document.createElement('style'); st.id = 'ask-css';
+  st.textContent = '.askp{display:flex;gap:10px;align-items:center;background:#10222f;border:1px solid rgba(245,201,69,.25);border-radius:16px;padding:10px;margin:8px 0}'
+    + '.askp img{width:78px;height:78px;object-fit:cover;border-radius:12px;flex:0 0 auto;background:#fff}'
+    + '.askb{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}'
+    + '.askb b{color:#fff;font-size:13px;font-weight:800;line-height:1.35}'
+    + '.askb span{color:#cfe0f0;font-size:12px}'
+    + '.askb span b{color:#f5c945;font-size:14px}'
+    + '.askp .go{flex:0 0 auto;padding:9px 12px;font-size:13px;border-radius:12px}';
+  document.head.appendChild(st);
+})();
+
 let ASKT = null;
 const ARN = t => String(t || '')
   .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
