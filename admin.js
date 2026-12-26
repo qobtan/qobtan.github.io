@@ -223,6 +223,7 @@ function card(p) {
     ${p.img ? `<img src="${esc(p.img)}" alt="">` : '<img src="logo.jpg" alt="">'}
     <div class="pbody">
       <button class="photobtn" type="button" data-act="img">📷 تغيير الصورة</button>
+      <button class="photobtn" type="button" data-act="story" style="background:#0b2a4a;color:#fff;border-color:#0b2a4a">📸 صورة ستوري ٩:١٦</button>
       <span class="hint2 imgstat"></span>
       <input type="file" class="f-img" accept="image/*" hidden>
     </div>
@@ -294,6 +295,80 @@ async function saveCard(el) {
   } else { msg.className = 'msg err'; msg.textContent = 'فشل الحفظ — اتأكد من الرقم السري'; }
 }
 
+function wrapTxt(c, txt, x, y, maxW, lh, maxLines) {
+  const words = String(txt || '').split(/\s+/).filter(Boolean); let line = '', n = 0;
+  for (const w of words) {
+    const t = line ? line + ' ' + w : w;
+    if (c.measureText(t).width > maxW && line) { c.fillText(line, x, y + n * lh); n++; line = w; if (n >= maxLines) { line = ''; break; } }
+    else line = t;
+  }
+  if (line && n < maxLines) { c.fillText(line, x, y + n * lh); n++; }
+  return n;
+}
+async function makeStory(el) {
+  const nm = (el.querySelector('.f-name').value || '').trim();
+  const pr = +el.querySelector('.f-price').value || 0;
+  const dt = (el.querySelector('.f-detail').value || '').trim();
+  const it = (el.querySelector('.f-intro').value || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 3);
+  const imgEl = el.querySelector('.prow img');
+  const src = imgEl ? imgEl.getAttribute('src') : '';
+  const btn = el.querySelector('[data-act="story"]');
+  const old = btn ? btn.textContent : '';
+  if (btn) { btn.textContent = 'بيتجهّز...'; btn.disabled = true; }
+  try {
+    const W = 1080, H = 1920;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d');
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0b141a'); g.addColorStop(1, '#071b31');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.textAlign = 'center';
+    c.fillStyle = '#f5c945'; c.font = '700 40px system-ui, sans-serif';
+    c.fillText('منظفات القبطان', W / 2, 110);
+    c.fillStyle = 'rgba(245,201,69,.35)'; c.fillRect(W / 2 - 90, 132, 180, 3);
+    const boxY = 200, boxH = 820, boxW = 900, boxX = (W - boxW) / 2;
+    c.fillStyle = '#0f2233'; c.beginPath();
+    const r = 40; c.moveTo(boxX + r, boxY); c.arcTo(boxX + boxW, boxY, boxX + boxW, boxY + boxH, r); c.arcTo(boxX + boxW, boxY + boxH, boxX, boxY + boxH, r); c.arcTo(boxX, boxY + boxH, boxX, boxY, r); c.arcTo(boxX, boxY, boxX + boxW, boxY, r); c.closePath(); c.fill();
+    if (src) {
+      const im = new Image(); im.crossOrigin = 'anonymous'; im.src = src;
+      await new Promise(res => { im.onload = res; im.onerror = res; setTimeout(res, 6000); });
+      if (im.naturalWidth) {
+        const k = Math.min((boxW - 60) / im.naturalWidth, (boxH - 60) / im.naturalHeight);
+        const iw = im.naturalWidth * k, ih = im.naturalHeight * k;
+        c.drawImage(im, boxX + (boxW - iw) / 2, boxY + (boxH - ih) / 2, iw, ih);
+      }
+    }
+    c.fillStyle = '#fff'; c.font = '700 62px system-ui, sans-serif';
+    const nl = wrapTxt(c, nm, W / 2, 1140, 900, 76, 3);
+    let y = 1140 + (nl - 1) * 76;
+    if (dt) { y += 74; c.fillStyle = '#9fb3c8'; c.font = '600 40px system-ui, sans-serif'; c.fillText(dt, W / 2, y); }
+    if (pr > 0) { y += 130; c.fillStyle = '#f5c945'; c.font = '800 104px system-ui, sans-serif'; c.fillText(String(pr), W / 2 - 46, y); c.font = '700 46px system-ui, sans-serif'; c.fillText('ج.م', W / 2 + 118, y - 6); }
+    if (it.length) {
+      c.fillStyle = '#dfe7ee'; c.font = '500 34px system-ui, sans-serif';
+      let yy = y + 90;
+      for (const ln of it.slice(0, 2)) { yy += 52; wrapTxt(c, ln.replace(/^[✓•]\s*/, ''), W / 2, yy, 880, 44, 2); }
+    }
+    c.fillStyle = '#f5c945'; c.font = '800 40px system-ui, sans-serif';
+    c.fillText('اطلب من تطبيق منظفات القبطان', W / 2, 1790);
+    c.fillStyle = '#8fa3b6'; c.font = '500 32px system-ui, sans-serif';
+    c.fillText('توصيل داخل الفيوم', W / 2, 1846);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    if (!blob) throw new Error('no blob');
+    const file = new File([blob], 'story-' + (nm || 'product') + '.png', { type: 'image/png' });
+    let shared = false;
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: nm }); shared = true; } } catch (e) { if (e && e.name === 'AbortError') shared = true; }
+    if (!shared) {
+      const u = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 20000);
+      toast('الصورة اتحفظت في التنزيلات ✓');
+    }
+  } catch (e) {
+    toast('مش قادر أجهّز الصورة: ' + ((e && e.message) || ''), true);
+  } finally {
+    if (btn) { btn.textContent = old; btn.disabled = false; }
+  }
+}
 async function delCard(el) {
   const id = +el.dataset.id;
   const name = el.querySelector('.f-name').value;
@@ -372,6 +447,7 @@ document.addEventListener('click', e => {
   if (b.dataset.act === 'save') saveCard(el);
   else if (b.dataset.act === 'del') delCard(el);
   else if (b.dataset.act === 'img') el.querySelector('.f-img').click();
+  else if (b.dataset.act === 'story') makeStory(el);
 });
 document.addEventListener('change', e => {
   if (e.target.classList && e.target.classList.contains('f-img') && e.target.files.length) {
