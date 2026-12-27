@@ -487,9 +487,9 @@ function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); loadPoints(); }
   const showTiles = !CATON && !q.trim();
-  view.innerHTML = `${showTiles ? tilesOnly() : ''}${CATON ? '' : `<button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان — إيه أنسب حاجة ليك؟</button>`}
+  view.innerHTML = `${showTiles ? tilesOnly() : catStrip()}<button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان — إيه أنسب حاجة ليك؟</button>
   ${wheelBanner()}${loyaltyCard()}${pointsCard()}
-  ${showTiles ? tilesMore() : catStrip() + `<div class="grid" id="grid"></div><div id="empty"></div>`}
+  ${showTiles ? tilesMore() : `<div class="grid" id="grid"></div><div id="empty"></div>`}
   ${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
   const qi = $('#q');
   if (qi) qi.addEventListener('input', e => { q = e.target.value; shop(); const n = $('#q'); if (n) { n.focus(); n.setSelectionRange(q.length, q.length); } });
