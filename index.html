@@ -103,6 +103,12 @@
 .cchip .ce{font-size:15px;line-height:1;font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif}
 .cchip.on{background:linear-gradient(160deg,#f7d05a,#e0ac25);border-color:#f5c945;color:#071b31;box-shadow:0 3px 10px rgba(245,201,69,.35)}
 </style>
+<style>
+/* v215: sticky tabs must not cut the page top */
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 88px)}
+.tabs{top:calc(env(safe-area-inset-top,0px) + 6px) !important}
+.tabs.stuck::before{content:"";position:absolute;left:-14px;right:-14px;top:calc(-8px - env(safe-area-inset-top,0px));bottom:-8px;background:#0b141a;z-index:-1}
+</style>
 </head>
 <body>
 <div class="hero hdB">
