@@ -454,7 +454,7 @@ function offLeft(ms) {
 function offPct(p) { return offOn(p) && p.old > p.price ? Math.round((1 - p.price / p.old) * 100) : 0; }
 function cardHtml(p) {
   const off = offOn(p), pct = offPct(p);
-  return `<div class="card${pq(p) > 0 ? ' in' : ''}${off ? ' off' : ''}" data-open="${p.id}"><div class="pw">${off ? `<span class="offb">عرض${pct > 0 ? ' −' + pct + '%' : ''}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(p.name)}">` : '<div class="ph"></div>'}</div>
+  return `<div class="card${pq(p) > 0 ? ' in' : ''}${off ? ' off' : ''}" data-open="${p.id}"><div class="pw">${off ? `<span class="offb">عرض${pct > 0 ? ' −' + pct + '%' : ''}</span>` : ''}${off && p.until ? `<span class="offcd">${offLeft(p.until - Date.now())}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(p.name)}">` : '<div class="ph"></div>'}</div>
   <div class="t">${esc(p.name)}</div>${ratLine(p)}${(()=>{const l=p.desc?String(p.desc.intro||'').split('\n').map(s=>s.trim()).filter(Boolean)[0]||'':'';return l?`<div class="ds">${esc(l.replace(/^[✓•]\s*/,''))}</div>`:''})()}${p.detail && p.price > 0 ? `<div class="sz">${esc(p.detail)}</div>` : ''}<div class="more">التفاصيل ‹</div><div class="pr">${p.price > 0 ? `<b>${p.price}</b> ج.م${off && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${ctl(p)}</div>`;
 }
 function shop() {
@@ -631,7 +631,7 @@ function detailView(p) {
   const rows = [['السعر', p.price > 0 ? money(p.price) : 'هيتأكد قريبًا']];
   if (p.detail) rows.push(['تفاصيل', p.detail]);
   view.innerHTML = `<button class="back" data-back="1">› رجوع للمنتجات</button>
-  <div class="dimg">${offOn(p) ? `<span class="offb offb2">عرض${offPct(p) > 0 ? ' −' + offPct(p) + '%' : ''}</span>` : ''}${offOn(p) && p.until ? `<span class="offcd">${offLeft(p.until - Date.now())}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(p.name)}">` : '<div class="ph"></div>'}</div>
+  <div class="dimg">${offOn(p) ? `<span class="offb offb2">عرض${offPct(p) > 0 ? ' −' + offPct(p) + '%' : ''}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(p.name)}">` : '<div class="ph"></div>'}</div>
   <h2 class="dt">${esc(p.name)}</h2>${ratLine(p)}${rateWidget(p)}<div class="dp">${p.price > 0 ? `<b>${p.price}</b> ج.م${offOn(p) && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${offOn(p) && p.until ? `<div class="cdown">⏳ ${offLeft(p.until - Date.now())} وينتهي العرض</div>` : ''}
   ${p.desc ? `<div class="dd">${String(p.desc.intro || '').split('\n').map(s => s.trim()).filter(Boolean).map(s => /^[✓•]/.test(s) ? `<p class="ck"><i>✓</i>${esc(s.replace(/^[✓•]\s*/, ''))}</p>` : `<p>${esc(s)}</p>`).join('')}${p.desc.pts.map(t => `<p class="ck"><i>✓</i>${esc(t)}</p>`).join('')}</div>` : ''}
   <div class="sum">${rows.map(r => `<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div>
