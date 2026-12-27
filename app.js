@@ -469,7 +469,7 @@ function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); loadPoints(); }
   const showTiles = !CATON && !q.trim();
-  view.innerHTML = `<div class="search"><input type="search" id="q" placeholder="دوّر على منتج..." value="${esc(q)}"></div><button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px">🤖 اسأل القبطان — إيه أنسب حاجة ليك؟</button>
+  view.innerHTML = `<div class="search"><input type="search" id="q" placeholder="ابحث عن منتج..." value="${esc(q)}"></div><button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px">🤖 اسأل القبطان — إيه أنسب حاجة ليك؟</button>
   ${wheelBanner()}${loyaltyCard()}${pointsCard()}
   ${showTiles ? `<div class="sec"><span>اختار القسم</span><em>${CATS.length} أقسام</em></div><div class="tiles">${CATS.map(c => `<button type="button" class="tile" data-cat="${c[0]}">${TILE_ICONS[c[0]] || ''}<b>${c[1].replace(/\s*\S+$/, '')}</b></button>`).join('')}</div>${PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span>🔥 عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : ''}` : `<div class="backrow"><button type="button" class="go ghost" data-back="1">‹ كل الأقسام</button><span class="seccur">${esc(CAT)}</span></div><div class="grid" id="grid"></div><div id="empty"></div>`}
   ${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
