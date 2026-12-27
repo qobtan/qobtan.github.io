@@ -429,6 +429,20 @@ const lines = () => { const out = []; for (const k in cart) { const q = cart[k];
 const count = () => lines().reduce((s, l) => s + l.q, 0);
 const total = () => lines().reduce((s, l) => s + l.q * l.price, 0);
 const pq = p => lines().filter(l => l.id === p.id).reduce((s, l) => s + l.q, 0);
+let VFIMG = '';
+function vfPick(f) {
+  const im = new Image(), rd = new FileReader();
+  rd.onload = () => { im.onload = () => {
+    const max = 800, k = Math.min(1, max / Math.max(im.width, im.height));
+    const c = document.createElement('canvas'); c.width = Math.round(im.width * k) || 1; c.height = Math.round(im.height * k) || 1;
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    VFIMG = c.toDataURL('image/jpeg', 0.6);
+    const th = document.getElementById('vf-thumb');
+    if (th) th.innerHTML = '<img src="' + VFIMG + '" style="max-width:130px;border-radius:10px;margin-top:8px;border:1.5px solid #d9a93a">';
+  }; im.src = rd.result; };
+  rd.readAsDataURL(f);
+}
+document.addEventListener('change', e => { if (e.target && e.target.id === 'vf-img' && e.target.files && e.target.files[0]) vfPick(e.target.files[0]); });
 function change(k, d) { cart[k] = Math.max(0, (cart[k] || 0) + d); store.set('cart', cart); render(true); cartSync(); }
 function badge() { const b = $('#badge'); b.hidden = count() === 0; b.textContent = count(); const ob = $('#obadge'); if (ob) { const n = MYDATA ? MYDATA.length : MYO.length; ob.hidden = n === 0; ob.textContent = n; } }
 function ctl(p, isDet) {
@@ -533,7 +547,7 @@ function cartView() {
   <label class="f"><span>العنوان بالتفصيل</span><input type="text" id="f-address" value="${esc(info.address)}" autocomplete="street-address"></label>
   <div class="f"><span>طريقة الدفع</span><div class="pay"><button type="button" class="pb${PAY === 'cash' ? ' on' : ''}" data-pay="cash">كاش عند الاستلام</button><button type="button" class="pb${PAY === 'vodafone' ? ' on' : ''}" data-pay="vodafone">فودافون كاش</button></div></div>
   <label class="f"><span>ميعاد التوصيل (اختياري)</span><select id="f-slot" style="width:100%;padding:11px;border-radius:12px;border:1px solid #d8d2c4;background:#fff;font-family:inherit;font-size:14px">${slotOpts()}</select></label>
-  ${PAY === 'vodafone' && VF ? `<div class="vfnote">${vfLine()}</div>` : ''}
+  ${PAY === 'vodafone' && VF ? `<div class="vfnote">${vfLine()}</div><label class="f"><span>صورة التحويل (اختياري)</span><input type="file" id="vf-img" accept="image/*" style="width:100%;padding:8px;border:1.5px solid #d8d2c4;border-radius:12px;background:#fff;font-family:inherit;font-size:13px"></label><div id="vf-thumb" style="text-align:center"></div>` : ''}
   <div id="sendbox"></div><div class="note">الطلب بيوصل لمنظفات القبطان على طول، ومش بيتأكد غير لما يكلموك.</div>`);
   if (L.length) {
     const upd = () => { $('#sendbox').innerHTML = ready() ? `<button class="wa" id="place" type="button" style="width:100%;border:0;cursor:pointer;font-family:inherit">ابعت الطلب</button><div class="msg-p" id="pmsg" style="text-align:center;margin-top:8px;font-size:13px"></div>` : '<div class="hint">اكتب الاسم والتليفون والعنوان عشان زرار الإرسال يظهر.</div>'; };
@@ -918,6 +932,7 @@ async function placeOrder(btn) {
     const id = res && res.id;
     if (!r.ok || typeof id !== 'number' || !res.token) throw new Error('x');
     MYO = MYO.filter(o => o.id !== id); MYO.unshift({ id: id, token: res.token }); store.set('myorders', MYO); MYDATA = null;
+    try { if (VFIMG) { fetch(SUPA_URL + '/rest/v1/rpc/order_set_vfimg', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id, p_token: res.token, p_img: VFIMG }) }).catch(() => {}); VFIMG = ''; } } catch (e) {}
     try { fetch(SUPA_URL + '/rest/v1/rpc/order_set_did', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id, p_token: res.token, p_did: localStorage.getItem('did') || '' }) }).catch(() => {}); } catch (e) {}
     try { if (SLOT) fetch(SUPA_URL + '/rest/v1/rpc/order_set_slot', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id, p_token: res.token, p_slot: SLOT }) }).catch(() => {}); } catch (e) {}
     let dsc = 0; try { const rc = store.get('refcode', ''); if (rc) { await rp('ref_apply', { p_code: rc, p_order_id: id, p_token: res.token }); store.set('refcode', ''); } if (CREDIT > 0) { const u = await rp('ref_use_credit', { p_order_id: id, p_token: res.token }); if (u && u.ok) dsc = +u.discount || 0; CREDIT = 0; CREDPH = ''; } } catch (e) {}

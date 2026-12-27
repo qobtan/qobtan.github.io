@@ -662,6 +662,7 @@ function renderOrders() {
     <div class="oc-h"><b class="oc-id">#${o.order_no || o.id}</b><span class="bd s-${esc(o.status)}">${esc(ST[o.status] || o.status)}</span><span class="oc-t">${esc(fmtD(o.created_at))}</span></div>
     <div class="oc-who">${esc(o.customer_name)}</div>
     <div class="oc-ad">📍 ${esc(o.address)}${o.city ? ' — ' + esc(o.city) : ''}</div>
+    ${o.vf_img ? `<div style="margin:8px 0"><a href="${o.vf_img}" target="_blank" rel="noopener"><img src="${o.vf_img}" style="max-width:130px;border-radius:10px;border:1.5px solid #d9a93a"></a><div style="font-size:12px;color:#8a6d1f;margin-top:4px">📱 صورة تحويل فودافون كاش</div></div>` : ''}
     ${o.slot_at ? `<div class="oc-ad" style="font-weight:800;color:#0b2a4a">🕒 التوصيل: ${esc(slotTxt(o.slot_at))}</div>` : ''}
     <div class="oc-ct"><a class="ob call" href="tel:${esc(o.phone)}">📞 ${esc(o.phone)}</a><a class="ob wa2" href="${esc(waCust(o.phone, o))}">واتساب</a></div>
     <div class="oc-ct oc-inv"><a class="ob inv" href="${esc(invUrl(o))}">🧾 فاتورة</a><a class="ob wa2" href="${esc(waInv(o))}">ابعت الفاتورة واتساب</a></div>
