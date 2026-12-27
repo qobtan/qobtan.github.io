@@ -132,6 +132,8 @@ function loySheetHtml() {
     + '<div class="lsrow"><span>اسم الهدية</span><b>' + rw + '</b></div>'
     + '<div class="lsrow"><span>آخر هدية اتاخدت</span><b>' + (lastLbl ? (lastLbl + (lastAt ? ' · ' + lastAt : '')) : 'لسه مفيش') + '</b></div>'
     + (full ? '<div class="lsnote">🎉 كارتك كامل — ' + rw + ' هتتسجل مع طلبك الجاي مجاناً</div>' : '')
+    + '<button type="button" class="lsgo" id="loyshare" style="background:linear-gradient(135deg,#f7d05a,#e0ac25);color:#071b31;margin-bottom:8px">📤 شارك كارتك</button>'
+    + '<div id="loyprev" style="text-align:center"></div>'
     + '<button type="button" class="lsgo" data-loyx="1">تمام</button>'
     + '</div></div>';
 }
@@ -1477,3 +1479,61 @@ async function confirmReceived(id, btn) {
     alert('مش قادرين نأكد الاستلام دلوقتي. لو الاستلام حصل كلمنا على واتساب.');
   }
 }
+
+/* ===== كارت العميل الرقمي (صورة تتشارك) ===== */
+function buildLoyCard() {
+  const W = 1080, H = 1350;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#123a6b'); g.addColorStop(0.5, '#0b2547'); g.addColorStop(1, '#071b31');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#d9a93a'; x.lineWidth = 10; x.strokeRect(28, 28, W - 56, H - 56);
+  const nm = (info.name || (store.get('reg', {}) || {}).name || 'عميل القبطان');
+  const filled = Math.min(10, +(LOY && LOY.filled) || 0);
+  const ttl = (LOY && LOY.title) || 'كارت القبطان';
+  const rw = (LOY && LOY.reward) || 'هدية';
+  x.textAlign = 'center';
+  x.fillStyle = '#f6d77b'; x.font = 'bold 74px Tahoma, system-ui, sans-serif';
+  x.fillText('منظفات القبطان', W / 2, 190);
+  x.fillStyle = '#dbe7f5'; x.font = '40px Tahoma, system-ui, sans-serif';
+  x.fillText('الفيوم — نظافة .. ثقة .. جودة', W / 2, 250);
+  x.fillStyle = '#f5c945'; x.font = 'bold 62px Tahoma, system-ui, sans-serif';
+  x.fillText(ttl, W / 2, 400);
+  x.fillStyle = '#ffffff'; x.font = 'bold 66px Tahoma, system-ui, sans-serif';
+  x.fillText(nm, W / 2, 520);
+  const sw = 78, gap = 18, total = 10 * sw + 9 * gap, sx = (W - total) / 2, sy = 620;
+  for (let i = 0; i < 10; i++) {
+    const cx = sx + i * (sw + gap);
+    x.beginPath(); x.arc(cx + sw / 2, sy + sw / 2, sw / 2, 0, Math.PI * 2);
+    if (i < filled) { x.fillStyle = '#f5c945'; x.fill(); x.fillStyle = '#071b31'; x.font = 'bold 44px Tahoma, sans-serif'; x.fillText('✓', cx + sw / 2, sy + sw / 2 + 16); }
+    else { x.strokeStyle = '#4a6a8f'; x.lineWidth = 5; x.stroke(); }
+  }
+  x.fillStyle = '#dbe7f5'; x.font = '42px Tahoma, system-ui, sans-serif';
+  x.fillText(filled >= 10 ? ('كارتك كامل — ' + rw + ' هديتك') : ('فاضل ' + (10 - filled) + ' طلب وتكسب ' + rw), W / 2, 830);
+  x.fillStyle = '#f6d77b'; x.font = 'bold 46px Tahoma, system-ui, sans-serif';
+  x.fillText('اطلب من: qobtan.github.io', W / 2, 1090);
+  x.fillStyle = '#dbe7f5'; x.font = '40px Tahoma, system-ui, sans-serif';
+  x.fillText('واتساب: 01028540358', W / 2, 1160);
+  return c;
+}
+async function shareLoyCard() {
+  const c = buildLoyCard();
+  const prev = document.getElementById('loyprev');
+  const data = c.toDataURL('image/jpeg', 0.9);
+  if (prev) prev.innerHTML = '<img src="' + data + '" style="max-width:100%;border-radius:14px;margin:8px 0;border:2px solid #d9a93a">';
+  c.toBlob(async b => {
+    try {
+      const f = new File([b], 'qobtan-card.jpg', { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'كارت القبطان' }); return; }
+    } catch (e) {}
+    try {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'qobtan-card.jpg';
+      document.body.appendChild(a); a.click(); a.remove();
+    } catch (e) {}
+  }, 'image/jpeg', 0.9);
+}
+document.addEventListener('click', e => {
+  const b = e.target && e.target.closest && e.target.closest('#loyshare');
+  if (b) { e.preventDefault(); shareLoyCard(); }
+}, true);
