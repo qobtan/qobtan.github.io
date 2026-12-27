@@ -128,7 +128,7 @@ function renderProfit() {
     <div class="hint2" style="margin:4px 0 8px">اكتب كام بتشتري القطعة. بيتحفظ لوحده. الحسابات بتتحسب على التكلفة الحالية.</div>
     ${(rows || []).map(p => { const c = PF.costs[String(p.id)]; return `<div class="crow"><div class="cn">${esc(p.name)}<small>سعر البيع ${+p.price} ج.م</small></div><input type="number" inputmode="decimal" min="0" class="cin ${c === undefined ? 'miss' : ''}" data-cid="${p.id}" value="${c === undefined ? '' : +c}" placeholder="التكلفة"></div>`; }).join('')}
     <div class="crow" style="border-top:2px solid #f5c945;margin-top:6px"><div class="cn">تكلفة التوصيل عليك للطلب<small>اللي بتدفعه للمندوب أو البنزين. صفر لو مفيش.</small></div><input type="number" inputmode="decimal" min="0" class="cin" data-cid="delivery" value="${PF.dcost}"></div>
-  </div>`;
+  </div>` + calcHtml();
 }
 document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('[data-pf]'); if (c) { PF.per = c.dataset.pf; renderProfit(); } });
 document.addEventListener('change', async e => {
@@ -1867,3 +1867,27 @@ function renderMonthReport() {
   (top.length ? '<div style="margin:14px 0 6px;font-weight:800;color:#0b2a4a">أكثر ٣ منتجات</div><div class="pgrid">' + top.map((x, i) => '<div class="pst"><span>' + (i + 1) + '. ' + x[0] + '</span><b>' + x[1] + ' قطعة</b></div>').join('') + '</div>' : '') +
   '<a class="wa" style="display:block;text-align:center;text-decoration:none;margin-top:12px" href="https://wa.me/?text=' + encodeURIComponent(share) + '" target="_blank" rel="noopener">📤 شارك التقرير على واتساب</a>';
 }
+
+/* ===== حاسبة سعر المنتج ===== */
+function calcHtml() {
+  const st = 'width:100%;padding:9px;border:1.5px solid #dfe6ee;border-radius:10px;font:inherit;font-size:15px;margin-top:6px';
+  return '<div style="margin:18px 0 8px;font-weight:800;color:#0b2a4a">🧮 حاسبة سعر المنتج</div>' +
+    '<div class="pgrid" style="gap:8px">' +
+    '<div class="pst"><span>سعر الشراء للقطعة</span><input class="calc-in" id="calc-cost" type="number" inputmode="decimal" min="0" placeholder="0" style="' + st + '"></div>' +
+    '<div class="pst"><span>نسبة الربح المطلوبة %</span><input class="calc-in" id="calc-pct" type="number" inputmode="decimal" min="0" value="30" style="' + st + '"></div>' +
+    '<div class="pst"><span>مصاريف زيادة للقطعة</span><input class="calc-in" id="calc-extra" type="number" inputmode="decimal" min="0" value="0" style="' + st + '"></div>' +
+    '</div>' +
+    '<div class="pv good" id="calc-out"><div class="vt">سعر البيع المقترح</div><div class="vp">—</div><div class="vs">اكتب سعر الشراء فوق</div></div>';
+}
+function calcRun() {
+  const g = id => { const el = document.getElementById(id); return el ? (+el.value || 0) : 0; };
+  const c = g('calc-cost'), p = g('calc-pct'), x = g('calc-extra');
+  const out = document.getElementById('calc-out'); if (!out) return;
+  const vp = out.querySelector('.vp'), vs = out.querySelector('.vs');
+  if (!c) { vp.textContent = '—'; vs.textContent = 'اكتب سعر الشراء فوق'; return; }
+  const raw = (c + x) * (1 + p / 100);
+  const price = Math.ceil(raw / 5) * 5;
+  vp.textContent = egp(price);
+  vs.textContent = 'ربحك للقطعة ' + egp(price - c - x);
+}
+document.addEventListener('input', e => { if (e.target && e.target.classList && e.target.classList.contains('calc-in')) calcRun(); });
