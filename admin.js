@@ -128,7 +128,7 @@ function renderProfit() {
     <div class="hint2" style="margin:4px 0 8px">اكتب كام بتشتري القطعة. بيتحفظ لوحده. الحسابات بتتحسب على التكلفة الحالية.</div>
     ${(rows || []).map(p => { const c = PF.costs[String(p.id)]; return `<div class="crow"><div class="cn">${esc(p.name)}<small>سعر البيع ${+p.price} ج.م</small></div><input type="number" inputmode="decimal" min="0" class="cin ${c === undefined ? 'miss' : ''}" data-cid="${p.id}" value="${c === undefined ? '' : +c}" placeholder="التكلفة"></div>`; }).join('')}
     <div class="crow" style="border-top:2px solid #f5c945;margin-top:6px"><div class="cn">تكلفة التوصيل عليك للطلب<small>اللي بتدفعه للمندوب أو البنزين. صفر لو مفيش.</small></div><input type="number" inputmode="decimal" min="0" class="cin" data-cid="delivery" value="${PF.dcost}"></div>
-  </div>` + calcHtml();
+  </div>` + calcHtml() + daySummaryHtml();
 }
 document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('[data-pf]'); if (c) { PF.per = c.dataset.pf; renderProfit(); } });
 document.addEventListener('change', async e => {
@@ -1891,3 +1891,46 @@ function calcRun() {
   vs.textContent = 'ربحك للقطعة ' + egp(price - c - x);
 }
 document.addEventListener('input', e => { if (e.target && e.target.classList && e.target.classList.contains('calc-in')) calcRun(); });
+
+/* ===== ملخص اليوم بالصوت ===== */
+function daySummaryText() {
+  const t = cairoDay(new Date());
+  const d = sumRange(t, t, ['delivered']);
+  const p = sumRange(t, t, ['new', 'confirmed', 'shipping']);
+  const c = sumRange(t, t, ['canceled']);
+  const exp = expSum(t, t);
+  const net = d.profit - exp;
+  const top = Object.entries(d.prod).sort((a, b) => b[1] - a[1])[0];
+  let s = 'ملخص النهاردة. ';
+  s += (p.n + ' أوردر لسه شغال، و' + d.n + ' أوردر اتسلّم. ');
+  s += ('الإيراد ' + Math.round(d.sales + d.fee) + ' جنيه، وصافي المكسب ' + Math.round(net) + ' جنيه.');
+  if (top) s += (' أكثر حاجة اتباعت ' + top[0] + '.');
+  if (c.n) s += (' وفيه ' + c.n + ' أوردر ملغي.');
+  return s;
+}
+function speakDaySummary() {
+  const txt = daySummaryText();
+  const box = document.getElementById('sumtxt');
+  if (box) box.textContent = txt;
+  try {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      if (box) box.textContent = txt + '  —  (الصوت مش متاح على الجهاز ده، الملخص مكتوب هنا)';
+      return;
+    }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'ar-EG'; u.rate = 0.95; u.pitch = 1;
+    const vs = speechSynthesis.getVoices() || [];
+    const ar = vs.filter(v => /^ar/i.test(v.lang))[0];
+    if (ar) u.voice = ar;
+    speechSynthesis.speak(u);
+  } catch (e) {
+    if (box) box.textContent = txt + '  —  (حصلت مشكلة في تشغيل الصوت، الملخص مكتوب هنا)';
+  }
+}
+function daySummaryHtml() {
+  return '<div style="margin:18px 0 8px;font-weight:800;color:#0b2a4a">🔊 ملخص اليوم بالصوت</div>' +
+    '<button type="button" id="sum-speak" style="width:100%;padding:12px;border-radius:12px;border:0;background:linear-gradient(135deg,#0f3a6b,#0b2a4a);color:#f6d77b;font:inherit;font-weight:800;font-size:15px;cursor:pointer">🔊 اسمع ملخص النهاردة</button>' +
+    '<div id="sumtxt" style="margin-top:10px;font-size:14px;line-height:1.8;color:#14202e"></div>';
+}
+document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#sum-speak'); if (b) { speakDaySummary(); } });
