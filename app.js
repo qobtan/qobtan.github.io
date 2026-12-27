@@ -1510,11 +1510,14 @@ function buildLoyCard() {
     else { x.strokeStyle = '#4a6a8f'; x.lineWidth = 5; x.stroke(); }
   }
   x.fillStyle = '#dbe7f5'; x.font = '42px Tahoma, system-ui, sans-serif';
-  x.fillText(filled >= 10 ? ('كارتك كامل — ' + rw + ' هديتك') : ('فاضل ' + (10 - filled) + ' طلب وتكسب ' + rw), W / 2, 830);
-  x.fillStyle = '#f6d77b'; x.font = 'bold 46px Tahoma, system-ui, sans-serif';
-  x.fillText('اطلب من: qobtan.github.io', W / 2, 1090);
-  x.fillStyle = '#dbe7f5'; x.font = '40px Tahoma, system-ui, sans-serif';
-  x.fillText('واتساب: 01028540358', W / 2, 1160);
+  const arN = n => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  x.fillText(filled >= 10 ? ('كارتك كامل — ' + rw + ' هديتك') : ('فاضل ' + arN(10 - filled) + ' طلب وتكسب ' + rw), W / 2, 830);
+  x.fillStyle = '#f6d77b'; x.font = 'bold 44px Tahoma, system-ui, sans-serif';
+  x.fillText('اطلب من', W / 2, 1075);
+  x.fillStyle = '#ffffff'; x.font = 'bold 54px Arial, system-ui, sans-serif';
+  x.fillText('qobtan.github.io', W / 2, 1145);
+  x.fillStyle = '#dbe7f5'; x.font = '38px Tahoma, system-ui, sans-serif';
+  x.fillText('واتساب: 01028540358', W / 2, 1215);
   return c;
 }
 async function shareLoyCard() {
