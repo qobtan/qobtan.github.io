@@ -78,6 +78,12 @@
 #hb{position:absolute!important;top:calc(env(safe-area-inset-top) + 22px)!important;left:12px!important;right:auto!important;width:34px!important;height:34px!important;z-index:7!important}
 #hb i{width:16px!important;height:2px!important;background:#f5c945!important}
 #muteBtn{top:calc(env(safe-area-inset-top) + 22px)!important;left:54px!important;right:auto!important;bottom:auto!important;width:34px!important;height:34px!important;display:flex!important;align-items:center!important;justify-content:center!important;border:1px solid rgba(245,201,69,.55)!important;background:rgba(7,27,49,.6)!important}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:2px 0 10px}
+.tileE{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:12px 4px 10px;min-height:104px;border-radius:18px;border:1px solid rgba(201,162,39,.45);background:linear-gradient(165deg,#12253f,#0a1729);box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(245,201,69,.10);font-family:inherit;cursor:pointer}
+.tileE .emc{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 32%,rgba(245,201,69,.26),rgba(245,201,69,.05) 72%);border:1.5px solid rgba(245,201,69,.7);box-shadow:0 0 0 4px rgba(245,201,69,.07),0 5px 14px rgba(0,0,0,.35)}
+.tileE .emo{font-size:26px;line-height:1;font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.tileE b{font-size:12.5px;font-weight:800;color:#fff;line-height:1.2}
+.tileE small{font-size:10px;color:#f5c945;font-weight:800}
 </style>
 </head>
 <body>

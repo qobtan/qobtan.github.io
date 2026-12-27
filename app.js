@@ -468,8 +468,9 @@ const TILE_TXT = { 'منظفات': 'صابون · جل · مساحيق', 'عطو
 let CATON = false;
 
 function tileImg(cat){ const ps = PRODUCTS.filter(p => normCat(p.cat) === cat); const w = ps.find(p => p.img); return {img:(w && w.img) || 'logo.jpg', n:ps.length}; }
+const CATEMO = { 'منظفات': '\u{1F9F4}', 'عطور': '\u{1FA94}', 'شخصية': '\u{1F9FC}' };
 function tilesBlock(){
-  const tiles = `<div class="tiles">` + CATS.map(c => { const t = tileImg(c[0]); return `<button type="button" class="tile tileA" data-cat="${c[0]}"><img src="${t.img}" alt=""><span class="tcap"><b>${c[1].replace(/\s*\S+$/, '')}</b><small>${t.n} منتج</small></span></button>`; }).join('') + `</div>`;
+  const tiles = `<div class="tiles">` + CATS.map(c => { const t = tileImg(c[0]); const em = CATEMO[c[0]] || '\u{1F6CD}\u{FE0F}'; return `<button type="button" class="tile tileE" data-cat="${c[0]}"><span class="emc"><span class="emo">${em}</span></span><b>${c[1].replace(/\s*\S+$/, '')}</b><small>${t.n} منتج</small></button>`; }).join('') + `</div>`;
   const off = PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px"><path d="M12 2s5 4.3 5 9a5 5 0 0 1-10 0c0-1.6.6-2.9 1.4-3.9.6.9 1 1.9 1.8 2.5-.2-2 .8-5.2 1.8-7.6z" fill="#f5c945"/></svg> عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : '';
   const fill = `<div class="sec"><span>منتجات نضيفة</span><em>${PRODUCTS.length} منتج</em></div><div class="fgrid">` + PRODUCTS.slice(0,6).map(cardHtml).join('') + `</div>`;
   return tiles + off + fill;
@@ -492,8 +493,8 @@ function shop() {
 function shopGrid() {
   const list = PRODUCTS.filter(p => (CAT === 'الكل' || normCat(p.cat) === CAT) && (!q.trim() || p.name.includes(q.trim())));
   $('#grid').innerHTML = list.map(cardHtml).join('');
-  $('#cnt').textContent = list.length + ' منتج';
-  $('#empty').innerHTML = list.length ? '' : '<div class="empty">' + (q.trim() ? 'مفيش منتج بالاسم ده' : 'مفيش منتجات في القسم ده لسه') + '</div>';
+  const ce = $('#cnt'); if (ce) ce.textContent = list.length + ' منتج';
+  const em = $('#empty'); if (em) em.innerHTML = list.length ? '' : '<div class="empty">' + (q.trim() ? 'مفيش منتج بالاسم ده' : 'مفيش منتجات في القسم ده لسه') + '</div>';
 }
 function waLink() {
   const L = lines();
