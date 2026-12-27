@@ -82,6 +82,7 @@ async function loadProfit() {
 }
 function renderProfit() {
   const box = $('#profit'); const per = PF.per;
+  if (per === 'mreport') { renderMonthReport(); return; }
   const [from, to] = periodRange(per);
   const done = sumRange(from, to, ['delivered']);
   const pend = sumRange(from, to, ['new', 'confirmed', 'shipping']);
@@ -105,7 +106,7 @@ function renderProfit() {
   const dn = k => new Date(k + 'T12:00:00Z').toLocaleDateString('ar-EG', { weekday: 'short', timeZone: 'UTC' });
   const matSpent = (PF.mats || []).filter(m => m.kind === 'buy' && String(m.day) >= from && String(m.day) <= to).reduce((s, m) => s + +m.price, 0);
   const top = Object.entries(done.prod).sort((x, y) => y[1] - x[1]).slice(0, 3);
-  const chips = [['today', 'النهاردة'], ['yday', 'إمبارح'], ['week', 'آخر ٧ أيام'], ['month', 'الشهر ده']].map(f => `<button type="button" class="ochip ${per === f[0] ? 'on' : ''}" data-pf="${f[0]}">${f[1]}</button>`).join('');
+  const chips = [['today', 'النهاردة'], ['yday', 'إمبارح'], ['week', 'آخر ٧ أيام'], ['month', 'الشهر ده'], ['mreport', '📊 تقرير الشهر']].map(f => `<button type="button" class="ochip ${per === f[0] ? 'on' : ''}" data-pf="${f[0]}">${f[1]}</button>`).join('');
   box.innerHTML = `<div class="pchips">${chips}</div>
   <div class="pv ${cls}"><div class="vt">${vt}</div><div class="vp">${egp(net)}</div><div class="vs">${vs}</div>${cmp ? `<div class="vs" style="margin-top:6px">${cmp}</div>` : ''}</div>
   ${missingProducts.length ? `<div class="pwarn">⚠️ ناقص تكلفة ${missingProducts.length} منتج، فالمكسب مش دقيق. اكتب سعر الشراء لكل منتج من القسم اللي تحت.</div>` : ''}
@@ -1832,3 +1833,37 @@ if ($('#aitest')) $('#aitest').onclick = async () => {
     else { m.className = 'msg err'; m.textContent = 'المفتاح مش شغال — اتأكد منه أو غيّره'; }
   } catch (e) { m.className = 'msg err'; m.textContent = 'مفيش اتصال — جرّب تاني'; }
 };
+
+/* ===== تقرير آخر الشهر ===== */
+function renderMonthReport() {
+  const box = $('#profit');
+  const t = cairoDay(new Date());
+  const mStart = t.slice(0, 8) + '01';
+  const pmEnd = addDays(mStart, -1), pmStart = pmEnd.slice(0, 8) + '01';
+  const done = sumRange(mStart, t, ['delivered']);
+  const pend = sumRange(mStart, t, ['new', 'confirmed', 'shipping']);
+  const canc = sumRange(mStart, t, ['canceled']);
+  const exp = expSum(mStart, t);
+  const net = done.profit - exp;
+  const prev = sumRange(pmStart, pmEnd, ['delivered']);
+  const prevNet = prev.profit - expSum(pmStart, pmEnd);
+  const avg = done.n ? (done.sales + done.fee) / done.n : 0;
+  const top = Object.entries(done.prod).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const mName = new Date(mStart + 'T12:00:00Z').toLocaleDateString('ar-EG', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const diff = net - prevNet;
+  const cmp = (prev.n || done.n) ? ((diff >= 0 ? '▲ أعلى من الشهر اللي فات بـ ' : '▼ أقل من الشهر اللي فات بـ ') + egp(Math.abs(diff))) : '';
+  const chips = [['today', 'النهاردة'], ['yday', 'إمبارح'], ['week', 'آخر ٧ أيام'], ['month', 'الشهر ده'], ['mreport', '📊 تقرير الشهر']].map(f => '<button type="button" class="ochip ' + (f[0] === 'mreport' ? 'on' : '') + '" data-pf="' + f[0] + '">' + f[1] + '</button>').join('');
+  const share = 'تقرير ' + mName + '\nأوردرات مسلّمة: ' + done.n + '\nالإيراد: ' + egp(done.sales + done.fee) + '\nالتكلفة: ' + egp(done.cost) + '\nمصروفات: ' + egp(exp) + '\nصافي الربح: ' + egp(net) + (cmp ? '\n' + cmp : '') + (top.length ? '\nأكثر المنتجات: ' + top.map(x => x[0] + ' (' + x[1] + ')').join('، ') : '');
+  box.innerHTML = '<div class="pchips">' + chips + '</div>' +
+  '<div class="pv ' + (net > 0 ? 'good' : 'bad') + '"><div class="vt">صافي ربح ' + mName + '</div><div class="vp">' + egp(net) + '</div><div class="vs">' + done.n + ' أوردر اتسلّم · متوسط الأوردر ' + egp(avg) + '</div>' + (cmp ? '<div class="vs" style="margin-top:6px">' + cmp + '</div>' : '') + '</div>' +
+  '<div class="pgrid">' +
+    '<div class="pst"><span>إيراد الشهر</span><b>' + egp(done.sales + done.fee) + '</b></div>' +
+    '<div class="pst"><span>تكلفة المنتجات</span><b>' + egp(done.cost) + '</b></div>' +
+    '<div class="pst"><span>مصروفات</span><b>' + egp(exp) + '</b></div>' +
+    '<div class="pst"><span>أوردرات لسه مفتوحة</span><b>' + pend.n + '</b></div>' +
+    '<div class="pst"><span>أوردرات ملغية</span><b>' + canc.n + '</b></div>' +
+    '<div class="pst"><span>قطع اتباعت</span><b>' + done.qty + '</b></div>' +
+  '</div>' +
+  (top.length ? '<div style="margin:14px 0 6px;font-weight:800;color:#0b2a4a">أكثر ٣ منتجات</div><div class="pgrid">' + top.map((x, i) => '<div class="pst"><span>' + (i + 1) + '. ' + x[0] + '</span><b>' + x[1] + ' قطعة</b></div>').join('') + '</div>' : '') +
+  '<a class="wa" style="display:block;text-align:center;text-decoration:none;margin-top:12px" href="https://wa.me/?text=' + encodeURIComponent(share) + '" target="_blank" rel="noopener">📤 شارك التقرير على واتساب</a>';
+}
