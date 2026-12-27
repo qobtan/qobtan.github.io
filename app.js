@@ -453,10 +453,11 @@ function offLeft(ms) {
   return 'باقي ' + Math.max(1, m) + ' دقيقة';
 }
 function offPct(p) { return offOn(p) && p.old > p.price ? Math.round((1 - p.price / p.old) * 100) : 0; }
+function pname(s){ try { return String(s).replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}\u{FE0F}\u{2600}-\u{27BF}]/gu,'').replace(/\s+/g,' ').trim(); } catch(e){ return String(s); } }
 function cardHtml(p) {
   const off = offOn(p), pct = offPct(p);
-  return `<div class="card${pq(p) > 0 ? ' in' : ''}${off ? ' off' : ''}" data-open="${p.id}"><div class="pw">${off ? `<span class="offb">عرض${pct > 0 ? ' −' + pct + '%' : ''}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(p.name)}">` : '<div class="ph"></div>'}</div>
-  <div class="t">${esc(p.name)}</div>${ratLine(p)}${(()=>{const l=p.desc?String(p.desc.intro||'').split('\n').map(s=>s.trim()).filter(Boolean)[0]||'':'';return l?`<div class="ds">${esc(l.replace(/^[✓•]\s*/,''))}</div>`:''})()}${p.detail && p.price > 0 ? `<div class="sz">${esc(p.detail)}</div>` : ''}<div class="more">التفاصيل ‹</div><div class="pr">${p.price > 0 ? `<b>${p.price}</b> ج.م${off && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${off && p.until ? `<div class="cd2">⏳ ${offLeft(p.until - Date.now())}</div>` : ''}${ctl(p)}</div>`;
+  return `<div class="card${pq(p) > 0 ? ' in' : ''}${off ? ' off' : ''}" data-open="${p.id}"><div class="pw">${off ? `<span class="offb">عرض${pct > 0 ? ' −' + pct + '%' : ''}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(pname(p.name))}">` : '<div class="ph"></div>'}</div>
+  <div class="t">${esc(pname(p.name))}</div>${ratLine(p)}${(()=>{const l=p.desc?String(p.desc.intro||'').split('\n').map(s=>s.trim()).filter(Boolean)[0]||'':'';return l?`<div class="ds">${esc(l.replace(/^[✓•]\s*/,''))}</div>`:''})()}${p.detail && p.price > 0 ? `<div class="sz">${esc(p.detail)}</div>` : ''}<div class="more">التفاصيل ‹</div><div class="pr">${p.price > 0 ? `<b>${p.price}</b> ج.م${off && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${off && p.until ? `<div class="cd2">⏳ ${offLeft(p.until - Date.now())}</div>` : ''}${ctl(p)}</div>`;
 }
 const TILE_ICONS = {
  'منظفات': '<svg viewBox="0 0 64 64" fill="none" stroke="#c9a227" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M26 6h12v7H26z"/><path d="M24 13h16v6l4 6v29a5 5 0 0 1-5 5H25a5 5 0 0 1-5-5V25l4-6z"/><path d="M20 33h24"/><circle cx="32" cy="43" r="5.5"/></svg>',
@@ -465,13 +466,22 @@ const TILE_ICONS = {
 };
 const TILE_TXT = { 'منظفات': 'صابون · جل · مساحيق', 'عطور': 'بخور · معطرات', 'شخصية': 'صابون · عناية' };
 let CATON = false;
+
+function tileImg(cat){ const ps = PRODUCTS.filter(p => normCat(p.cat) === cat); const w = ps.find(p => p.img); return {img:(w && w.img) || 'logo.jpg', n:ps.length}; }
+function tilesBlock(){
+  const tiles = `<div class="tiles">` + CATS.map(c => { const t = tileImg(c[0]); return `<button type="button" class="tile tileA" data-cat="${c[0]}"><img src="${t.img}" alt=""><span class="tcap"><b>${c[1].replace(/\s*\S+$/, '')}</b><small>${t.n} منتج</small></span></button>`; }).join('') + `</div>`;
+  const off = PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px"><path d="M12 2s5 4.3 5 9a5 5 0 0 1-10 0c0-1.6.6-2.9 1.4-3.9.6.9 1 1.9 1.8 2.5-.2-2 .8-5.2 1.8-7.6z" fill="#f5c945"/></svg> عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : '';
+  const fill = `<div class="sec"><span>منتجات نضيفة</span><em>${PRODUCTS.length} منتج</em></div><div class="fgrid">` + PRODUCTS.slice(0,6).map(cardHtml).join('') + `</div>`;
+  return tiles + off + fill;
+}
+
 function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); loadPoints(); }
   const showTiles = !CATON && !q.trim();
-  view.innerHTML = `<div class="search"><input type="search" id="q" placeholder="ابحث عن منتج..." value="${esc(q)}"></div><button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px">🤖 اسأل القبطان — إيه أنسب حاجة ليك؟</button>
+  view.innerHTML = `<div class="search"><input type="search" id="q" placeholder="ابحث عن منتج..." value="${esc(q)}"></div><button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان — إيه أنسب حاجة ليك؟</button>
   ${wheelBanner()}${loyaltyCard()}${pointsCard()}
-  ${showTiles ? `<div class="sec"><span>اختار القسم</span><em>${CATS.length} أقسام</em></div><div class="tiles">${CATS.map(c => `<button type="button" class="tile" data-cat="${c[0]}">${TILE_ICONS[c[0]] || ''}<b>${c[1].replace(/\s*\S+$/, '')}</b></button>`).join('')}</div>${PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span>🔥 عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : ''}` : `<div class="backrow"><button type="button" class="go ghost" data-back="1">‹ كل الأقسام</button><span class="seccur">${esc(CAT)}</span></div><div class="grid" id="grid"></div><div id="empty"></div>`}
+  ${showTiles ? tilesBlock() : `<div class="backrow"><button type="button" class="go ghost" data-back="1">‹ كل الأقسام</button><span class="seccur">${esc(CAT)}</span></div><div class="grid" id="grid"></div><div id="empty"></div>`}
   ${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
   const qi = $('#q');
   qi.addEventListener('input', e => { q = e.target.value; shop(); const n = $('#q'); if (n) { n.focus(); n.setSelectionRange(q.length, q.length); } });
@@ -591,7 +601,7 @@ function openShare(p, url, txt) {
   const d = document.createElement('div'); d.id = 'shsh';
   openShare._p = p;
   d.innerHTML = '<div class="shsh-bg" data-shx="1"></div><div class="shsh-p">'
-    + '<div class="shsh-t">مشاركة: ' + esc(p.name) + '</div>'
+    + '<div class="shsh-t">مشاركة: ' + esc(pname(p.name)) + '</div>'
     + (appVer() >= 12 ? '<div class="shsh-hint">بنبعت صورة المنتج مع الكابشن (الاسم والسعر واللينك). لو التطبيق مش بيظهر الكابشن، هو متنسوخ على الموبايل — الصقه في الرسالة، أو دوس «مشاركة النص بس».</div>' : '')
     + '<a class="shsh-o" href="https://wa.me/?text=' + encodeURIComponent(txt + '\n' + url) + '" target="_blank" rel="noopener"><i>💬</i>واتساب</a>'
     + '<a class="shsh-o" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url) + '" target="_blank" rel="noopener"><i>f</i>فيسبوك (بوست)</a>'
@@ -644,8 +654,8 @@ function detailView(p) {
   const rows = [['السعر', p.price > 0 ? money(p.price) : 'هيتأكد قريبًا']];
   if (p.detail) rows.push(['تفاصيل', p.detail]);
   view.innerHTML = `<button class="back" data-back="1">› رجوع للمنتجات</button>
-  <div class="dimg">${offOn(p) ? `<span class="offb offb2">عرض${offPct(p) > 0 ? ' −' + offPct(p) + '%' : ''}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(p.name)}">` : '<div class="ph"></div>'}</div>
-  <h2 class="dt">${esc(p.name)}</h2>${ratLine(p)}${rateWidget(p)}<div class="dp">${p.price > 0 ? `<b>${p.price}</b> ج.م${offOn(p) && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${offOn(p) && p.until ? `<div class="cdown">⏳ ${offLeft(p.until - Date.now())} وينتهي العرض</div>` : ''}
+  <div class="dimg">${offOn(p) ? `<span class="offb offb2">عرض${offPct(p) > 0 ? ' −' + offPct(p) + '%' : ''}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(pname(p.name))}">` : '<div class="ph"></div>'}</div>
+  <h2 class="dt">${esc(pname(p.name))}</h2>${ratLine(p)}${rateWidget(p)}<div class="dp">${p.price > 0 ? `<b>${p.price}</b> ج.م${offOn(p) && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${offOn(p) && p.until ? `<div class="cdown">⏳ ${offLeft(p.until - Date.now())} وينتهي العرض</div>` : ''}
   ${p.desc ? `<div class="dd">${String(p.desc.intro || '').split('\n').map(s => s.trim()).filter(Boolean).map(s => /^[✓•]/.test(s) ? `<p class="ck"><i>✓</i>${esc(s.replace(/^[✓•]\s*/, ''))}</p>` : `<p>${esc(s)}</p>`).join('')}${p.desc.pts.map(t => `<p class="ck"><i>✓</i>${esc(t)}</p>`).join('')}</div>` : ''}
   <div class="sum">${rows.map(r => `<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div>
   <div class="dctl">${ctl(p, true)}</div><button class="shr" data-share="${p.id}">مشاركة المنتج</button>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
@@ -868,12 +878,12 @@ async function aiAsk(q) {
 }
 function askCard(p) {
   return '<div class="askp">' + (p.img ? '<img src="' + p.img + '" alt="">' : '') +
-    '<div class="askb"><b>' + esc(p.name) + '</b><span>' + (p.detail ? esc(p.detail) + ' · ' : '') + '<b>' + money(p.price) + '</b></span></div>' +
+    '<div class="askb"><b>' + esc(pname(p.name)) + '</b><span>' + (p.detail ? esc(p.detail) + ' · ' : '') + '<b>' + money(p.price) + '</b></span></div>' +
     '<button type="button" class="go" data-askadd="' + p.id + '">أضف للسلة</button></div>';
 }
 function askView() {
   const st = ASKT || { q: '', ans: null };
-  let h = '<button class="back" data-back="1">› رجوع للمنتجات</button><div class="sec"><span>🤖 اسأل القبطان</span></div>';
+  let h = '<button class="back" data-back="1">› رجوع للمنتجات</button><div class="sec"><span><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان</span></div>';
   h += '<div class="note">اسألني عن أي حاجة في المنظفات أو العطور وأنا أرشحلك من منتجاتنا بس.</div>';
   h += '<div style="display:flex;gap:6px;margin:10px 0"><input id="askq" type="text" placeholder="مثال: إيه أنسب صابون للمواعين؟" value="' + esc(st.q) + '" style="flex:1;padding:11px;border-radius:12px;border:1px solid #d8d2c4;font-family:inherit;font-size:14px"><button type="button" class="go" data-askgo="1">اسأل</button></div>';
   if (st.ai) h += '<div class="note" style="opacity:.65">⏳ بيفكر شوية…</div>';
@@ -1067,7 +1077,7 @@ document.addEventListener('visibilitychange', () => { if (!BG) return; if (docum
   const m = document.createElement('button');
   m.id = 'muteBtn'; m.type = 'button'; m.setAttribute('aria-label', 'الصوت');
   m.setAttribute('style', 'position:fixed;top:10px;left:10px;z-index:50;width:34px;height:34px;border-radius:50%;border:1px solid rgba(245,201,69,.6);background:rgba(7,27,49,.55);color:#f5c945;font-size:16px;line-height:1;padding:0;cursor:pointer');
-  const paint = () => { m.textContent = '🎵'; m.classList.toggle('off', muted); m.setAttribute('aria-pressed', muted ? 'true' : 'false'); };
+  const paint = () => { m.innerHTML = muted ? "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" aria-hidden=\"true\"><path d=\"M4 9.2v5.6h3.6L13 18.6V5.4L7.6 9.2H4z\" fill=\"#8fa3b8\"/><path d=\"M16 9.5l5 5M21 9.5l-5 5\" fill=\"none\" stroke=\"#8fa3b8\" stroke-width=\"1.9\" stroke-linecap=\"round\"/></svg>" : "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" aria-hidden=\"true\"><path d=\"M4 9.2v5.6h3.6L13 18.6V5.4L7.6 9.2H4z\" fill=\"#f5c945\"/><path d=\"M15.6 8.7a4.7 4.7 0 0 1 0 6.6M18.2 6.2a8.2 8.2 0 0 1 0 11.6\" fill=\"none\" stroke=\"#f5c945\" stroke-width=\"1.9\" stroke-linecap=\"round\"/></svg>"; m.classList.toggle('off', muted); m.setAttribute('aria-pressed', muted ? 'true' : 'false'); };
   paint();
   m.addEventListener('click', () => { muted = !muted; try { localStorage.setItem('mute', muted ? '1' : '0'); } catch (e) {} paint(); bgmSync(); if (!muted) play('tick'); });
   (document.querySelector('.hero') || document.body).appendChild(m);

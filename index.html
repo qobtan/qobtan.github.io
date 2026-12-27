@@ -23,12 +23,67 @@
 <meta name="twitter:title" content="منظفات القبطان — نظافة .. ثقة .. جودة">
 <meta name="twitter:description" content="منظفات ومستلزمات عناية أصلية بأسعار مناسبة، وتوصيل داخل الفيوم.">
 <meta name="twitter:image" content="https://qobtan.github.io/logo.jpg">
-<style>html,body{background:#071c35}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><link rel="stylesheet" href="app.css">
+<style>html,body{background:#071c35}.vlist{display:flex;flex-direction:column;gap:8px}
+.vrow{display:flex;align-items:center;gap:10px;background:linear-gradient(160deg,#12253f,#0a1729);border:1px solid rgba(201,162,39,.35);border-radius:14px;padding:7px;text-align:right;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.vrow img{width:54px;height:54px;border-radius:10px;object-fit:cover;flex:none;background:#0a1729}
+.vrow .vt{flex:1;min-width:0}
+.vrow b{display:block;font-size:12.5px;line-height:1.35;font-weight:800}
+.vrow small{color:#f5c945;font-weight:900;font-size:12.5px}
+.vrow i{color:#f5c945;font-style:normal;font-size:16px;flex:none}
+</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><link rel="stylesheet" href="app.css">
+<style>
+.hero.hdA,.hero.hdB{padding:calc(env(safe-area-inset-top) + 20px) 12px 14px;text-align:right;display:flex;align-items:center;gap:10px;border-radius:0 0 18px 18px}
+.hero.hdA .logo,.hero.hdB .logo{margin:0;flex:none;border-radius:50%;background:#fff;overflow:hidden}
+.hero.hdA .logo{width:50px;height:50px;padding:0;box-shadow:0 0 0 2px #f5c945,0 4px 12px rgba(0,0,0,.4)}
+.hero.hdB .logo{width:58px;height:58px;padding:0;box-shadow:0 0 0 2.5px #f5c945,0 0 0 6px rgba(245,201,69,.14),0 4px 14px rgba(0,0,0,.45)}
+.hero.hdA .logo img,.hero.hdB .logo img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.hinfo{flex:1;min-width:0}
+.hero.hdA h1{font-size:18px;line-height:1.3;margin:0;font-family:Cairo,system-ui,sans-serif;font-weight:800;color:#f5c945;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.hero.hdB h1{font-size:22px;line-height:1.15;margin:0;font-family:"Aref Ruqaa",Cairo,serif;font-weight:700;color:#f5c945;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.hero.hdA .slogan,.hero.hdB .slogan{margin:1px 0 0;font-size:10px;letter-spacing:2px;color:#c9d6e6;font-weight:600}
+.hsub{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-top:2px}
+.fay{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;color:#f5c945;background:rgba(245,201,69,.12);border:1px solid rgba(245,201,69,.45);border-radius:20px;padding:2px 8px;flex:none}
+.tileA,.tileB{position:relative;padding:0;overflow:hidden;background:#0a1729}
+.tileA img,.tileB img{width:100%;height:100%;object-fit:cover;display:block}
+.tileA img{filter:brightness(.92) saturate(1.05)}
+.tileA .tcap{position:absolute;left:0;right:0;bottom:0;padding:18px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:0;background:linear-gradient(to top,rgba(6,22,43,.96) 0%,rgba(6,22,43,.72) 55%,rgba(6,22,43,0) 100%)}
+.tileA .tcap b{font-size:12.5px;font-weight:800;color:#fff;line-height:1.2}
+.tileA .tcap small{font-size:9.5px;color:#f5c945;font-weight:700}
+.tileB img{filter:brightness(.62) saturate(1.1)}
+.tileB .badge{position:absolute;top:5px;right:5px;width:32px;height:32px;border-radius:50%;background:rgba(6,22,43,.9);border:1.5px solid #c9a227;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.tileB .badge svg{width:21px;height:21px}
+.tileB b{position:absolute;left:0;right:0;bottom:17px;font-size:12.5px;font-weight:800;color:#fff;text-align:center}
+.tileB small{position:absolute;left:0;right:0;bottom:5px;font-size:9.5px;color:#f5c945;font-weight:700;text-align:center}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
+.facts div{background:linear-gradient(160deg,#12253f,#0a1729);border:1px solid rgba(201,162,39,.38);border-radius:14px;padding:8px 3px;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.facts b{display:block;color:#f5c945;font-size:15px;font-weight:900;line-height:1.3}
+.facts span{font-size:10px;color:#c9d6e6;font-weight:700}
+.hscroll{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory}
+.hscroll .card{flex:0 0 46%;scroll-snap-align:start}
+.vlist{display:flex;flex-direction:column;gap:8px}
+.vrow{display:flex;align-items:center;gap:10px;background:linear-gradient(160deg,#12253f,#0a1729);border:1px solid rgba(201,162,39,.35);border-radius:14px;padding:7px;text-align:right;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.vrow img{width:54px;height:54px;border-radius:10px;object-fit:cover;flex:none;background:#0a1729}
+.vrow .vt{flex:1;min-width:0}
+.vrow b{display:block;font-size:12.5px;line-height:1.35;font-weight:800}
+.vrow small{color:#f5c945;font-weight:900;font-size:12.5px}
+.vrow i{color:#f5c945;font-style:normal;font-size:16px;flex:none}
+.hero.hdB{padding:calc(env(safe-area-inset-top) + 14px) 14px 34px;display:block;text-align:right;border-radius:0 0 18px 18px;overflow:visible}
+.hrow{display:flex;align-items:center;gap:10px;min-height:46px}
+.hero.hdB .logo{margin:0;flex:none;width:46px;height:46px;padding:0;border-radius:50%;background:#fff;overflow:hidden;box-shadow:0 0 0 2px #f5c945,0 3px 10px rgba(0,0,0,.4)}
+.hero.hdB .logo img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.hero.hdB h1{margin:0;padding:0;font-family:Cairo,system-ui,sans-serif;font-weight:900;font-size:20px;line-height:1.35;color:#f5c945;text-shadow:0 1px 6px rgba(0,0,0,.5);white-space:nowrap}
+.hsub2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.hsub2 .slogan{margin:0;font-size:10.5px;letter-spacing:2px;color:#c9d6e6;font-weight:600;white-space:nowrap}
+#hb{position:absolute!important;top:calc(env(safe-area-inset-top) + 18px)!important;left:12px!important;right:auto!important;width:32px!important;height:32px!important;z-index:7!important}
+#hb i{width:16px!important;height:2px!important;background:#f5c945!important}
+#muteBtn{top:calc(env(safe-area-inset-top) + 18px)!important;left:52px!important;right:auto!important;bottom:auto!important;width:32px!important;height:32px!important;display:flex!important;align-items:center!important;justify-content:center!important;border:1px solid rgba(245,201,69,.55)!important;background:rgba(7,27,49,.6)!important}
+</style>
 </head>
 <body>
-<div class="hero">
-  <div class="logo"><img src="logo.jpg" alt="شعار منظفات القبطان"></div>
-  <h1>منظفات القبطان</h1><p class="slogan">نظافة .. ثقة .. جودة</p><div class="orn">◆ ◆ ◆</div><div class="dlv"><span class="dl"></span><svg viewBox="0 0 32 22" width="30" height="21" aria-hidden="true"><rect x="1" y="2.5" width="17" height="12.5" rx="1.8" fill="#f5c945"/><path d="M19.5 6.5h5.2l4.6 4.8V15H19.5z" fill="#f5c945"/><path d="M22 8.2h2.3l2.7 3H22z" fill="#071c35"/><circle cx="8" cy="17" r="3.1" fill="#f5c945" stroke="#071c35" stroke-width="1.6"/><circle cx="24.5" cy="17" r="3.1" fill="#f5c945" stroke="#071c35" stroke-width="1.6"/></svg><span class="sep"></span><svg viewBox="0 0 20 24" width="15" height="18" aria-hidden="true"><path d="M10 22.5s7.2-6.4 7.2-12.3a7.2 7.2 0 0 0-14.4 0c0 5.9 7.2 12.3 7.2 12.3z" fill="#f5c945"/><circle cx="10" cy="10" r="2.7" fill="#071c35"/></svg><span class="dt">Fayoum</span><span class="dl"></span></div>
+<div class="hero hdB">
+  <div class="hrow"><div class="logo"><img src="logo.jpg" alt="شعار منظفات القبطان"></div><h1>منظفات القبطان</h1></div>
+  <div class="hsub2"><span class="slogan">نظافة .. ثقة .. جودة</span><span class="fay"><svg viewBox="0 0 20 24" width="11" height="13" aria-hidden="true"><path d="M10 22.5s7.2-6.4 7.2-12.3a7.2 7.2 0 0 0-14.4 0c0 5.9 7.2 12.3 7.2 12.3z" fill="#f5c945"/><circle cx="10" cy="10" r="2.7" fill="#071c35"/></svg> الفيوم</span></div>
 </div>
 <nav class="tabs"><button data-tab="shop" class="on">المنتجات</button><button data-tab="cart">السلة <b id="badge" hidden>0</b></button><button data-tab="orders">طلباتي <b id="obadge" hidden>0</b></button></nav>
 <main id="view"></main>
