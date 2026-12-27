@@ -224,6 +224,7 @@ function card(p) {
     <div class="pbody">
       <button class="photobtn" type="button" data-act="img">📷 تغيير الصورة</button>
       <button class="photobtn" type="button" data-act="story" style="background:#0b2a4a;color:#fff;border-color:#0b2a4a">📸 صورة ستوري ٩:١٦</button>
+      <button class="photobtn" type="button" data-act="post" style="background:#071b31;color:#f5c945;border-color:#f5c945">صورة بوست للفيسبوك ١٠٨٠×١٣٥٠</button>
       <span class="hint2 imgstat"></span>
       <input type="file" class="f-img" accept="image/*" hidden>
     </div>
@@ -374,6 +375,141 @@ async function makeStory(el) {
     if (btn) { btn.textContent = old; btn.disabled = false; }
   }
 }
+/* ===== مولّد صورة بوست للفيسبوك (١٠٨٠×١٣٥٠) ===== */
+function pstRR(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function pstImg(src) { if (!src) return Promise.resolve(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.src = src; return new Promise(res => { im.onload = () => res(im.naturalWidth ? im : null); im.onerror = () => res(null); setTimeout(() => res(im.naturalWidth ? im : null), 6000); }); }
+async function drawPostImg(o) {
+  const W = 1080, H = 1350;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+  const F = (w, s) => w + ' ' + s + 'px Cairo, "Segoe UI", system-ui, sans-serif';
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0a2138'); g.addColorStop(.55, '#081a2e'); g.addColorStop(1, '#060f1c');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  let rg = c.createRadialGradient(W - 40, 0, 0, W - 40, 0, 620); rg.addColorStop(0, 'rgba(245,201,69,.20)'); rg.addColorStop(1, 'rgba(245,201,69,0)');
+  c.fillStyle = rg; c.fillRect(0, 0, W, H);
+  rg = c.createRadialGradient(60, H, 0, 60, H, 520); rg.addColorStop(0, 'rgba(245,201,69,.12)'); rg.addColorStop(1, 'rgba(245,201,69,0)');
+  c.fillStyle = rg; c.fillRect(0, 0, W, H);
+  const lg = await pstImg(o.logo || 'logo.jpg');
+  const lr = 52, lx = W - 70 - lr * 2, ly = 58;
+  c.save(); c.beginPath(); c.arc(lx + lr, ly + lr, lr, 0, 7); c.closePath(); c.fillStyle = '#fff'; c.fill();
+  c.lineWidth = 4; c.strokeStyle = '#f5c945'; c.stroke();
+  if (lg) { c.beginPath(); c.arc(lx + lr, ly + lr, lr - 3, 0, 7); c.closePath(); c.clip(); c.drawImage(lg, lx + 3, ly + 3, lr * 2 - 6, lr * 2 - 6); }
+  c.restore();
+  c.textAlign = 'right'; c.fillStyle = '#f5c945'; c.font = F(900, 52);
+  c.fillText(o.brand || 'منظفات القبطان', lx - 28, ly + 50);
+  c.fillStyle = '#b9c9da'; c.font = F(600, 26);
+  c.fillText(o.slogan || 'نظافة .. ثقة .. جودة', lx - 28, ly + 92);
+  c.textAlign = 'center'; c.font = F(700, 26);
+  const chipT = o.city || 'الفيوم';
+  const chipW = c.measureText(chipT).width + 64;
+  c.fillStyle = 'rgba(245,201,69,.14)'; pstRR(c, 70, ly + 22, chipW, 52, 26); c.fill();
+  c.strokeStyle = 'rgba(245,201,69,.5)'; c.lineWidth = 2; pstRR(c, 70, ly + 22, chipW, 52, 26); c.stroke();
+  c.fillStyle = '#f5c945'; c.fillText(chipT, 70 + chipW / 2, ly + 58);
+  const bx = 70, by = 195, bw = W - 140, bh = 545;
+  c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 40; c.shadowOffsetY = 18;
+  const pg = c.createLinearGradient(0, by, 0, by + bh); pg.addColorStop(0, '#12293f'); pg.addColorStop(1, '#0d1f31');
+  c.fillStyle = pg; pstRR(c, bx, by, bw, bh, 44); c.fill(); c.restore();
+  c.strokeStyle = 'rgba(245,201,69,.35)'; c.lineWidth = 2; pstRR(c, bx, by, bw, bh, 44); c.stroke();
+  const im = await pstImg(o.img);
+  if (im) {
+    const pad = 54, maxW = bw - pad * 2, maxH = bh - pad * 2;
+    const k = Math.min(maxW / im.naturalWidth, maxH / im.naturalHeight);
+    const iw = im.naturalWidth * k, ih = im.naturalHeight * k;
+    c.save(); pstRR(c, bx + 2, by + 2, bw - 4, bh - 4, 42); c.clip();
+    c.drawImage(im, bx + (bw - iw) / 2, by + (bh - ih) / 2, iw, ih); c.restore();
+  }
+  if (o.offer) {
+    c.textAlign = 'center'; c.font = F(800, 30);
+    const t = 'عرض خاص', tw = c.measureText(t).width + 56;
+    c.fillStyle = '#e23b3b'; pstRR(c, bx + bw - tw - 26, by + 26, tw, 56, 28); c.fill();
+    c.fillStyle = '#fff'; c.fillText(t, bx + bw - tw / 2 - 26, by + 64);
+  }
+  const nameY = by + bh + 88;
+  c.textAlign = 'center'; c.fillStyle = '#ffffff'; c.font = F(900, 62);
+  const nl = wrapTxt(c, o.name, W / 2, nameY, W - 180, 74, 2);
+  let y = nameY + (nl - 1) * 74;
+  if (o.detail) { y += 56; c.fillStyle = '#9fb3c8'; c.font = F(600, 36); c.fillText(o.detail, W / 2, y); }
+  if (Array.isArray(o.pts) && o.pts.length) {
+    c.fillStyle = '#cfdae6'; c.font = F(500, 33);
+    for (const t of o.pts.slice(0, 2)) { y += 46; wrapTxt(c, '✓ ' + String(t).replace(/^[✓•]\s*/, ''), W / 2, y, W - 200, 44, 1); }
+  }
+  if (o.price > 0) {
+    const py = 1145, cx = W / 2;
+    if (o.old > o.price) {
+      const ot = String(o.old);
+      c.textAlign = 'center'; c.font = F(600, 44); c.fillStyle = '#93a3b6';
+      c.fillText(ot, cx, py - 92);
+      const m = c.measureText(ot);
+      const ow = (m.actualBoundingBoxLeft || 0) + (m.actualBoundingBoxRight || 0) || m.width;
+      c.strokeStyle = '#93a3b6'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(cx - ow / 2 - 4, py - 106); c.lineTo(cx + ow / 2 + 4, py - 106); c.stroke();
+    }
+    c.textAlign = 'center'; c.fillStyle = '#f5c945'; c.font = F(900, 108);
+    c.fillText(String(o.price) + ' ج.م', cx, py);
+  }
+  const fy = H - 132;
+  const fg = c.createLinearGradient(0, fy, 0, H); fg.addColorStop(0, '#f5c945'); fg.addColorStop(1, '#e0ac25');
+  c.fillStyle = fg; c.fillRect(0, fy, W, H - fy);
+  c.textAlign = 'center'; c.fillStyle = '#071b31'; c.font = F(900, 40);
+  c.fillText(o.cta || 'اطلبه دلوقتي من تطبيق منظفات القبطان', W / 2, fy + 58);
+  c.font = F(600, 30); c.fillStyle = 'rgba(7,27,49,.85)';
+  c.fillText((o.line2 || 'توصيل داخل الفيوم — واتساب') + ' ' + (o.phone || '01028540358'), W / 2, fy + 104);
+  return cv;
+}
+function postModal(url, name, blob) {
+  let m = document.getElementById('postmod');
+  if (m) m.remove();
+  m = document.createElement('div');
+  m.id = 'postmod';
+  m.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(6,15,28,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:12px;overflow:auto';
+  m.innerHTML = '<img src="' + url + '" alt="" style="max-width:96vw;max-height:68vh;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)">'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:96vw">'
+    + '<button type="button" id="postdl" style="background:#f5c945;color:#071b31;border:0;border-radius:14px;padding:14px 22px;font:800 16px inherit;font-family:inherit;cursor:pointer">نزّل الصورة</button>'
+    + '<button type="button" id="postsh" style="background:#0b2a4a;color:#fff;border:2px solid #f5c945;border-radius:14px;padding:14px 22px;font:800 16px inherit;font-family:inherit;cursor:pointer">مشاركة</button>'
+    + '<button type="button" id="postx" style="background:transparent;color:#c9d6e6;border:1px solid #4a5f75;border-radius:14px;padding:14px 22px;font:700 15px inherit;font-family:inherit;cursor:pointer">إغلاق</button>'
+    + '</div>';
+  document.body.appendChild(m);
+  const close = () => { m.remove(); setTimeout(() => URL.revokeObjectURL(url), 500); };
+  const dl = () => {
+    const a = document.createElement('a'); a.href = url; a.download = 'post-' + (name || 'product') + '.png';
+    document.body.appendChild(a); a.click(); a.remove(); toast('الصورة نزلت في التنزيلات ✓');
+  };
+  m.querySelector('#postdl').onclick = dl;
+  m.querySelector('#postsh').onclick = async () => {
+    try {
+      const file = new File([blob], 'post-' + (name || 'product') + '.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: name });
+      else dl();
+    } catch (e) { if (e && e.name !== 'AbortError') dl(); }
+  };
+  m.querySelector('#postx').onclick = close;
+  m.addEventListener('click', e => { if (e.target === m) close(); });
+}
+async function makePost(el) {
+  const nm = (el.querySelector('.f-name').value || '').trim();
+  const pr = +el.querySelector('.f-price').value || 0;
+  const oldP = +el.querySelector('.f-old').value || 0;
+  const dt = (el.querySelector('.f-detail').value || '').trim();
+  const off = !!(el.querySelector('.f-off') && el.querySelector('.f-off').checked);
+  const pts = (el.querySelector('.f-intro').value || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 2);
+  const imgEl = el.querySelector('.prow img');
+  const src = imgEl ? imgEl.getAttribute('src') : '';
+  const btn = el.querySelector('[data-act="post"]');
+  const old = btn ? btn.textContent : '';
+  if (btn) { btn.textContent = 'بيتجهّز...'; btn.disabled = true; }
+  try {
+    const cv = await drawPostImg({ name: nm, price: pr, old: oldP, detail: dt, pts, img: src, offer: off, logo: 'logo.jpg' });
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    if (!blob) throw new Error('no blob');
+    postModal(URL.createObjectURL(blob), nm, blob);
+  } catch (e) {
+    toast('مش قادر أجهّز الصورة: ' + ((e && e.message) || ''), true);
+  } finally {
+    if (btn) { btn.textContent = old; btn.disabled = false; }
+  }
+}
+
 async function delCard(el) {
   const id = +el.dataset.id;
   const name = el.querySelector('.f-name').value;
@@ -453,6 +589,7 @@ document.addEventListener('click', e => {
   else if (b.dataset.act === 'del') delCard(el);
   else if (b.dataset.act === 'img') el.querySelector('.f-img').click();
   else if (b.dataset.act === 'story') makeStory(el);
+  else if (b.dataset.act === 'post') makePost(el);
 });
 document.addEventListener('change', e => {
   if (e.target.classList && e.target.classList.contains('f-img') && e.target.files.length) {
