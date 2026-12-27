@@ -482,7 +482,7 @@ function waCust(phone, o) {
   if (n.startsWith('0')) n = '20' + n.slice(1);
   const its = (o.items || []).filter(i => i && i.name).map(i => '• ' + i.name + ' ×' + (+i.qty || 1) + ' = ' + (((+i.qty || 1) * (+i.price || 0))) + ' ج.م');
   const txt = 'أهلاً ' + o.customer_name + ' 🌹 معاك منظفات القبطان.\n'
-    + 'تفاصيل طلبك رقم ' + o.id + ':\n'
+    + 'تفاصيل طلبك رقم ' + (o.order_no || o.id) + ':\n'
     + (its.length ? its.join('\n') + '\n' : '')
     + 'الإجمالي: ' + (+o.total || 0) + ' ج.م\n'
     + 'التوصيل: ' + (o.address || '') + (o.city ? ' — ' + o.city : '') + '\n'
@@ -521,7 +521,7 @@ function renderOrders() {
     const pay = o.payment === 'cash' ? '💵 كاش عند الاستلام' : o.payment === 'vodafone' ? '📱 فودافون كاش' : esc(o.payment);
     const nx = NEXT[o.status];
     return `<div class="oc st-${esc(o.status)}" data-oid="${o.id}">
-    <div class="oc-h"><b class="oc-id">#${o.id}</b><span class="bd s-${esc(o.status)}">${esc(ST[o.status] || o.status)}</span><span class="oc-t">${esc(fmtD(o.created_at))}</span></div>
+    <div class="oc-h"><b class="oc-id">#${o.order_no || o.id}</b><span class="bd s-${esc(o.status)}">${esc(ST[o.status] || o.status)}</span><span class="oc-t">${esc(fmtD(o.created_at))}</span></div>
     <div class="oc-who">${esc(o.customer_name)}</div>
     <div class="oc-ad">📍 ${esc(o.address)}${o.city ? ' — ' + esc(o.city) : ''}</div>
     ${o.slot_at ? `<div class="oc-ad" style="font-weight:800;color:#0b2a4a">🕒 التوصيل: ${esc(slotTxt(o.slot_at))}</div>` : ''}
@@ -684,7 +684,7 @@ function setMS(v) {
 const invUrl = o => 'https://qobtan.github.io/invoice.html?id=' + o.id + '&t=' + o.token;
 function waInv(o) {
   let n = String(o.phone).replace(/\D/g, ''); if (n.startsWith('00')) n = n.slice(2); if (n.startsWith('0')) n = '20' + n.slice(1);
-  return 'https://wa.me/' + n + '?text=' + encodeURIComponent('أهلاً ' + o.customer_name + '، دي فاتورة طلبك رقم ' + o.id + ' من منظفات القبطان:\n' + invUrl(o) + '\nشكراً لثقتك 🌹');
+  return 'https://wa.me/' + n + '?text=' + encodeURIComponent('أهلاً ' + o.customer_name + '، دي فاتورة طلبك رقم ' + (o.order_no || o.id) + ' من منظفات القبطان:\n' + invUrl(o) + '\nشكراً لثقتك 🌹');
 }
 /* ===== العملاء ===== */
 async function loadCustomers() {
@@ -793,7 +793,7 @@ document.addEventListener('click', async e => {
     const r = await rpc('admin_create_order', { p_pin: PIN, p_name: name, p_phone: phone, p_address: $('#mo-addr').value.trim(), p_payment: $('#mo-pay').value, p_items: items, p_fee: +$('#mo-fee').value || 0, p_status: 'confirmed' }).catch(() => null);
     if (r && r.ok && r.data && r.data.id) {
       const o = { id: r.data.id, token: r.data.token, customer_name: name, phone };
-      $('#moedit .pcard').innerHTML = `<div class="stitle" style="text-align:center">✅ الأوردر #${o.id} اتعمل</div><div class="msub" style="text-align:center">الإجمالي ${egp(+r.data.total)} · مفيش إشعار اتبعت لحد</div>
+      $('#moedit .pcard').innerHTML = `<div class="stitle" style="text-align:center">✅ الأوردر #${r.data.order_no || o.id} اتعمل</div><div class="msub" style="text-align:center">الإجمالي ${egp(+r.data.total)} · مفيش إشعار اتبعت لحد</div>
         <a class="abtn" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="${esc(invUrl(o))}">🧾 افتح الفاتورة</a>
         <a class="abtn sec" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box;background:#1a9a52;color:#fff" href="${esc(waInv(o))}">ابعت الفاتورة واتساب</a>
         <button class="abtn danger" type="button" id="mo-close" style="background:#eef1f6;color:#0b2a4a">تمام، رجوع للطلبات</button>`;
@@ -982,7 +982,7 @@ async function orderWatch() {
   if (!r || !r.ok || !Array.isArray(r.data) || !r.data.length) return;
   const mx = r.data.reduce((m, o) => Math.max(m, +o.id || 0), 0);
   const top = r.data.filter(o => +o.id === mx)[0];
-  if (LASTOID !== null && mx > LASTOID && top) alarm('طلب جديد #' + mx + ' 🛒', (top.customer_name || '') + ' - ' + (top.total || 0) + ' ج.م', 'orders');
+  if (LASTOID !== null && mx > LASTOID && top) alarm('طلب جديد #' + ((top && top.order_no) || mx) + ' 🛒', (top.customer_name || '') + ' - ' + (top.total || 0) + ' ج.م', 'orders');
   LASTOID = mx;
 }
 setInterval(() => { if (!document.hidden && PIN) orderWatch(); }, 20000);

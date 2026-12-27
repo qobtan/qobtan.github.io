@@ -41,6 +41,7 @@ td.n,th.n{text-align:center;white-space:nowrap}td.i,th.i{text-align:center;width
 .ft b{display:block;color:#f5c945;font-size:17px;font-weight:800;margin-top:4px}.ft .c{margin-top:8px;direction:ltr;font-weight:700;letter-spacing:.5px;color:#fff}.ft small{display:block;margin-top:6px;color:#f5c945;letter-spacing:3px;font-size:11px;opacity:.85}
 .btns{display:flex;gap:8px;margin-top:12px}.btns button{flex:1;border:0;border-radius:12px;padding:13px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:#f5c945;color:#0b2a4a}
 .msg{text-align:center;padding:40px 10px;color:#6b7a8c}
+.low .tot{width:100%;min-width:0}@media screen and (max-width:520px){.low{grid-template-columns:1fr;gap:10px}.low .tot{order:1}.low .qr{order:2;display:flex;align-items:center;justify-content:center;gap:10px;padding:6px}.low .qr img{width:64px;height:64px;margin:0}.tot .g{font-size:15px;padding:12px 10px}}
 @media print{@page{size:210mm 248mm;margin:5mm}body{background:#fff;zoom:.78}.btns{display:none}.inv{box-shadow:none;border-radius:0}.wrap{padding:0;max-width:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body><div class="wrap" id="app"><div class="msg">بيحمّل الفاتورة...</div></div>
 <script>
@@ -53,12 +54,12 @@ const q=new URLSearchParams(location.search);const DEMO=q.get('demo')==='1';
   const app=document.getElementById('app');
   try{
     const r=DEMO?null:await fetch(U+'/rest/v1/rpc/get_invoice',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify({p_id:+q.get('id'),p_token:q.get('t')})});
-    const o=DEMO?{id:1042,customer_name:'أحمد محمد',phone:'01012345678',address:'شارع الجمهورية، بجوار مسجد النور',city:'الفيوم',payment:'cod',delivery_fee:25,total:330,slot_at:new Date(Date.now()+3600e3).toISOString(),created_at:new Date().toISOString(),items:[{id:3,name:'صابون مواعين بريلو ليمون 🍋',qty:2,price:110},{id:41,name:'معطر جو البنفسجي أوركيد وبنفسج وزهور 💜',qty:1,price:85}]}:(r.ok?await r.json():null);
+    const o=DEMO?{id:1042,order_no:'26-14',customer_name:'أحمد محمد',phone:'01012345678',address:'شارع الجمهورية، بجوار مسجد النور',city:'الفيوم',payment:'cod',delivery_fee:25,total:330,slot_at:new Date(Date.now()+3600e3).toISOString(),created_at:new Date().toISOString(),items:[{id:3,name:'صابون مواعين بريلو ليمون 🍋',qty:2,price:110},{id:41,name:'معطر جو البنفسجي أوركيد وبنفسج وزهور 💜',qty:1,price:85}]}:(r.ok?await r.json():null);
     if(!o){app.innerHTML='<div class="msg">الفاتورة مش موجودة أو اللينك غلط.</div>';return;}
     let PM=[];try{{const pr=await fetch(U+'/rest/v1/products?select=id,name,img',{headers:{apikey:K,Authorization:'Bearer '+K}});if(pr.ok)PM=await pr.json();};}catch(e){}
     const imgOf=i=>{const p=PM.find(x=>x.id===+i.id)||PM.find(x=>x.name===i.name);return p&&p.img?p.img:'logo.jpg';};
     const dp=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'2-digit',month:'2-digit',day:'2-digit'}).format(new Date(o.created_at)).replace(/-/g,'');
-    const NO='QB-'+dp+'-'+String(o.id).padStart(4,'0');
+    const NO=o.order_no?('QB-'+o.order_no):('QB-'+dp+'-'+String(o.id).padStart(4,'0'));
     const its=o.items||[];const sub=its.reduce((s,i)=>s+(+i.qty||0)*(+i.price||0),0);
     const fee=+o.delivery_fee||Math.max(0,(+o.total||0)-sub);
     const d=new Date(o.created_at).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'});
