@@ -471,12 +471,22 @@ function waLink() {
   return `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
 }
 function ready() { return lines().length > 0 && info.name.trim() && info.phone.trim() && info.address.trim(); }
+function cartShareTxt() {
+  const L = lines();
+  if (!L.length) return '';
+  let t = '🛒 سلة من منظفات القبطان:\n';
+  L.forEach(l => { t += '• ' + l.p.name + (l.c ? ' (' + l.c + ')' : '') + ' ×' + l.q + ' = ' + money(l.price * l.q) + '\n'; });
+  t += '\nإجمالي المنتجات: ' + money(total()) + '\n';
+  t += 'اطلب من هنا: https://qobtan.github.io';
+  return t;
+}
+function cartShareHref() { return 'https://wa.me/?text=' + encodeURIComponent(cartShareTxt()); }
 function cartView() {
   const L = lines();
   view.innerHTML = `<div class="sec"><span>سلتك</span><em>${count()} قطعة</em></div>` + (L.length === 0 ? '<div class="empty">السلة فاضية<br><button class="go" data-tab="shop">ارجع للمنتجات</button></div>' : `
   <div class="lines">${L.map(l => `<div class="l2">${l.img ? `<img src="${l.img}" alt="">` : ''}<div class="li"><b>${esc(l.p.name)}</b>${l.c ? `<span class="lo">${esc(l.p.opts.title)}: ${esc(l.c)}</span>` : ''}<span>${l.q} × ${money(l.price)}</span><span class="lt">${money(l.price * l.q)}</span></div>
   <div class="step"><button data-dec="${esc(l.k)}">−</button><bdi>${l.q}</bdi><button data-inc="${esc(l.k)}">+</button></div></div>`).join('')}</div>
-  ${wheelBanner()}<div class="sum"><div><span>عدد القطع</span><b>${count()}</b></div><div><span>إجمالي المنتجات</span><b>${money(total())}</b></div><div><span>خدمة توصيل${disc() ? ' (توصيل مجاني - دعوة أصدقاء)' : ''}</span><b>${money(FEE - disc())}</b></div>${WHEEL && WHEEL.open_prize && WHEEL.open_prize.kind === 'gift' ? `<div class="wcut gift"><span>🎁 هدية العجلة: ${esc(WHEEL.open_prize.label)}</span><b>مجاناً</b></div>` : ''}${wheelCut() ? `<div class="wcut"><span>🎡 خصم العجلة</span><b>-${money(wheelCut())}</b></div>` : ''}<div class="gt"><span>الإجمالي</span><b>${money(grand())}</b></div></div><div class="thx" style="text-align:center;color:#0b2a4a;font-weight:700;margin:8px 0">${THX}</div>
+  ${wheelBanner()}<div class="sum"><div><span>عدد القطع</span><b>${count()}</b></div><div><span>إجمالي المنتجات</span><b>${money(total())}</b></div><div><span>خدمة توصيل${disc() ? ' (توصيل مجاني - دعوة أصدقاء)' : ''}</span><b>${money(FEE - disc())}</b></div>${WHEEL && WHEEL.open_prize && WHEEL.open_prize.kind === 'gift' ? `<div class="wcut gift"><span>🎁 هدية العجلة: ${esc(WHEEL.open_prize.label)}</span><b>مجاناً</b></div>` : ''}${wheelCut() ? `<div class="wcut"><span>🎡 خصم العجلة</span><b>-${money(wheelCut())}</b></div>` : ''}<div class="gt"><span>الإجمالي</span><b>${money(grand())}</b></div></div><div class="thx" style="text-align:center;color:#0b2a4a;font-weight:700;margin:8px 0">${THX}</div><a href="${cartShareHref()}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;width:100%;margin:4px 0 10px;padding:11px;border-radius:14px;border:1.5px solid #c9a227;background:#fffaf0;color:#0b2a4a;font-weight:800;font-size:14px">📤 شارك السلة على واتساب</a>
   ${(PTS && PTS.on && PTS.egp >= 1) ? `<button type="button" data-pts="1" style="width:100%;margin:6px 0 10px;padding:11px;border-radius:14px;border:1.5px dashed #c9a227;background:#fffaf0;color:#0b2a4a;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer">${USEPTS ? ('✓ هتستخدم ' + PTS.egp + ' ج.م من نقاطك') : ('⭐ استخدم نقاطي (' + PTS.egp + ' ج.م خصم)')}</button>` : ''}${refNote()}<div class="sec"><span>بيانات التوصيل</span><em>الفيوم</em></div>
   <label class="f"><span>الاسم</span><input type="text" id="f-name" value="${esc(info.name)}" autocomplete="name"></label>
   <label class="f"><span>رقم التليفون</span><input type="tel" id="f-phone" value="${esc(info.phone)}" autocomplete="tel"></label>
