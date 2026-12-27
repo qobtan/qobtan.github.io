@@ -442,7 +442,15 @@ function ctl(p, isDet) {
   return n === 0 ? `<button class="add" data-add="${p.id}">أضف للسلة</button>`
     : `<div class="step"><button data-dec="${p.id}" aria-label="نقص">−</button><bdi>${n}</bdi><button data-inc="${p.id}" aria-label="زود">+</button></div>`;
 }
-const offOn = p => !!(p.offer && p.price > 0);
+const offOn = p => !!(p.offer && p.price > 0 && (!p.until || p.until > Date.now()));
+try { const st = document.createElement('style'); st.textContent = '.cdown{display:inline-block;margin:6px 0 0;padding:5px 10px;border-radius:10px;background:#fff6d9;border:1px solid #e9c964;color:#7a5c00;font-weight:800;font-size:12.5px}.offcd{position:absolute;bottom:6px;inset-inline-start:6px;z-index:4;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:900;color:#7a5c00;background:#fff6d9;border:1px solid #e9c964;white-space:nowrap}'; document.head.appendChild(st); } catch (e) {}
+function offLeft(ms) {
+  if (ms <= 0) return '';
+  const m = Math.floor(ms / 60000), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  if (d > 0) return 'باقي ' + d + ' يوم' + (h % 24 ? ' و' + (h % 24) + ' ساعة' : '');
+  if (h > 0) return 'باقي ' + h + ' ساعة' + (m % 60 ? ' و' + (m % 60) + ' دقيقة' : '');
+  return 'باقي ' + Math.max(1, m) + ' دقيقة';
+}
 function offPct(p) { return offOn(p) && p.old > p.price ? Math.round((1 - p.price / p.old) * 100) : 0; }
 function cardHtml(p) {
   const off = offOn(p), pct = offPct(p);
@@ -623,8 +631,8 @@ function detailView(p) {
   const rows = [['السعر', p.price > 0 ? money(p.price) : 'هيتأكد قريبًا']];
   if (p.detail) rows.push(['تفاصيل', p.detail]);
   view.innerHTML = `<button class="back" data-back="1">› رجوع للمنتجات</button>
-  <div class="dimg">${offOn(p) ? `<span class="offb offb2">عرض${offPct(p) > 0 ? ' −' + offPct(p) + '%' : ''}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(p.name)}">` : '<div class="ph"></div>'}</div>
-  <h2 class="dt">${esc(p.name)}</h2>${ratLine(p)}${rateWidget(p)}<div class="dp">${p.price > 0 ? `<b>${p.price}</b> ج.م${offOn(p) && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>
+  <div class="dimg">${offOn(p) ? `<span class="offb offb2">عرض${offPct(p) > 0 ? ' −' + offPct(p) + '%' : ''}</span>` : ''}${offOn(p) && p.until ? `<span class="offcd">${offLeft(p.until - Date.now())}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(p.name)}">` : '<div class="ph"></div>'}</div>
+  <h2 class="dt">${esc(p.name)}</h2>${ratLine(p)}${rateWidget(p)}<div class="dp">${p.price > 0 ? `<b>${p.price}</b> ج.م${offOn(p) && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${offOn(p) && p.until ? `<div class="cdown">⏳ ${offLeft(p.until - Date.now())} وينتهي العرض</div>` : ''}
   ${p.desc ? `<div class="dd">${String(p.desc.intro || '').split('\n').map(s => s.trim()).filter(Boolean).map(s => /^[✓•]/.test(s) ? `<p class="ck"><i>✓</i>${esc(s.replace(/^[✓•]\s*/, ''))}</p>` : `<p>${esc(s)}</p>`).join('')}${p.desc.pts.map(t => `<p class="ck"><i>✓</i>${esc(t)}</p>`).join('')}</div>` : ''}
   <div class="sum">${rows.map(r => `<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div>
   <div class="dctl">${ctl(p, true)}</div><button class="shr" data-share="${p.id}">مشاركة المنتج</button>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
@@ -953,7 +961,7 @@ async function liveProducts() {
     if (!r.ok) return;
     const rows = await r.json();
     if (!Array.isArray(rows) || !rows.length) return;
-    PRODUCTS = rows.map(x => ({ id: x.id, name: x.name, detail: x.detail || '', price: +x.price || 0, img: x.img || '', cat: normCat(x.cat), offer: x.offer === true, old: +x.old_price || 0, opts: (x.opts && Array.isArray(x.opts.choices) && x.opts.choices.length) ? { title: x.opts.title || 'الاختيار', choices: x.opts.choices.map(String) } : null, desc: (x.intro || (Array.isArray(x.pts) && x.pts.length)) ? { intro: x.intro || '', pts: Array.isArray(x.pts) ? x.pts : [] } : null }));
+    PRODUCTS = rows.map(x => ({ id: x.id, name: x.name, detail: x.detail || '', until: x.offer_until ? +new Date(x.offer_until) : 0, price: (x.offer === true && x.offer_until && +new Date(x.offer_until) <= Date.now() && +x.old_price > 0) ? +x.old_price : (+x.price || 0), img: x.img || '', cat: normCat(x.cat), offer: x.offer === true, old: +x.old_price || 0, opts: (x.opts && Array.isArray(x.opts.choices) && x.opts.choices.length) ? { title: x.opts.title || 'الاختيار', choices: x.opts.choices.map(String) } : null, desc: (x.intro || (Array.isArray(x.pts) && x.pts.length)) ? { intro: x.intro || '', pts: Array.isArray(x.pts) ? x.pts : [] } : null }));
     store.set('liveProducts', PRODUCTS); cartSync(1); loadRatings().then(() => { if (tab === 'shop') render(true); }); loadMyRatings();
     applyPend();
     render(true);

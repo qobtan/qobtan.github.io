@@ -237,6 +237,9 @@ function card(p) {
   <label class="lbl">السعر قبل الخصم (ج.م) — اختياري</label>
   <input type="number" class="f-old" min="0" step="1" value="${p.old_price ? +p.old_price : ''}" placeholder="مثال: 120">
   <div class="hint2" style="margin-top:4px">لو كتبت السعر القديم، العميل هيشوفه مشطوب جنب السعر الحالي.</div>
+  <label class="lbl">العرض ينتهي امتى؟ (اختياري)</label>
+  <input type="datetime-local" class="f-until" value="${p.offer_until ? new Date(p.offer_until).toISOString().slice(0,16) : ''}">
+  <div class="hint2" style="margin-top:4px">لو سيبتها فاضية العرض يفضل مفتوح. لو حددت وقت، العميل يشوف عدّاد تنازلي، ولما يخلص السعر يرجع تلقائي والشارة تختفي.</div>
   <label class="lbl">القسم</label>
   <select class="f-cat"><option value="منظفات"${(p.cat || 'منظفات') === 'منظفات' ? ' selected' : ''}>🧴 منظفات</option><option value="عطور"${p.cat === 'عطور' ? ' selected' : ''}>🪔 عطور وبخور</option><option value="شخصية"${p.cat === 'شخصية' ? ' selected' : ''}>🧼 العناية الشخصية</option></select>
   <label class="lbl">تفاصيل قصيرة (مثال: 4 لتر) — اختياري</label>
@@ -286,7 +289,9 @@ async function saveCard(el) {
   const rc = await rpc('admin_set_cat', { p_pin: PIN, p_id: id, p_cat: catv }).catch(() => null);
   const offel = el.querySelector('.f-off'), oldel = el.querySelector('.f-old');
   const offv = !!(offel && offel.checked), oldv = (oldel && +oldel.value) || 0;
-  await rpc('admin_set_offer', { p_pin: PIN, p_id: id, p_offer: offv, p_old: oldv }).catch(() => null);
+  const unel = el.querySelector('.f-until');
+  const untilv = (unel && unel.value) ? new Date(unel.value).toISOString() : null;
+  await rpc('admin_set_offer', { p_pin: PIN, p_id: id, p_offer: offv, p_old: oldv, p_until: untilv }).catch(() => null);
   const changed = r && r.ok && Array.isArray(r.data) ? r.data.length : 0;
   if (changed > 0) {
     const row = rows.find(x => x.id === id);
