@@ -480,13 +480,13 @@ function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); loadPoints(); }
   const showTiles = !CATON && !q.trim();
-  view.innerHTML = `<button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان — إيه أنسب حاجة ليك؟</button>
+  view.innerHTML = `${CATON ? '' : `<button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان — إيه أنسب حاجة ليك؟</button>`}
   ${wheelBanner()}${loyaltyCard()}${pointsCard()}
-  ${showTiles ? tilesBlock() : `<div class="backrow"><button type="button" class="go ghost" data-back="1">‹ كل الأقسام</button><span class="seccur">${esc(CAT)}</span></div><div class="grid" id="grid"></div><div id="empty"></div>`}
+  ${showTiles ? tilesBlock() : `<div class="grid" id="grid"></div><div id="empty"></div>`}
   ${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
   const qi = $('#q');
   if (qi) qi.addEventListener('input', e => { q = e.target.value; shop(); const n = $('#q'); if (n) { n.focus(); n.setSelectionRange(q.length, q.length); } });
-  view.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => { CAT = b.dataset.cat; CATON = true; q = ''; shop(); }));
+  view.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => { CAT = b.dataset.cat; CATON = true; q = ''; try { history.pushState({ c: CAT }, ''); } catch (e) {} shop(); }));
   const bk = view.querySelector('[data-back]'); if (bk) bk.addEventListener('click', () => { CATON = false; shop(); });
   if (!showTiles) shopGrid();
 }
@@ -663,7 +663,7 @@ function detailView(p) {
 }
 function openP(id) { det = id; SEL = ''; history.pushState({ d: id }, ''); render(); scrollTo(0, 0); const p = PRODUCTS.find(x => x.id === id); if (p) warmShare(p); }
 function closeP() { det = null; render(); }
-addEventListener('popstate', () => { if (det !== null) closeP(); });
+addEventListener('popstate', () => { if (det !== null) { closeP(); return; } if (CATON) { CATON = false; CAT = 'منظفات'; q = ''; tab = 'shop'; shop(); scrollTo(0, 0); } });
 let MYO = store.get('myorders', []);
 let MYDATA = null, MYERR = false;
 const RATE = {};
