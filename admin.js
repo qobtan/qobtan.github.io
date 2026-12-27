@@ -1912,21 +1912,34 @@ function speakDaySummary() {
   const txt = daySummaryText();
   const box = document.getElementById('sumtxt');
   if (box) box.textContent = txt;
+  const btn = document.getElementById('sum-speak');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ بجهّز الصوت...'; }
+  const done = () => { if (btn) { btn.disabled = false; btn.textContent = '🔊 اسمع ملخص النهاردة'; } };
+  const play = b => {
+    try {
+      const u = URL.createObjectURL(b);
+      const a = new Audio(u);
+      a.onended = () => { try { URL.revokeObjectURL(u); } catch (e) {} };
+      const pr = a.play();
+      if (pr && pr.catch) pr.catch(() => fallbackSpeak(txt));
+    } catch (e) { fallbackSpeak(txt); }
+  };
   try {
-    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-      if (box) box.textContent = txt + '  —  (الصوت مش متاح على الجهاز ده، الملخص مكتوب هنا)';
-      return;
-    }
+    fetch(SUPA_URL + '/functions/v1/push', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON }, body: JSON.stringify({ tts: true, text: txt }) })
+      .then(r => { if (!r.ok) throw new Error('x'); return r.blob(); })
+      .then(b => { play(b); done(); })
+      .catch(() => { fallbackSpeak(txt); done(); });
+  } catch (e) { fallbackSpeak(txt); done(); }
+}
+function fallbackSpeak(txt) {
+  try {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(txt);
-    u.lang = 'ar-EG'; u.rate = 0.95; u.pitch = 1;
-    const vs = speechSynthesis.getVoices() || [];
-    const ar = vs.filter(v => /^ar/i.test(v.lang))[0];
+    const u = new SpeechSynthesisUtterance(txt); u.lang = 'ar-EG'; u.rate = 0.95;
+    const ar = (speechSynthesis.getVoices() || []).filter(v => /^ar/i.test(v.lang))[0];
     if (ar) u.voice = ar;
     speechSynthesis.speak(u);
-  } catch (e) {
-    if (box) box.textContent = txt + '  —  (حصلت مشكلة في تشغيل الصوت، الملخص مكتوب هنا)';
-  }
+  } catch (e) {}
 }
 function daySummaryHtml() {
   return '<div style="margin:18px 0 8px;font-weight:800;color:#0b2a4a">🔊 ملخص اليوم بالصوت</div>' +
