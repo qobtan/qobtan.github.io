@@ -50,8 +50,9 @@ function loyaltyCard() {
 function pointsCard() {
   if (!PTS || !PTS.on) return '';
   const n = +PTS.points || 0;
-  const te = +PTS.to_egp || 10;
-  const sub = n >= te ? ('تساوي ' + PTS.egp + ' ج.م خصم') : ('فاضل ' + PTS.need + ' نقطة وتاخد ١ ج.م خصم');
+  const te = +PTS.to_egp || 0;
+  if (n <= 0 || te <= 0) return '';
+  const sub = n >= te ? ('تساوي ' + Math.floor(n / te) + ' ج.م خصم') : ('فاضل ' + (te - n) + ' نقطة وتاخد ١ ج.م خصم');
   return '<div class="ptcard"><b>⭐ نقاطك: ' + n + '</b><small>' + sub + '</small></div>';
 }
 async function loadPoints() {
@@ -443,7 +444,7 @@ function ctl(p, isDet) {
     : `<div class="step"><button data-dec="${p.id}" aria-label="نقص">−</button><bdi>${n}</bdi><button data-inc="${p.id}" aria-label="زود">+</button></div>`;
 }
 const offOn = p => !!(p.offer && p.price > 0 && (!p.until || p.until > Date.now()));
-try { const st = document.createElement('style'); st.textContent = '.dimg{position:relative;background:transparent;text-align:center;border-radius:14px;overflow:hidden}.dimg img{display:inline-block;width:auto;max-width:100%;max-height:66vh;height:auto;object-fit:contain;background:#fff;border-radius:14px}.pw img{object-fit:cover}.tiles{display:grid;gap:14px;margin:10px 0 6px}.tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 12px;border-radius:22px;background:linear-gradient(160deg,#12253f,#0a1729);border:1px solid rgba(201,162,39,.45);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)}.tile svg{width:66px;height:66px}.tile b{font-size:18px;font-weight:800}.tile span{font-size:12px;color:#9fb0c7}.backrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}.seccur{font-size:13px;font-weight:800;color:#c9a227}.cdown{display:block;text-align:right;clear:both;margin:6px 0 0;padding:5px 10px;border-radius:10px;background:#fff6d9;border:1px solid #e9c964;color:#7a5c00;font-weight:800;font-size:12.5px}.cd2{margin:2px 0 6px;font-size:11.5px;font-weight:800;color:#8a6a10}.offcd{position:absolute;bottom:8px;inset-inline-start:8px;z-index:4;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:900;color:#7a5c00;background:#fff6d9;border:1px solid #e9c964;white-space:nowrap}'; document.head.appendChild(st); } catch (e) {}
+try { const st = document.createElement('style'); st.textContent = '.dimg{position:relative;background:transparent;text-align:center;border-radius:14px;overflow:hidden}.dimg img{display:inline-block;width:auto;max-width:100%;max-height:66vh;height:auto;object-fit:contain;background:#fff;border-radius:14px}.pw img{object-fit:cover}.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 8px}.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;aspect-ratio:1/1;padding:8px 4px;border-radius:18px;background:linear-gradient(160deg,#12253f,#0a1729);border:1px solid rgba(201,162,39,.5);color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.35)}.tile svg{width:52px;height:52px}.tile b{font-size:13px;font-weight:800;text-align:center;line-height:1.3}.backrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}.seccur{font-size:13px;font-weight:800;color:#c9a227}.cdown{display:block;text-align:right;clear:both;margin:6px 0 0;padding:5px 10px;border-radius:10px;background:#fff6d9;border:1px solid #e9c964;color:#7a5c00;font-weight:800;font-size:12.5px}.cd2{margin:2px 0 6px;font-size:11.5px;font-weight:800;color:#8a6a10}.offcd{position:absolute;bottom:8px;inset-inline-start:8px;z-index:4;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:900;color:#7a5c00;background:#fff6d9;border:1px solid #e9c964;white-space:nowrap}'; document.head.appendChild(st); } catch (e) {}
 function offLeft(ms) {
   if (ms <= 0) return '';
   const m = Math.floor(ms / 60000), h = Math.floor(m / 60), d = Math.floor(h / 24);
@@ -469,8 +470,8 @@ function shop() {
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); loadPoints(); }
   const showTiles = !CATON && !q.trim();
   view.innerHTML = `<div class="search"><input type="search" id="q" placeholder="دوّر على منتج..." value="${esc(q)}"></div><button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px">🤖 اسأل القبطان — إيه أنسب حاجة ليك؟</button>
-  ${PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span>🔥 عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : ''}${wheelBanner()}${loyaltyCard()}${pointsCard()}
-  ${showTiles ? `<div class="sec"><span>اختار القسم</span><em>${CATS.length} أقسام</em></div><div class="tiles">${CATS.map(c => `<button type="button" class="tile" data-cat="${c[0]}">${TILE_ICONS[c[0]] || ''}<b>${c[1].replace(/\s*\S+$/, '')}</b><span>${TILE_TXT[c[0]] || ''}</span></button>`).join('')}</div>` : `<div class="backrow"><button type="button" class="go ghost" data-back="1">‹ كل الأقسام</button><span class="seccur">${esc(CAT)}</span></div><div class="grid" id="grid"></div><div id="empty"></div>`}
+  ${wheelBanner()}${loyaltyCard()}${pointsCard()}
+  ${showTiles ? `<div class="sec"><span>اختار القسم</span><em>${CATS.length} أقسام</em></div><div class="tiles">${CATS.map(c => `<button type="button" class="tile" data-cat="${c[0]}">${TILE_ICONS[c[0]] || ''}<b>${c[1].replace(/\s*\S+$/, '')}</b></button>`).join('')}</div>${PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span>🔥 عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : ''}` : `<div class="backrow"><button type="button" class="go ghost" data-back="1">‹ كل الأقسام</button><span class="seccur">${esc(CAT)}</span></div><div class="grid" id="grid"></div><div id="empty"></div>`}
   ${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
   const qi = $('#q');
   qi.addEventListener('input', e => { q = e.target.value; shop(); const n = $('#q'); if (n) { n.focus(); n.setSelectionRange(q.length, q.length); } });
