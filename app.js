@@ -443,7 +443,7 @@ function ctl(p, isDet) {
     : `<div class="step"><button data-dec="${p.id}" aria-label="نقص">−</button><bdi>${n}</bdi><button data-inc="${p.id}" aria-label="زود">+</button></div>`;
 }
 const offOn = p => !!(p.offer && p.price > 0 && (!p.until || p.until > Date.now()));
-try { const st = document.createElement('style'); st.textContent = '.dimg{position:relative}.dimg img{display:block;width:100%;height:auto;object-fit:cover}.cdown{display:block;text-align:right;clear:both;margin:6px 0 0;padding:5px 10px;border-radius:10px;background:#fff6d9;border:1px solid #e9c964;color:#7a5c00;font-weight:800;font-size:12.5px}.offcd{position:absolute;bottom:8px;inset-inline-start:8px;z-index:4;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:900;color:#7a5c00;background:#fff6d9;border:1px solid #e9c964;white-space:nowrap}'; document.head.appendChild(st); } catch (e) {}
+try { const st = document.createElement('style'); st.textContent = '.dimg{position:relative}.dimg img{display:block;width:100%;height:auto;object-fit:cover}.cdown{display:block;text-align:right;clear:both;margin:6px 0 0;padding:5px 10px;border-radius:10px;background:#fff6d9;border:1px solid #e9c964;color:#7a5c00;font-weight:800;font-size:12.5px}.cd2{margin:2px 0 6px;font-size:11.5px;font-weight:800;color:#8a6a10}.offcd{position:absolute;bottom:8px;inset-inline-start:8px;z-index:4;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:900;color:#7a5c00;background:#fff6d9;border:1px solid #e9c964;white-space:nowrap}'; document.head.appendChild(st); } catch (e) {}
 function offLeft(ms) {
   if (ms <= 0) return '';
   const m = Math.floor(ms / 60000), h = Math.floor(m / 60), d = Math.floor(h / 24);
@@ -454,8 +454,8 @@ function offLeft(ms) {
 function offPct(p) { return offOn(p) && p.old > p.price ? Math.round((1 - p.price / p.old) * 100) : 0; }
 function cardHtml(p) {
   const off = offOn(p), pct = offPct(p);
-  return `<div class="card${pq(p) > 0 ? ' in' : ''}${off ? ' off' : ''}" data-open="${p.id}"><div class="pw">${off ? `<span class="offb">عرض${pct > 0 ? ' −' + pct + '%' : ''}</span>` : ''}${off && p.until ? `<span class="offcd">${offLeft(p.until - Date.now())}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(p.name)}">` : '<div class="ph"></div>'}</div>
-  <div class="t">${esc(p.name)}</div>${ratLine(p)}${(()=>{const l=p.desc?String(p.desc.intro||'').split('\n').map(s=>s.trim()).filter(Boolean)[0]||'':'';return l?`<div class="ds">${esc(l.replace(/^[✓•]\s*/,''))}</div>`:''})()}${p.detail && p.price > 0 ? `<div class="sz">${esc(p.detail)}</div>` : ''}<div class="more">التفاصيل ‹</div><div class="pr">${p.price > 0 ? `<b>${p.price}</b> ج.م${off && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${ctl(p)}</div>`;
+  return `<div class="card${pq(p) > 0 ? ' in' : ''}${off ? ' off' : ''}" data-open="${p.id}"><div class="pw">${off ? `<span class="offb">عرض${pct > 0 ? ' −' + pct + '%' : ''}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(p.name)}">` : '<div class="ph"></div>'}</div>
+  <div class="t">${esc(p.name)}</div>${ratLine(p)}${(()=>{const l=p.desc?String(p.desc.intro||'').split('\n').map(s=>s.trim()).filter(Boolean)[0]||'':'';return l?`<div class="ds">${esc(l.replace(/^[✓•]\s*/,''))}</div>`:''})()}${p.detail && p.price > 0 ? `<div class="sz">${esc(p.detail)}</div>` : ''}<div class="more">التفاصيل ‹</div><div class="pr">${p.price > 0 ? `<b>${p.price}</b> ج.م${off && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${off && p.until ? `<div class="cd2">⏳ ${offLeft(p.until - Date.now())}</div>` : ''}${ctl(p)}</div>`;
 }
 function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
