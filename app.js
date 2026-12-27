@@ -480,7 +480,7 @@ function tilesMore(){
 function tilesBlock(){ return tilesOnly() + tilesMore(); }
 
 function catStrip(){
-  return `<div class="catstrip">` + CATS.map(c => { const em = CATEMO[c[0]] || '\u{1F6CD}\u{FE0F}'; const on = normCat(c[0]) === CAT; return `<button type="button" class="cchip${on ? ' on' : ''}" data-cat="${c[0]}"><span class="ce">${em}</span>${c[1].replace(/\s*\S+$/, '')}</button>`; }).join('') + `</div>`;
+  return `<div class="ctiles">` + CATS.map(c => { const em = CATEMO[c[0]] || '\u{1F6CD}\u{FE0F}'; const on = normCat(c[0]) === CAT; const t = tileImg(c[0]); return `<button type="button" class="ctile${on ? ' on' : ''}" data-cat="${c[0]}"><span class="emc"><span class="emo">${em}</span></span><b>${c[1].replace(/\s*\S+$/, '')}</b><small>${t.n} منتج</small></button>`; }).join('') + `</div>`;
 }
 
 function shop() {
