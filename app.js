@@ -474,8 +474,8 @@ function tilesOnly(){
 }
 function tilesMore(){
   const off = PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px"><path d="M12 2s5 4.3 5 9a5 5 0 0 1-10 0c0-1.6.6-2.9 1.4-3.9.6.9 1 1.9 1.8 2.5-.2-2 .8-5.2 1.8-7.6z" fill="#f5c945"/></svg> عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : '';
-  const fill = `<div class="sec"><span>منتجات نضيفة</span><em>${PRODUCTS.length} منتج</em></div><div class="fgrid">` + PRODUCTS.slice(0,6).map(cardHtml).join('') + `</div>`;
-  return off + fill;
+  const n = PRODUCTS.filter(p => normCat(p.cat) === 'منظفات').length;
+  return off + `<div class="sec"><span>منتجات المنظفات</span><em>${n} منتج</em></div><div class="grid" id="grid"></div><div id="empty"></div>`;
 }
 function tilesBlock(){ return tilesOnly() + tilesMore(); }
 
@@ -495,7 +495,8 @@ function shop() {
   if (qi) qi.addEventListener('input', e => { q = e.target.value; shop(); const n = $('#q'); if (n) { n.focus(); n.setSelectionRange(q.length, q.length); } });
   view.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => { const was = CATON; CAT = b.dataset.cat; CATON = true; q = ''; try { if (was) history.replaceState({ c: CAT }, ''); else history.pushState({ c: CAT }, ''); } catch (e) {} shop(); }));
   const bk = view.querySelector('[data-back]'); if (bk) bk.addEventListener('click', () => { CATON = false; shop(); });
-  if (!showTiles) shopGrid();
+  if (showTiles) { const g = $('#grid'); if (g) { const list = PRODUCTS.filter(p => normCat(p.cat) === 'منظفات'); g.innerHTML = list.map(cardHtml).join(''); const em = $('#empty'); if (em) em.innerHTML = list.length ? '' : '<div class="empty">مفيش منتجات في القسم ده لسه</div>'; } }
+  else shopGrid();
 }
 function shopGrid() {
   const list = PRODUCTS.filter(p => (CAT === 'الكل' || normCat(p.cat) === CAT) && (!q.trim() || p.name.includes(q.trim())));
