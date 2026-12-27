@@ -469,24 +469,31 @@ let CATON = false;
 
 function tileImg(cat){ const ps = PRODUCTS.filter(p => normCat(p.cat) === cat); const w = ps.find(p => p.img); return {img:(w && w.img) || 'logo.jpg', n:ps.length}; }
 const CATEMO = { 'منظفات': '\u{1F9F4}', 'عطور': '\u{1FA94}', 'شخصية': '\u{1F9FC}' };
-function tilesBlock(){
-  const tiles = `<div class="tiles">` + CATS.map(c => { const t = tileImg(c[0]); const em = CATEMO[c[0]] || '\u{1F6CD}\u{FE0F}'; return `<button type="button" class="tile tileE" data-cat="${c[0]}"><span class="emc"><span class="emo">${em}</span></span><b>${c[1].replace(/\s*\S+$/, '')}</b><small>${t.n} منتج</small></button>`; }).join('') + `</div>`;
+function tilesOnly(){
+  return `<div class="tiles">` + CATS.map(c => { const t = tileImg(c[0]); const em = CATEMO[c[0]] || '\u{1F6CD}\u{FE0F}'; return `<button type="button" class="tile tileE" data-cat="${c[0]}"><span class="emc"><span class="emo">${em}</span></span><b>${c[1].replace(/\s*\S+$/, '')}</b><small>${t.n} منتج</small></button>`; }).join('') + `</div>`;
+}
+function tilesMore(){
   const off = PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px"><path d="M12 2s5 4.3 5 9a5 5 0 0 1-10 0c0-1.6.6-2.9 1.4-3.9.6.9 1 1.9 1.8 2.5-.2-2 .8-5.2 1.8-7.6z" fill="#f5c945"/></svg> عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : '';
   const fill = `<div class="sec"><span>منتجات نضيفة</span><em>${PRODUCTS.length} منتج</em></div><div class="fgrid">` + PRODUCTS.slice(0,6).map(cardHtml).join('') + `</div>`;
-  return tiles + off + fill;
+  return off + fill;
+}
+function tilesBlock(){ return tilesOnly() + tilesMore(); }
+
+function catStrip(){
+  return `<div class="catstrip">` + CATS.map(c => { const em = CATEMO[c[0]] || '\u{1F6CD}\u{FE0F}'; const on = normCat(c[0]) === CAT; return `<button type="button" class="cchip${on ? ' on' : ''}" data-cat="${c[0]}"><span class="ce">${em}</span>${c[1].replace(/\s*\S+$/, '')}</button>`; }).join('') + `</div>`;
 }
 
 function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); loadPoints(); }
   const showTiles = !CATON && !q.trim();
-  view.innerHTML = `${CATON ? '' : `<button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان — إيه أنسب حاجة ليك؟</button>`}
+  view.innerHTML = `${showTiles ? tilesOnly() : ''}${CATON ? '' : `<button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان — إيه أنسب حاجة ليك؟</button>`}
   ${wheelBanner()}${loyaltyCard()}${pointsCard()}
-  ${showTiles ? tilesBlock() : `<div class="grid" id="grid"></div><div id="empty"></div>`}
+  ${showTiles ? tilesMore() : catStrip() + `<div class="grid" id="grid"></div><div id="empty"></div>`}
   ${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
   const qi = $('#q');
   if (qi) qi.addEventListener('input', e => { q = e.target.value; shop(); const n = $('#q'); if (n) { n.focus(); n.setSelectionRange(q.length, q.length); } });
-  view.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => { CAT = b.dataset.cat; CATON = true; q = ''; try { history.pushState({ c: CAT }, ''); } catch (e) {} shop(); }));
+  view.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => { const was = CATON; CAT = b.dataset.cat; CATON = true; q = ''; try { if (was) history.replaceState({ c: CAT }, ''); else history.pushState({ c: CAT }, ''); } catch (e) {} shop(); }));
   const bk = view.querySelector('[data-back]'); if (bk) bk.addEventListener('click', () => { CATON = false; shop(); });
   if (!showTiles) shopGrid();
 }
