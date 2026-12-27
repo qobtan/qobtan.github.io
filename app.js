@@ -775,7 +775,7 @@ function ordersView() {
       const steps = SI.map((s, i) => '<div class="stp' + (i < idx ? ' done' : i === idx ? ' cur' : '') + '"><i style="color:' + (i <= idx ? GOLD : GREY) + '">' + (i < idx ? '✓' : s[0]) + '</i><span style="color:' + (i <= idx ? GOLD : GREY) + '">' + s[1] + '</span></div>').join('');
       const bar = o.status === 'canceled' ? '<div class="stps2"><div class="stp cur" style="flex:1;color:#b3261e;font-size:14px">✕ الأوردر ملغي</div></div>' : '<div class="stps2" style="--n:' + idx + '">' + steps + '</div>';
       const its = (o.items || []).map(it => { const p = PRODUCTS.find(x => x.id === it.id); return '<div class="l3">' + (p && p.img ? '<img src="' + p.img + '" alt="">' : '<div class="ph"></div>') + '<div class="li3"><b>' + esc(it.name) + '</b><span class="q">الكمية ' + it.qty + ' × ' + money(it.price) + '</span></div><div class="lt3">' + money(it.qty * it.price) + '</div></div>'; }).join('');
-      return '<div class="mo2"><div class="mh2"><div><small>رقم الطلب</small><b>#' + (o.order_no || o.id) + '</b></div><span class="chip s-' + esc(o.status) + '">' + esc(MYST[o.status] || o.status) + '</span></div><div class="md2">🗓 ' + esc(fmtDate(o.created_at)) + '</div>' + bar + '<div class="sh">المنتجات</div><div class="lines3">' + its + '</div><div class="sum2"><div><span>إجمالي المنتجات</span><b>' + money(+o.subtotal || (+o.total - +o.delivery_fee)) + '</b></div><div><span>خدمة التوصيل</span><b>' + money(+o.delivery_fee) + '</b></div><div class="gt2"><span>الإجمالي</span><b>' + money(+o.total) + '</b></div></div><div class="pay2">' + (o.payment === 'vodafone' ? '📱' : '💵') + ' الدفع: ' + payLabel(o.payment) + '</div>' + (o.status !== 'canceled' ? '<button type="button" class="go ghost" data-reorder="' + o.id + '" style="width:100%;margin-top:8px">🔁 اطلب تاني</button>' + invBtn(o) : '') + '</div>';
+      return '<div class="mo2"><div class="mh2"><div><small>رقم الطلب</small><b>#' + (o.order_no || o.id) + '</b></div><span class="chip s-' + esc(o.status) + '">' + esc(MYST[o.status] || o.status) + '</span></div>' + (o.status === 'shipping' ? '<button class="go" data-recv="' + o.id + '" style="width:100%;margin:8px 0 0;border:0;cursor:pointer">استلمت الطلب ✅</button>' : '') + '<div class="md2">🗓 ' + esc(fmtDate(o.created_at)) + '</div>' + bar + '<div class="sh">المنتجات</div><div class="lines3">' + its + '</div><div class="sum2"><div><span>إجمالي المنتجات</span><b>' + money(+o.subtotal || (+o.total - +o.delivery_fee)) + '</b></div><div><span>خدمة التوصيل</span><b>' + money(+o.delivery_fee) + '</b></div><div class="gt2"><span>الإجمالي</span><b>' + money(+o.total) + '</b></div></div><div class="pay2">' + (o.payment === 'vodafone' ? '📱' : '💵') + ' الدفع: ' + payLabel(o.payment) + '</div>' + (o.status !== 'canceled' ? '<button type="button" class="go ghost" data-reorder="' + o.id + '" style="width:100%;margin-top:8px">🔁 اطلب تاني</button>' + invBtn(o) : '') + '</div>';
     }).join('') + '<div class="thx" style="text-align:center;color:#0b2a4a;font-weight:700;margin:12px 0">' + THX + '</div>';
   }
   view.innerHTML = h;
@@ -957,6 +957,7 @@ document.addEventListener('click', e => {
   else if (t.dataset.ratep) { rateProduct(+t.dataset.ratep, +t.dataset.stars); }
   else if (t.dataset.pts) { USEPTS = !USEPTS; render(true); }
   else if (t.dataset.reorder) { reorder(+t.dataset.reorder); }
+  else if (t.dataset.recv) { confirmReceived(+t.dataset.recv, t); }
   else if (t.dataset.ask) { ASKT = { q: '', ans: null }; tab = 'ask'; render(); scrollTo(0, 0); }
   else if (t.dataset.askgo) {
     const q = ($('#askq') || {}).value || '';
@@ -1444,3 +1445,20 @@ document.addEventListener('click', e => { const a = e.target && e.target.closest
     e.preventDefault(); e.stopPropagation(); open(im.src);
   }, true);
 })();
+
+/* ===== تأكيد استلام العميل ===== */
+async function confirmReceived(id, btn) {
+  const m = (MYO || []).find(x => +x.id === +id);
+  if (!m) return;
+  if (!confirm('أكد إنك استلمت الطلب؟')) return;
+  const old = btn.textContent; btn.disabled = true; btn.textContent = 'بيتأكد...';
+  try {
+    const r = await fetch(SUPA_URL + '/rest/v1/rpc/order_confirm_received', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: +id, p_token: m.token }) });
+    let d = null; try { d = await r.json(); } catch (e) {}
+    if (!r.ok || !d || !d.ok) throw new Error((d && d.err) || 'x');
+    MYDATA = null; render(true); loadMyOrders();
+  } catch (e) {
+    btn.disabled = false; btn.textContent = old;
+    alert('مش قادرين نأكد الاستلام دلوقتي. لو الاستلام حصل كلمنا على واتساب.');
+  }
+}
