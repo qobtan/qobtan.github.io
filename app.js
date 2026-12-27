@@ -443,7 +443,7 @@ function ctl(p, isDet) {
     : `<div class="step"><button data-dec="${p.id}" aria-label="نقص">−</button><bdi>${n}</bdi><button data-inc="${p.id}" aria-label="زود">+</button></div>`;
 }
 const offOn = p => !!(p.offer && p.price > 0 && (!p.until || p.until > Date.now()));
-try { const st = document.createElement('style'); st.textContent = '.dimg{position:relative;background:transparent;text-align:center;border-radius:14px;overflow:hidden}.dimg img{display:inline-block;width:auto;max-width:100%;max-height:66vh;height:auto;object-fit:contain;background:#fff;border-radius:14px}.pw img{object-fit:cover}.cdown{display:block;text-align:right;clear:both;margin:6px 0 0;padding:5px 10px;border-radius:10px;background:#fff6d9;border:1px solid #e9c964;color:#7a5c00;font-weight:800;font-size:12.5px}.cd2{margin:2px 0 6px;font-size:11.5px;font-weight:800;color:#8a6a10}.offcd{position:absolute;bottom:8px;inset-inline-start:8px;z-index:4;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:900;color:#7a5c00;background:#fff6d9;border:1px solid #e9c964;white-space:nowrap}'; document.head.appendChild(st); } catch (e) {}
+try { const st = document.createElement('style'); st.textContent = '.dimg{position:relative;background:transparent;text-align:center;border-radius:14px;overflow:hidden}.dimg img{display:inline-block;width:auto;max-width:100%;max-height:66vh;height:auto;object-fit:contain;background:#fff;border-radius:14px}.pw img{object-fit:cover}.tiles{display:grid;gap:14px;margin:10px 0 6px}.tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 12px;border-radius:22px;background:linear-gradient(160deg,#12253f,#0a1729);border:1px solid rgba(201,162,39,.45);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)}.tile svg{width:66px;height:66px}.tile b{font-size:18px;font-weight:800}.tile span{font-size:12px;color:#9fb0c7}.backrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}.seccur{font-size:13px;font-weight:800;color:#c9a227}.cdown{display:block;text-align:right;clear:both;margin:6px 0 0;padding:5px 10px;border-radius:10px;background:#fff6d9;border:1px solid #e9c964;color:#7a5c00;font-weight:800;font-size:12.5px}.cd2{margin:2px 0 6px;font-size:11.5px;font-weight:800;color:#8a6a10}.offcd{position:absolute;bottom:8px;inset-inline-start:8px;z-index:4;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:900;color:#7a5c00;background:#fff6d9;border:1px solid #e9c964;white-space:nowrap}'; document.head.appendChild(st); } catch (e) {}
 function offLeft(ms) {
   if (ms <= 0) return '';
   const m = Math.floor(ms / 60000), h = Math.floor(m / 60), d = Math.floor(h / 24);
@@ -457,14 +457,26 @@ function cardHtml(p) {
   return `<div class="card${pq(p) > 0 ? ' in' : ''}${off ? ' off' : ''}" data-open="${p.id}"><div class="pw">${off ? `<span class="offb">عرض${pct > 0 ? ' −' + pct + '%' : ''}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(p.name)}">` : '<div class="ph"></div>'}</div>
   <div class="t">${esc(p.name)}</div>${ratLine(p)}${(()=>{const l=p.desc?String(p.desc.intro||'').split('\n').map(s=>s.trim()).filter(Boolean)[0]||'':'';return l?`<div class="ds">${esc(l.replace(/^[✓•]\s*/,''))}</div>`:''})()}${p.detail && p.price > 0 ? `<div class="sz">${esc(p.detail)}</div>` : ''}<div class="more">التفاصيل ‹</div><div class="pr">${p.price > 0 ? `<b>${p.price}</b> ج.م${off && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${off && p.until ? `<div class="cd2">⏳ ${offLeft(p.until - Date.now())}</div>` : ''}${ctl(p)}</div>`;
 }
+const TILE_ICONS = {
+ 'منظفات': '<svg viewBox="0 0 64 64" fill="none" stroke="#c9a227" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M26 6h12v7H26z"/><path d="M24 13h16v6l4 6v29a5 5 0 0 1-5 5H25a5 5 0 0 1-5-5V25l4-6z"/><path d="M20 33h24"/><circle cx="32" cy="43" r="5.5"/></svg>',
+ 'عطور': '<svg viewBox="0 0 64 64" fill="none" stroke="#c9a227" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M20 42h24l-3 12H23z"/><path d="M23 42c0-7 4-11 9-11s9 4 9 11"/><path d="M32 26c-3-4 2-7 0-11"/><path d="M40 24c-2-4 2-6 0-10"/><path d="M16 54h32"/></svg>',
+ 'شخصية': '<svg viewBox="0 0 64 64" fill="none" stroke="#c9a227" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><rect x="13" y="31" width="38" height="20" rx="9"/><circle cx="26" cy="20" r="5"/><circle cx="39" cy="16" r="3.5"/><path d="M21 39h22"/></svg>'
+};
+const TILE_TXT = { 'منظفات': 'صابون · جل · مساحيق', 'عطور': 'بخور · معطرات', 'شخصية': 'صابون · عناية' };
+let CATON = false;
 function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); loadPoints(); }
+  const showTiles = !CATON && !q.trim();
   view.innerHTML = `<div class="search"><input type="search" id="q" placeholder="دوّر على منتج..." value="${esc(q)}"></div><button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px">🤖 اسأل القبطان — إيه أنسب حاجة ليك؟</button>
-  <div class="cats" id="cats">${CATS.map(c => `<button type="button" class="cat${CAT === c[0] ? ' on' : ''}" data-cat="${c[0]}">${c[1]}</button>`).join('')}</div>${PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span>🔥 عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : ''}${wheelBanner()}${loyaltyCard()}${pointsCard()}<div class="sec"><span>منتجاتنا</span><em id="cnt"></em></div><div class="grid" id="grid"></div><div id="empty"></div>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
-  shopGrid();
-  $('#q').addEventListener('input', e => { q = e.target.value; shopGrid(); });
-  $('#cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; CAT = b.dataset.cat; document.querySelectorAll('#cats .cat').forEach(x => x.classList.toggle('on', x.dataset.cat === CAT)); shopGrid(); });
+  ${PRODUCTS.filter(offOn).length ? `<button type="button" class="offbar" data-offjump="1"><span>🔥 عروض شغالة دلوقتي — ${PRODUCTS.filter(offOn).length} منتج عليه خصم</span><i>‹</i></button>` : ''}${wheelBanner()}${loyaltyCard()}${pointsCard()}
+  ${showTiles ? `<div class="sec"><span>اختار القسم</span><em>${CATS.length} أقسام</em></div><div class="tiles">${CATS.map(c => `<button type="button" class="tile" data-cat="${c[0]}">${TILE_ICONS[c[0]] || ''}<b>${c[1].replace(/\s*\S+$/, '')}</b><span>${TILE_TXT[c[0]] || ''}</span></button>`).join('')}</div>` : `<div class="backrow"><button type="button" class="go ghost" data-back="1">‹ كل الأقسام</button><span class="seccur">${esc(CAT)}</span></div><div class="grid" id="grid"></div><div id="empty"></div>`}
+  ${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
+  const qi = $('#q');
+  qi.addEventListener('input', e => { q = e.target.value; shop(); const n = $('#q'); if (n) { n.focus(); n.setSelectionRange(q.length, q.length); } });
+  view.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => { CAT = b.dataset.cat; CATON = true; q = ''; shop(); }));
+  const bk = view.querySelector('[data-back]'); if (bk) bk.addEventListener('click', () => { CATON = false; shop(); });
+  if (!showTiles) shopGrid();
 }
 function shopGrid() {
   const list = PRODUCTS.filter(p => (CAT === 'الكل' || normCat(p.cat) === CAT) && (!q.trim() || p.name.includes(q.trim())));
@@ -736,7 +748,7 @@ function ordersView() {
   else {
     if (MYERR) h += '<div class="note">مفيش اتصال دلوقتي، الحالة ممكن تكون مش آخر تحديث.</div>';
     h += MYDATA.map(o => {
-      if (o.status === 'delivered') return '<div class="mo rate" data-rate="' + o.id + '"><div class="mh"><b>طلب #' + o.id + '</b><span class="mst s-delivered">اتسلّم ✓</span></div><div class="rt">وصلك طلبك. قيّم خدمتنا</div><div class="stars" data-for="' + o.id + '">' + [1,2,3,4,5].map(n => '<button type="button" class="star" data-star="' + n + '" data-oid="' + o.id + '" aria-label="' + n + '">★</button>').join('') + '</div><input type="text" class="rc" id="rc-' + o.id + '" maxlength="300" placeholder="تعليق قصير (اختياري)"><div class="rmsg" id="rm-' + o.id + '"></div><div class="rbtns"><button type="button" class="go" data-sendrate="' + o.id + '">ابعت التقييم</button><button type="button" class="go ghost" data-skiprate="' + o.id + '">مش دلوقتي</button></div></div>';
+      if (o.status === 'delivered') return '<div class="mo rate" data-rate="' + o.id + '"><div class="mh"><b>طلب #' + (o.order_no || o.id) + '</b><span class="mst s-delivered">اتسلّم ✓</span></div><div class="rt">وصلك طلبك. قيّم خدمتنا</div><div class="stars" data-for="' + o.id + '">' + [1,2,3,4,5].map(n => '<button type="button" class="star" data-star="' + n + '" data-oid="' + o.id + '" aria-label="' + n + '">★</button>').join('') + '</div><input type="text" class="rc" id="rc-' + o.id + '" maxlength="300" placeholder="تعليق قصير (اختياري)"><div class="rmsg" id="rm-' + o.id + '"></div><div class="rbtns"><button type="button" class="go" data-sendrate="' + o.id + '">ابعت التقييم</button><button type="button" class="go ghost" data-skiprate="' + o.id + '">مش دلوقتي</button></div></div>';
       const idx = Math.max(0, MYSTEPS.indexOf(o.status));
       const SI = [['✅', 'اتأكد'], ['📦', 'بيتجهز'], ['🚚', 'في الطريق'], ['🎁', 'اتسلم']];
       const GOLD = '#c9a227', GREY = '#9aa6b6';
