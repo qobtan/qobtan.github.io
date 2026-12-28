@@ -51,7 +51,9 @@ function reorder(id) {
   const its = o.items || []; let n = 0;
   its.forEach(it => {
     const p = PRODUCTS.find(x => x.id === it.id); if (!p || !(p.price > 0)) return;
-    if (it.opt && p.opts && p.opts.choices && p.opts.choices.indexOf(it.opt) > -1) {
+    if (it.opt && hasSz(p) && sizeOf(p, it.opt)) {
+      const k = p.id + '~#' + it.opt; cart[k] = (cart[k] || 0) + (+it.qty || 1);
+    } else if (it.opt && p.opts && p.opts.choices && p.opts.choices.indexOf(it.opt) > -1) {
       const k = p.id + '~' + it.opt; cart[k] = (cart[k] || 0) + (+it.qty || 1);
     } else { cart[p.id] = (cart[p.id] || 0) + (+it.qty || 1); }
     n++;
@@ -401,8 +403,12 @@ const THX = 'سعداء بخدمة حضرتك 🌹';
 async function loadFee() { try { const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=key,value&key=in.(delivery_fee,vodafone_number)', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } }); const d = await r.json(); if (!Array.isArray(d)) return; d.forEach(x => { if (x.key === 'delivery_fee') { const v = parseFloat(x.value); if (!isNaN(v)) { FEE = v; store.set('fee', v); } } if (x.key === 'vodafone_number') { VF = (x.value || '').trim(); store.set('vf', VF); } }); render(true); } catch (e) {} }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ck = (p, c) => c ? p.id + '~' + c : '' + p.id;
+const sellable = p => !!(p && (p.price > 0 || (p.sizes && p.sizes.length)));
+const sizeOf = (p, n) => { if (!p || !p.sizes) return null; for (const z of p.sizes) if (z.name === n) return z; return null; };
+const minPrice = p => (p && p.sizes && p.sizes.length) ? Math.min.apply(null, p.sizes.map(z => +z.price || 0)) : (+p.price || 0);
+const hasSz = p => !!(p && p.sizes && p.sizes.length);
 let SEL = '';
-const lines = () => { const out = []; for (const k in cart) { const q = cart[k]; if (!(q > 0)) continue; const i = k.indexOf('~'); const id = +(i < 0 ? k : k.slice(0, i)); const c = i < 0 ? '' : k.slice(i + 1); const p = PRODUCTS.find(x => x.id === id); if (!p || !(p.price > 0)) continue; if (p.opts ? !p.opts.choices.includes(c) : c) continue; out.push({ k, p, c, q, id, name: c ? `${p.name} (${p.opts.title}: ${c})` : p.name, price: p.price, img: p.img }); } return out; };
+const lines = () => { const out = []; for (const k in cart) { const q = cart[k]; if (!(q > 0)) continue; const i = k.indexOf('~'); const id = +(i < 0 ? k : k.slice(0, i)); const c = i < 0 ? '' : k.slice(i + 1); const p = PRODUCTS.find(x => x.id === id); if (!sellable(p)) continue; const isSz = c.charAt(0) === '#'; const sn = isSz ? c.slice(1) : ''; const sz = isSz ? sizeOf(p, sn) : null; if (isSz && !sz) continue; if (!isSz && (p.opts ? !p.opts.choices.includes(c) : c)) continue; const price = sz ? (+sz.price || 0) : p.price; if (!(price > 0)) continue; out.push({ k, p, c, q, id, sz, opt: sz ? sn : c, sub: sz ? ('الحجم: ' + sn) : (c ? (p.opts.title + ': ' + c) : ''), name: sz ? `${p.name} (${sn})` : (c ? `${p.name} (${p.opts.title}: ${c})` : p.name), price, img: p.img }); } return out; };
 const count = () => lines().reduce((s, l) => s + l.q, 0);
 const total = () => lines().reduce((s, l) => s + l.q * l.price, 0);
 const pq = p => lines().filter(l => l.id === p.id).reduce((s, l) => s + l.q, 0);
@@ -423,7 +429,12 @@ document.addEventListener('change', e => { if (e.target && e.target.id === 'vf-i
 function change(k, d) { cart[k] = Math.max(0, (cart[k] || 0) + d); store.set('cart', cart); render(true); cartSync(); }
 function badge() { const b = $('#badge'); b.hidden = count() === 0; b.textContent = count(); const ob = $('#obadge'); if (ob) { const n = MYDATA ? MYDATA.length : MYO.length; ob.hidden = n === 0; ob.textContent = n; } }
 function ctl(p, isDet) {
-  if (p.price <= 0) return '';
+  if (!sellable(p)) return '';
+  if (hasSz(p)) {
+    if (!isDet) { const n = pq(p); return `<button class="add" data-open="${p.id}">${n ? 'في السلة (' + n + ') ‹' : 'اختار الحجم'}</button>`; }
+    const k = SEL ? ck(p, '#' + SEL) : '', n = k ? (cart[k] || 0) : 0;
+    return !SEL ? `<button class="add dis" type="button" disabled>اختار الحجم الأول</button>` : n === 0 ? `<button class="add" data-add="${esc(k)}">أضف للسلة</button>` : `<div class="step"><button data-dec="${esc(k)}" aria-label="نقص">−</button><bdi>${n}</bdi><button data-inc="${esc(k)}" aria-label="زود">+</button></div>`;
+  }
   if (p.opts) {
     if (!isDet) { const n = pq(p); return `<button class="add" data-open="${p.id}">${n ? 'في السلة (' + n + ') ‹' : 'اختار ' + esc(p.opts.title)}</button>`; }
     const k = SEL ? ck(p, SEL) : '', n = k ? (cart[k] || 0) : 0;
@@ -448,7 +459,7 @@ function pname(s){ try { return String(s).replace(/[\u{1F000}-\u{1FAFF}\u{2190}-
 function cardHtml(p) {
   const off = offOn(p), pct = offPct(p);
   return `<div class="card${pq(p) > 0 ? ' in' : ''}${off ? ' off' : ''}" data-open="${p.id}"><div class="pw">${off ? `<span class="offb">عرض${pct > 0 ? ' −' + pct + '%' : ''}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(pname(p.name))}">` : '<div class="ph"></div>'}</div>
-  <div class="t">${esc(pname(p.name))}</div>${ratLine(p)}${(()=>{const l=p.desc?String(p.desc.intro||'').split('\n').map(s=>s.trim()).filter(Boolean)[0]||'':'';return l?`<div class="ds">${esc(l.replace(/^[✓•]\s*/,''))}</div>`:''})()}${p.detail && p.price > 0 ? `<div class="sz">${esc(p.detail)}</div>` : ''}<div class="more">التفاصيل ‹</div><div class="pr">${p.price > 0 ? `<b>${p.price}</b> ج.م${off && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${off && p.until ? `<div class="cd2">⏳ ${offLeft(p.until - Date.now())}</div>` : ''}${ctl(p)}</div>`;
+  <div class="t">${esc(pname(p.name))}</div>${ratLine(p)}${(()=>{const l=p.desc?String(p.desc.intro||'').split('\n').map(s=>s.trim()).filter(Boolean)[0]||'':'';return l?`<div class="ds">${esc(l.replace(/^[✓•]\s*/,''))}</div>`:''})()}${p.detail && p.price > 0 ? `<div class="sz">${esc(p.detail)}</div>` : ''}<div class="more">التفاصيل ‹</div><div class="pr">${sellable(p) ? `${hasSz(p) ? 'من ' : ''}<b>${minPrice(p)}</b> ج.م${off && p.old > p.price && !hasSz(p) ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${off && p.until ? `<div class="cd2">⏳ ${offLeft(p.until - Date.now())}</div>` : ''}${ctl(p)}</div>`;
 }
 const TILE_ICONS = {
  'منظفات': '<svg viewBox="0 0 64 64" fill="none" stroke="#c9a227" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M26 6h12v7H26z"/><path d="M24 13h16v6l4 6v29a5 5 0 0 1-5 5H25a5 5 0 0 1-5-5V25l4-6z"/><path d="M20 33h24"/><circle cx="32" cy="43" r="5.5"/></svg>',
@@ -515,7 +526,7 @@ function cartShareHref() { return 'https://wa.me/?text=' + encodeURIComponent(ca
 function cartView() {
   const L = lines();
   view.innerHTML = `<div class="sec"><span>سلتك</span><em>${count()} قطعة</em></div>` + (L.length === 0 ? '<div class="empty">السلة فاضية<br><button class="go" data-tab="shop">ارجع للمنتجات</button></div>' : `
-  <div class="lines">${L.map(l => `<div class="l2">${l.img ? `<img src="${l.img}" alt="">` : ''}<div class="li"><b>${esc(l.p.name)}</b>${l.c ? `<span class="lo">${esc(l.p.opts.title)}: ${esc(l.c)}</span>` : ''}<span>${l.q} × ${money(l.price)}</span><span class="lt">${money(l.price * l.q)}</span></div>
+  <div class="lines">${L.map(l => `<div class="l2">${l.img ? `<img src="${l.img}" alt="">` : ''}<div class="li"><b>${esc(l.p.name)}</b>${l.sub ? `<span class="lo">${esc(l.sub)}</span>` : ''}<span>${l.q} × ${money(l.price)}</span><span class="lt">${money(l.price * l.q)}</span></div>
   <div class="step"><button data-dec="${esc(l.k)}">−</button><bdi>${l.q}</bdi><button data-inc="${esc(l.k)}">+</button></div></div>`).join('')}</div>
   ${wheelBanner()}<div class="sum"><div><span>عدد القطع</span><b>${count()}</b></div><div><span>إجمالي المنتجات</span><b>${money(total())}</b></div><div><span>خدمة توصيل${disc() ? ' (توصيل مجاني - دعوة أصدقاء)' : ''}</span><b>${money(FEE - disc())}</b></div>${WHEEL && WHEEL.open_prize && WHEEL.open_prize.kind === 'gift' ? `<div class="wcut gift"><span>🎁 هدية العجلة: ${esc(WHEEL.open_prize.label)}</span><b>مجاناً</b></div>` : ''}${wheelCut() ? `<div class="wcut"><span>🎡 خصم العجلة</span><b>-${money(wheelCut())}</b></div>` : ''}<div class="gt"><span>الإجمالي</span><b>${money(grand())}</b></div></div><div class="thx" style="text-align:center;color:#0b2a4a;font-weight:700;margin:8px 0">${THX}</div><a href="${cartShareHref()}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;width:100%;margin:4px 0 10px;padding:11px;border-radius:14px;border:1.5px solid #c9a227;background:#fffaf0;color:#0b2a4a;font-weight:800;font-size:14px">📤 شارك السلة على واتساب</a>
 ${refNote()}<div class="sec"><span>بيانات التوصيل</span><em>الفيوم</em></div>
@@ -537,7 +548,7 @@ ${refNote()}<div class="sec"><span>بيانات التوصيل</span><em>الف�
 
 /* ===== مشاركة المنتج: واتساب / فيسبوك / نسخ ===== */
 const SITE = 'https://qobtan.github.io/';
-const shareTxt = p => p.name + (p.price > 0 ? ' - ' + money(p.price) : '') + '\nمنظفات القبطان (توصيل داخل الفيوم)';
+const shareTxt = p => p.name + (sellable(p) ? ' - ' + (hasSz(p) ? 'من ' : '') + money(minPrice(p)) : '') + '\nمنظفات القبطان (توصيل داخل الفيوم)';
 function warmShare(p) {
   try {
     const k = 'spl' + p.id;
@@ -651,11 +662,13 @@ function openMessenger(url) {
 }
 function detailView(p) {
   const n = cart[p.id] || 0;
-  const rows = [['السعر', p.price > 0 ? money(p.price) : 'هيتأكد قريبًا']];
+  const szSel = hasSz(p) ? sizeOf(p, SEL) : null;
+  const shown = hasSz(p) ? (szSel ? (+szSel.price || 0) : minPrice(p)) : p.price;
+  const rows = hasSz(p) ? (SEL ? [['الحجم', SEL]] : []) : [['السعر', p.price > 0 ? money(p.price) : 'هيتأكد قريبًا']];
   if (p.detail) rows.push(['تفاصيل', p.detail]);
   view.innerHTML = `<button class="back" data-back="1">› رجوع للمنتجات</button>
   <div class="dimg">${offOn(p) ? `<span class="offb offb2">عرض${offPct(p) > 0 ? ' −' + offPct(p) + '%' : ''}</span>` : ''}${p.img ? `<img src="${p.img}" alt="${esc(pname(p.name))}">` : '<div class="ph"></div>'}</div>
-  <h2 class="dt">${esc(pname(p.name))}</h2>${ratLine(p)}${rateWidget(p)}<div class="dp">${p.price > 0 ? `<b>${p.price}</b> ج.م${offOn(p) && p.old > p.price ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${offOn(p) && p.until ? `<div class="cdown">⏳ ${offLeft(p.until - Date.now())} وينتهي العرض</div>` : ''}
+  <h2 class="dt">${esc(pname(p.name))}</h2>${ratLine(p)}${rateWidget(p)}<div class="dp">${shown > 0 ? `${hasSz(p) && !szSel ? 'من ' : ''}<b>${shown}</b> ج.م${offOn(p) && p.old > p.price && !hasSz(p) ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${hasSz(p) ? `<div class="opts szsel"><div class="ot">اختار الحجم <i>(السعر بيتغير على حسب الحجم)</i></div><div class="och">${p.sizes.map(z => `<button type="button" class="optc${SEL === z.name ? ' on' : ''}" data-sel="${esc(z.name)}"><span>${esc(z.name)}</span><b>${money(z.price)}</b></button>`).join('')}</div></div>` : ''}${offOn(p) && p.until ? `<div class="cdown">⏳ ${offLeft(p.until - Date.now())} وينتهي العرض</div>` : ''}
   ${p.desc ? `<div class="dd">${String(p.desc.intro || '').split('\n').map(s => s.trim()).filter(Boolean).map(s => /^[✓•]/.test(s) ? `<p class="ck"><i>✓</i>${esc(s.replace(/^[✓•]\s*/, ''))}</p>` : `<p>${esc(s)}</p>`).join('')}${p.desc.pts.map(t => `<p class="ck"><i>✓</i>${esc(t)}</p>`).join('')}</div>` : ''}
   <div class="sum">${rows.map(r => `<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div>
   <div class="dctl">${ctl(p, true)}</div><button class="shr" data-share="${p.id}">مشاركة المنتج</button>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
@@ -864,7 +877,7 @@ function waAsk(q) {
 }
 const AI_URL = SUPA_URL + '/functions/v1/ai-ask';
 let AIB = 0;
-function aiCatalog() { return PRODUCTS.filter(p => p.price > 0).map(p => ({ id: p.id, name: p.name, price: p.price, cat: normCat(p.cat) })); }
+function aiCatalog() { return PRODUCTS.filter(p => sellable(p)).map(p => ({ id: p.id, name: p.name, price: minPrice(p), cat: normCat(p.cat) })); }
 async function aiAsk(q) {
   try {
     const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
@@ -878,7 +891,7 @@ async function aiAsk(q) {
 }
 function askCard(p) {
   return '<div class="askp">' + (p.img ? '<img src="' + p.img + '" alt="">' : '') +
-    '<div class="askb"><b>' + esc(pname(p.name)) + '</b><span>' + (p.detail ? esc(p.detail) + ' · ' : '') + '<b>' + money(p.price) + '</b></span></div>' +
+    '<div class="askb"><b>' + esc(pname(p.name)) + '</b><span>' + (p.detail ? esc(p.detail) + ' · ' : '') + '<b>' + (hasSz(p) ? 'من ' : '') + money(minPrice(p)) + '</b></span></div>' +
     '<button type="button" class="go" data-askadd="' + p.id + '">أضف للسلة</button></div>';
 }
 function askView() {
@@ -898,7 +911,7 @@ function render(keepScroll) { badge(); syncRevTab(); document.querySelectorAll('
 async function placeOrder(btn) {
   if (!ready()) return;
   const L = lines();
-  const items = L.map(l => ({ id: l.id, name: l.name, qty: l.q, price: l.price, opt: l.c || undefined }));
+  const items = L.map(l => ({ id: l.id, name: l.name, qty: l.q, price: l.price, opt: l.opt || undefined }));
   const msg = $('#pmsg'); btn.disabled = true; btn.textContent = 'بيتبعت...';
   try {
     const r = await fetch(SUPA_URL + '/rest/v1/rpc/place_order_v2', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' },
@@ -982,7 +995,7 @@ async function liveProducts() {
     if (!r.ok) return;
     const rows = await r.json();
     if (!Array.isArray(rows) || !rows.length) return;
-    PRODUCTS = rows.map(x => ({ id: x.id, name: x.name, detail: x.detail || '', until: x.offer_until ? +new Date(x.offer_until) : 0, price: (x.offer === true && x.offer_until && +new Date(x.offer_until) <= Date.now() && +x.old_price > 0) ? +x.old_price : (+x.price || 0), img: x.img || '', cat: normCat(x.cat), offer: x.offer === true, old: +x.old_price || 0, opts: (x.opts && Array.isArray(x.opts.choices) && x.opts.choices.length) ? { title: x.opts.title || 'الاختيار', choices: x.opts.choices.map(String) } : null, desc: (x.intro || (Array.isArray(x.pts) && x.pts.length)) ? { intro: x.intro || '', pts: Array.isArray(x.pts) ? x.pts : [] } : null }));
+    PRODUCTS = rows.map(x => ({ id: x.id, name: x.name, detail: x.detail || '', until: x.offer_until ? +new Date(x.offer_until) : 0, price: (x.offer === true && x.offer_until && +new Date(x.offer_until) <= Date.now() && +x.old_price > 0) ? +x.old_price : (+x.price || 0), img: x.img || '', cat: normCat(x.cat), offer: x.offer === true, old: +x.old_price || 0, opts: (x.opts && Array.isArray(x.opts.choices) && x.opts.choices.length) ? { title: x.opts.title || 'الاختيار', choices: x.opts.choices.map(String) } : null, sizes: (x.opts && Array.isArray(x.opts.sizes) ? x.opts.sizes : []).map(z => ({ name: String((z && (z.name || z.n)) || '').trim(), price: +(z && (z.price || z.p)) || 0 })).filter(z => z.name && z.price > 0).length ? (x.opts.sizes.map(z => ({ name: String((z && (z.name || z.n)) || '').trim(), price: +(z && (z.price || z.p)) || 0 })).filter(z => z.name && z.price > 0)) : null, desc: (x.intro || (Array.isArray(x.pts) && x.pts.length)) ? { intro: x.intro || '', pts: Array.isArray(x.pts) ? x.pts : [] } : null }));
     store.set('liveProducts', PRODUCTS); cartSync(1); loadRatings().then(() => { if (tab === 'shop') render(true); }); loadMyRatings();
     applyPend();
     render(true);
