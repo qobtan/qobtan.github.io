@@ -212,9 +212,26 @@ function openEdit(id) {
   o.hidden = false; o.scrollTop = 0; document.body.style.overflow = 'hidden';
 }
 function closeEdit() { const o = $('#pedit'); if (o) o.hidden = true; document.body.style.overflow = ''; renderList(); }
+(function () { if (document.getElementById('sz-css')) return; const st = document.createElement('style'); st.id = 'sz-css';
+  st.textContent = '.szbox{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px}'
+    + '.szrow{display:flex;gap:8px;align-items:center}'
+    + '.szrow .sz-n{flex:1 1 auto;min-width:0;margin-top:0 !important}'
+    + '.szrow .sz-p{flex:0 0 96px;width:96px !important;margin-top:0 !important}'
+    + '.szx{flex:0 0 auto;width:42px;height:42px;border-radius:12px;border:1.5px solid #e3c9c9;background:#fff5f5;color:#b3261e;font-size:17px;cursor:pointer;line-height:1}'
+    + '.addsz{width:100%;padding:11px;border-radius:14px;border:1.5px dashed #c9a227;background:#fffaf0;color:#0b2a4a;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;margin-bottom:6px}';
+  document.head.appendChild(st); })();
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-open]'); if (b) openEdit(+b.dataset.open);
   if (e.target.closest && e.target.closest('#pclose')) closeEdit();
+  const szAdd = e.target.closest && e.target.closest('[data-szadd]');
+  if (szAdd) {
+    const box = szAdd.parentNode.querySelector('.szbox'); if (!box) return;
+    const d = document.createElement('div'); d.className = 'szrow';
+    d.innerHTML = '<input type="text" class="sz-n" placeholder="الحجم، مثال: ١ لتر"><input type="number" class="sz-p" min="0" step="1" placeholder="السعر"><button type="button" class="szx" data-szdel="1" aria-label="حذف الحجم">🗑</button>';
+    box.appendChild(d); const f = d.querySelector('.sz-n'); if (f) f.focus(); return;
+  }
+  const szDel = e.target.closest && e.target.closest('[data-szdel]');
+  if (szDel) { const row = szDel.closest('.szrow'); if (row) row.remove(); return; }
 });
 
 function card(p) {
@@ -248,6 +265,10 @@ function card(p) {
   <input type="text" class="f-detail" value="${esc(p.detail || '')}">
   <label class="lbl">المخزون (عدد القطع الموجودة) — بيظهرلك إنت بس</label>
   <input type="number" inputmode="numeric" min="0" step="1" class="f-stock" data-sid="${p.id}" value="${stkOf(p.id) === null ? '' : stkOf(p.id)}" placeholder="اكتب العدد اللي معاك">
+  <label class="lbl">الأحجام (اختياري) — لو المنتج ليه أكتر من حجم، وكل حجم بسعر</label>
+  <div class="szbox">${(p.opts && Array.isArray(p.opts.sizes) ? p.opts.sizes : []).map(z => `<div class="szrow"><input type="text" class="sz-n" placeholder="الحجم، مثال: ٥٠٠ جم" value="${esc((z && z.name) || '')}"><input type="number" class="sz-p" min="0" step="1" placeholder="السعر" value="${+(z && z.price) || 0}"><button type="button" class="szx" data-szdel="1" aria-label="حذف الحجم">🗑</button></div>`).join('')}</div>
+  <button type="button" class="addsz" data-szadd="1">+ أضف حجم</button>
+  <div class="hint2" style="margin-top:4px">لو ضفت أحجام، العميل يختار الحجم من صفحة المنتج والسعر يتغير لوحده.</div>
   <label class="lbl">الاختيارات (اختياري) — لو المنتج ليه أكتر من ريحة أو لون</label>
   <input type="text" class="f-otitle" placeholder="اسم الاختيار، مثال: الريحة" value="${esc((p.opts && p.opts.title) || '')}">
   <textarea class="f-ochoices" rows="4" placeholder="اكتب كل اختيار في سطر لوحده">${esc((p.opts && Array.isArray(p.opts.choices) ? p.opts.choices : []).join('\n'))}</textarea>
@@ -286,7 +307,8 @@ async function saveCard(el) {
   const r = await rpc('admin_update_product', Object.assign({ p_pin: PIN, p_id: id }, body)).catch(() => null);
   const oc = [...new Set((el.querySelector('.f-ochoices').value || '').split('\n').map(s => s.replace(/~/g, '').trim()).filter(Boolean))];
   const ot = (el.querySelector('.f-otitle').value || '').trim() || 'الاختيار';
-  const optsv = oc.length ? { title: ot, choices: oc } : null;
+  const szRows = [...el.querySelectorAll('.szrow')].map(r => ({ name: (r.querySelector('.sz-n').value || '').replace(/[~#]/g, '').trim(), price: +r.querySelector('.sz-p').value || 0 })).filter(z => z.name && z.price > 0);
+  const optsv = (oc.length || szRows.length) ? Object.assign({}, oc.length ? { title: ot, choices: oc } : {}, szRows.length ? { sizes: szRows } : {}) : null;
   await rpc('admin_set_opts', { p_pin: PIN, p_id: id, p_opts: optsv }).catch(() => null);
   const rc = await rpc('admin_set_cat', { p_pin: PIN, p_id: id, p_cat: catv }).catch(() => null);
   const offel = el.querySelector('.f-off'), oldel = el.querySelector('.f-old');
@@ -905,9 +927,11 @@ function moTotals() {
   const fee = +($('#mo-fee') ? $('#mo-fee').value : 0) || 0; const n = Object.values(MO.cart).reduce((s, q) => s + q, 0);
   return { sub, fee, n, total: sub + fee };
 }
+const hasSizes = p => !!(p && p.opts && Array.isArray(p.opts.sizes) && p.opts.sizes.length);
 function moList() {
   const q = MO.q.trim().toLowerCase();
-  $('#mo-list').innerHTML = (rows || []).filter(p => !q || (p.name || '').toLowerCase().includes(q)).map(p => { const c = MO.cart[p.id] || 0; return `<div class="crow mo-r ${c ? 'sel' : ''}"><div class="cn">${esc(p.name)}<small>${+p.price} ج.م</small></div><div class="stp"><button type="button" data-mo="-" data-pid="${p.id}">−</button><b>${c}</b><button type="button" data-mo="+" data-pid="${p.id}">+</button></div></div>`; }).join('');
+  const noSz = (rows || []).filter(hasSizes).length;
+  $('#mo-list').innerHTML = (noSz ? '<div class="hint2" style="margin:4px 2px 8px">منتجات ليها أحجام بتتطلب من تطبيق العملاء (العميل يختار الحجم)، مش من الأوردر اليدوي.</div>' : '') + (rows || []).filter(p => !hasSizes(p)).filter(p => !q || (p.name || '').toLowerCase().includes(q)).map(p => { const c = MO.cart[p.id] || 0; return `<div class="crow mo-r ${c ? 'sel' : ''}"><div class="cn">${esc(p.name)}<small>${+p.price} ج.م</small></div><div class="stp"><button type="button" data-mo="-" data-pid="${p.id}">−</button><b>${c}</b><button type="button" data-mo="+" data-pid="${p.id}">+</button></div></div>`; }).join('');
 }
 function moSum() { const t = moTotals(); $('#mo-sum').innerHTML = `${t.n} قطعة · منتجات ${egp(t.sub)} + توصيل ${egp(t.fee)}<br><b>الإجمالي ${egp(t.total)}</b>`; }
 function openMO() {
