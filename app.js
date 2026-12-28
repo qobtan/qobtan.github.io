@@ -22,7 +22,6 @@ let FEE = store.get('fee', 25);
 let CREDIT = 0, CREDPH = '', REVS = store.get('revs', null), IMGS = store.get('rimgs', []), IMGD = {};
 let WHEEL = null, WROT = 0, WSPIN = false, WHEELLOADED = false, WAUTO = false;
 let LOY = null, LOYLOADED = false;
-let PTS = null, USEPTS = false;
 const disc = () => CREDIT > 0 ? FEE : 0;
 const wheelCut = () => { if (!WHEEL || !WHEEL.open_prize) return 0; const p = WHEEL.open_prize, t = total(); let c = p.kind === 'pct' ? Math.round(t * (+p.value || 0) / 100) : p.kind === 'fixed' ? (+p.value || 0) : 0; return Math.min(Math.max(c, 0), t); };
 const grand = () => total() + FEE - disc() - wheelCut();
@@ -47,23 +46,6 @@ function loyaltyCard() {
     + '<div class="lslots">' + cells + '</div>'
     + '<span class="lmore">اضغط لعرض الكارت ‹</span></button>';
 }
-function pointsCard() {
-  if (!PTS || !PTS.on) return '';
-  const n = +PTS.points || 0;
-  const te = +PTS.to_egp || 0;
-  if (n <= 0 || te <= 0) return '';
-  const sub = n >= te ? ('تساوي ' + Math.floor(n / te) + ' ج.م خصم') : ('فاضل ' + (te - n) + ' نقطة وتاخد ١ ج.م خصم');
-  return '<div class="ptcard"><b>⭐ نقاطك: ' + n + '</b><small>' + sub + '</small></div>';
-}
-async function loadPoints() {
-  try {
-    const ph = String(info.phone || (store.get('reg', {}) || {}).phone || '').replace(/[^0-9]/g, '');
-    if (ph.length < 10) { PTS = null; return; }
-    const r = await rp('points_state', { p_phone: ph });
-    PTS = (r && typeof r.points !== 'undefined') ? r : null;
-    if (det === null && (tab === 'shop' || tab === 'cart')) render(true);
-  } catch (e) {}
-}
 function reorder(id) {
   const o = (MYDATA || []).find(x => x.id === id); if (!o) return;
   const its = o.items || []; let n = 0;
@@ -77,13 +59,6 @@ function reorder(id) {
   if (!n) { alert('منتجات الطلب ده مش متاحة دلوقتي.'); return; }
   store.set('cart', cart); cartSync(); tab = 'cart'; det = null; render(); scrollTo(0, 0);
 }
-(function () {
-  if (document.getElementById('pt-css')) return;
-  const st = document.createElement('style'); st.id = 'pt-css';
-  st.textContent = '.ptcard{margin:6px 0 4px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#0e2b4d,#123a63);border:1px solid rgba(245,201,69,.3);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px}'
-    + '.ptcard b{color:#f5c945;font-size:14px}.ptcard small{color:#cfe0f0;font-size:12px;font-weight:700}';
-  document.head.appendChild(st);
-})();
 (function () {
   if (document.getElementById('loy-css')) return;
   const st = document.createElement('style');
@@ -501,10 +476,10 @@ function catStrip(){
 
 function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
-  if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); loadPoints(); }
+  if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); }
   const showTiles = !CATON && !q.trim();
   view.innerHTML = `${showTiles ? tilesOnly() : catStrip()}<button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان — إيه أنسب حاجة ليك؟</button>
-  ${wheelBanner()}${loyaltyCard()}${pointsCard()}
+  ${wheelBanner()}${loyaltyCard()}
   ${showTiles ? tilesMore() : `<div class="grid" id="grid"></div><div id="empty"></div>`}
   ${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
   const qi = $('#q');
@@ -543,7 +518,7 @@ function cartView() {
   <div class="lines">${L.map(l => `<div class="l2">${l.img ? `<img src="${l.img}" alt="">` : ''}<div class="li"><b>${esc(l.p.name)}</b>${l.c ? `<span class="lo">${esc(l.p.opts.title)}: ${esc(l.c)}</span>` : ''}<span>${l.q} × ${money(l.price)}</span><span class="lt">${money(l.price * l.q)}</span></div>
   <div class="step"><button data-dec="${esc(l.k)}">−</button><bdi>${l.q}</bdi><button data-inc="${esc(l.k)}">+</button></div></div>`).join('')}</div>
   ${wheelBanner()}<div class="sum"><div><span>عدد القطع</span><b>${count()}</b></div><div><span>إجمالي المنتجات</span><b>${money(total())}</b></div><div><span>خدمة توصيل${disc() ? ' (توصيل مجاني - دعوة أصدقاء)' : ''}</span><b>${money(FEE - disc())}</b></div>${WHEEL && WHEEL.open_prize && WHEEL.open_prize.kind === 'gift' ? `<div class="wcut gift"><span>🎁 هدية العجلة: ${esc(WHEEL.open_prize.label)}</span><b>مجاناً</b></div>` : ''}${wheelCut() ? `<div class="wcut"><span>🎡 خصم العجلة</span><b>-${money(wheelCut())}</b></div>` : ''}<div class="gt"><span>الإجمالي</span><b>${money(grand())}</b></div></div><div class="thx" style="text-align:center;color:#0b2a4a;font-weight:700;margin:8px 0">${THX}</div><a href="${cartShareHref()}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;width:100%;margin:4px 0 10px;padding:11px;border-radius:14px;border:1.5px solid #c9a227;background:#fffaf0;color:#0b2a4a;font-weight:800;font-size:14px">📤 شارك السلة على واتساب</a>
-  ${(PTS && PTS.on && PTS.egp >= 1) ? `<button type="button" data-pts="1" style="width:100%;margin:6px 0 10px;padding:11px;border-radius:14px;border:1.5px dashed #c9a227;background:#fffaf0;color:#0b2a4a;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer">${USEPTS ? ('✓ هتستخدم ' + PTS.egp + ' ج.م من نقاطك') : ('⭐ استخدم نقاطي (' + PTS.egp + ' ج.م خصم)')}</button>` : ''}${refNote()}<div class="sec"><span>بيانات التوصيل</span><em>الفيوم</em></div>
+${refNote()}<div class="sec"><span>بيانات التوصيل</span><em>الفيوم</em></div>
   <label class="f"><span>الاسم</span><input type="text" id="f-name" value="${esc(info.name)}" autocomplete="name"></label>
   <label class="f"><span>رقم التليفون</span><input type="tel" id="f-phone" value="${esc(info.phone)}" autocomplete="tel"></label>
   <label class="f"><span>العنوان بالتفصيل</span><input type="text" id="f-address" value="${esc(info.address)}" autocomplete="street-address"></label>
@@ -858,7 +833,7 @@ const ASK_FAQ = [
   { k: ['دفع', 'فودافون', 'كاش', 'فيزا', 'الفلوس'], a: () => ('الدفع كاش عند الاستلام، أو فودافون كاش على الرقم اللي بيظهرلك في صفحة الطلب.') },
   { k: ['ازاي اطلب', 'إزاي أطلب', 'اطلب ازاي', 'طريقة الطلب'], a: () => ('اختار المنتج، دوس «أضف للسلة»، وبعدين السلة و«ابعت الطلب». محتاج اسمك وتليفونك وعنوانك بس.') },
   { k: ['عجله', 'عجلة', 'لفة', 'اللفة'], a: () => ('عجلة الحظ بتلف مع طلباتك، ولو كسبت جايزة بتتحط في طلبك على طول.') },
-  { k: ['كارت', 'نقاط', 'القبطان'], a: () => ('كارت القبطان بيجمع طلباتك، ولما تكمل بتكسب هدية. وكمان فيه نقاط بتتجمع من كل أوردر وتستخدمها خصم.') },
+  { k: ['كارت', 'القبطان'], a: () => ('كارت القبطان بيجمع طلباتك، ولما تكمل بتكسب هدية.') },
   { k: ['سعر', 'بكام', 'اسعار', 'غالي', 'رخيص'], a: () => { const ps = PRODUCTS.filter(p => p.price > 0).map(p => p.price); return 'الأسعار مكتوبة على كل منتج، وأرخص حاجة عندنا بـ ' + Math.min.apply(null, ps) + ' ج.م.'; } },
   { k: ['شكوي', 'شكوى', 'متاخر', 'متأخر', 'مشكلة', 'مشكله', 'طلبي فين', 'اوردر'], a: null },
   { k: ['عايز اطلب حاجه مش موجوده', 'مش موجود', 'طلب خاص'], a: null }
@@ -940,10 +915,7 @@ async function placeOrder(btn) {
     let dsc = 0; try { const rc = store.get('refcode', ''); if (rc) { await rp('ref_apply', { p_code: rc, p_order_id: id, p_token: res.token }); store.set('refcode', ''); } if (CREDIT > 0) { const u = await rp('ref_use_credit', { p_order_id: id, p_token: res.token }); if (u && u.ok) dsc = +u.discount || 0; CREDIT = 0; CREDPH = ''; } } catch (e) {}
     try { if (WHEEL && WHEEL.open_prize) { const wu = await rp('wheel_use', { p_phone: info.phone.trim(), p_order_id: id, p_token: res.token }); if (wu && wu.ok) { dsc += (+wu.discount || 0); } WHEEL.open_prize = null; } } catch (e) {}
     let LOYG = ''; try { const lu = await rp('loyalty_use', { p_phone: info.phone.trim(), p_order_id: id, p_token: res.token }); if (lu && lu.ok && lu.gift) LOYG = lu.gift; LOY = null; LOYLOADED = false; } catch (e) {}
-    try { if (PTSG > 0) { await rp('points_use', { p_phone: info.phone.trim(), p_order_id: id, p_token: res.token }); } } catch (e) {}
-    USEPTS = false; PTS = null; loadPoints();
-    const PTSG = (USEPTS && PTS && PTS.on) ? Math.min(+PTS.egp || 0, Math.floor(total())) : 0;
-    const wl = waLink(); const gt = total() + FEE - dsc - PTSG; const payP = PAY; try { if (localStorage.getItem('mute') !== '1') { const oa = new Audio('order.mp3'); oa.play().catch(() => {}); } } catch (e) {}
+    const wl = waLink(); const gt = total() + FEE - dsc; const payP = PAY; try { if (localStorage.getItem('mute') !== '1') { const oa = new Audio('order.mp3'); oa.play().catch(() => {}); } } catch (e) {}
     cart = {}; store.set('cart', cart); badge(); CLAST = ''; cartSync(1);
     JUST = { id: id, gt: gt, pay: payP, askPush: false, gift: LOYG }; if (canPush()) { if (Notification.permission === 'granted') pushSave({ id: id, token: res.token }).catch(() => {}); else if (Notification.permission === 'default') JUST.askPush = true; } tab = 'orders'; det = null; render(); scrollTo(0, 0); loadMyOrders();
   } catch (err) {
@@ -972,7 +944,6 @@ document.addEventListener('click', e => {
   else if (t.dataset.sendrate) { sendRate(+t.dataset.sendrate, t); }
   else if (t.dataset.pay) { PAY = t.dataset.pay; store.set('pay', PAY); render(true); }
   else if (t.dataset.ratep) { rateProduct(+t.dataset.ratep, +t.dataset.stars); }
-  else if (t.dataset.pts) { USEPTS = !USEPTS; render(true); }
   else if (t.dataset.reorder) { reorder(+t.dataset.reorder); }
   else if (t.dataset.recv) { confirmReceived(+t.dataset.recv, t); }
   else if (t.dataset.ask) { ASKT = { q: '', ans: null }; tab = 'ask'; render(); scrollTo(0, 0); }
