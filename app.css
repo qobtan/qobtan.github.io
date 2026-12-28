@@ -481,3 +481,12 @@ img.cimg{cursor:zoom-in}
 .wbanner.locked .wbt small{color:#9fb3c8}
 .wcut.gift{background:rgba(120,220,150,.12);border-color:rgba(120,220,150,.5);color:#8ef0b0}
 @media (max-width:400px){.wwrap{width:min(290px,80vw);height:min(290px,80vw)}.wlab span{font-size:13px}}
+
+/* ==== اختيار الحجم بسعر لكل حجم ==== */
+.szsel{margin:14px 0 6px}.szsel .ot{text-align:right}
+.szsel .och{gap:10px}
+.szsel .optc{display:inline-flex;flex-direction:column;align-items:center;gap:3px;min-width:106px;padding:9px 14px;line-height:1.25}
+.szsel .optc span{font-size:14.5px;font-weight:800}
+.szsel .optc b{font-size:13px;font-weight:900;color:#f9e08f}
+.szsel .optc.on b{color:#0b2a4a}
+.szsel .optc.on span{color:#0b2a4a}
