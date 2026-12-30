@@ -689,7 +689,7 @@ function pruneCart() {
     else if (ok) { ok = !c; }
     if (!ok) { delete cart[k]; ch++; }
   }
-  if (ch) store.set('cart', cart);
+  if (ch) { store.set('cart', cart); try { note('شيلنا من سلتك ' + ch + ' منتج مش متاح أو محتاج تختار حجمه من جديد'); } catch (e) {} }
   return ch;
 }
 function appVer() { try { return (window.AndroidFCM && AndroidFCM.ver) ? (parseInt(AndroidFCM.ver(), 10) || 0) : 0; } catch (e) { return 0; } }
