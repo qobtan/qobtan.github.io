@@ -252,12 +252,21 @@ async function enter() {
 }
 
 const P_LITE = 'id,sort,name,detail,price,cat,opts,offer,old_price,offer_until,stock,intro';
+let CACHE_P = null;
+function cacheProd() {
+  if (!CACHE_P) CACHE_P = (async () => {
+    const c = await DB.get('prod');
+    if (c && Array.isArray(c.rows) && c.rows.length) {
+      if (!rows.length) { rows = c.rows; renderList(); }
+      Object.assign(THUMB, c.thumbs || {});
+      paintThumbs();
+    }
+  })().catch(() => {});
+  return CACHE_P;
+}
 async function load() {
   // ١) ارسم من الكاش المحلي على طول (من غير نت)
-  if (!rows.length) {
-    const c = await DB.get('prod');
-    if (c && Array.isArray(c.rows) && c.rows.length) { rows = c.rows; Object.assign(THUMB, c.thumbs || {}); renderList(); paintThumbs(); }
-  }
+  await cacheProd();
   // ٢) هات قائمة المنتجات الخفيفة (من غير صور) وحدّث
   const r = await api('/rest/v1/products?select=' + P_LITE + '&order=sort.asc').catch(() => null);
   if (!r || !r.ok) { if (!rows.length) $('#list').innerHTML = '<div class="pcard msg err">مشكلة في التحميل — جرّب تاني</div>'; return; }
@@ -934,6 +943,7 @@ function waCust(phone, o) {
 }
 async function loadOrders() {
   const box = $('#orders'); if (!box.innerHTML.trim()) box.innerHTML = '<div class="hint2">بيحمّل...</div>';
+  await cacheProd();
   const r = await rpc('admin_list_orders', { p_pin: PIN }).catch(() => null);
   if (!r || !r.ok || !Array.isArray(r.data)) { box.innerHTML = '<div class="msg err">مشكلة في تحميل الطلبات</div>'; return; }
   if (!r.data.length) { box.innerHTML = '<div class="hint2">مفيش طلبات لسه.</div>'; return; }
