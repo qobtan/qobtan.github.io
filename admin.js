@@ -980,6 +980,7 @@ function renderOrders() {
     ${o.slot_at ? `<div class="oc-ad" style="font-weight:800;color:#0b2a4a">🕒 التوصيل: ${esc(slotTxt(o.slot_at))}</div>` : ''}
     <div class="oc-ct"><a class="ob call" href="tel:${esc(o.phone)}">📞 ${esc(o.phone)}</a><a class="ob wa2" href="${esc(waCust(o.phone, o))}">واتساب</a></div>
     <div class="oc-ct oc-inv"><a class="ob inv" href="${esc(invUrl(o))}">🧾 فاتورة</a><a class="ob wa2" href="${esc(waInv(o))}">ابعت الفاتورة واتساب</a></div>
+    <div class="oc-ct"><button type="button" class="ob" data-oedit="${o.id}" style="flex:1;background:var(--card2);color:var(--navy);border:1px solid var(--line)">✏️ تعديل الأصناف</button></div>
     <details class="oc-it"><summary>🧺 ${qty} قطعة — ${first}${more}</summary>${items}</details>
     <div class="oc-tot"><span class="pay">${pay}</span><span class="amt">${+o.total} <small>ج.م</small></span></div>
     ${+o.delivery_fee ? `<div class="oc-fee">منتجات ${+o.subtotal} + خدمة توصيل ${+o.delivery_fee}</div>` : ''}
@@ -1261,6 +1262,88 @@ document.addEventListener('click', async e => {
         <button class="abtn danger" type="button" id="mo-close" style="background:#eef1f6;color:#0b2a4a">تمام، رجوع للطلبات</button>`;
     } else { t.disabled = false; m.className = 'msg err'; m.textContent = 'فشل إنشاء الأوردر — جرّب تاني'; }
   }
+});
+
+/* ===== تعديل أصناف أوردر ===== */
+let OE = null;
+function oeOpen(id) {
+  const o = (ORDS || []).find(x => x.id === id); if (!o) return;
+  OE = { id: o.id, no: o.order_no || o.id, who: o.customer_name || '', fee: Math.max(0, +o.delivery_fee || 0), disc: Math.max(0, +o.discount || 0), q: '', items: (o.items || []).map(i => ({ id: +i.id || 0, name: i.name || '', qty: Math.max(1, +i.qty || 1), price: Math.max(0, +i.price || 0), opt: i.opt || '', gift: !!i.gift })) };
+  let el = $('#oeedit'); if (!el) { el = document.createElement('div'); el.id = 'oeedit'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="phead"><button type="button" id="oe-close">‹ رجوع للطلبات</button></div>
+  <div class="pcard">
+    <div class="stitle">تعديل أوردر #${esc(OE.no)}${OE.who ? ' — ' + esc(OE.who) : ''}</div>
+    <div class="msub">زوّد أو قلّل الكمية، شيل صنف، أو ضيف صنف جديد. الإجمالي بيتحسب لوحده.</div>
+    <div id="oe-lines"></div>
+    <label class="lbl">➕ أضف صنف</label><input type="search" id="oe-q" placeholder="🔍 دوّر على منتج"><div id="oe-list"></div>
+    <label class="lbl">خدمة التوصيل (ج.م)</label><input type="number" inputmode="decimal" min="0" id="oe-fee" value="${+OE.fee}">
+    <div class="mo-sum" id="oe-sum"></div>
+    <button class="abtn" type="button" id="oe-save">حفظ التعديل</button><div class="msg" id="oe-msg"></div>
+  </div>`;
+  el.hidden = false; el.scrollTop = 0; document.body.style.overflow = 'hidden';
+  oeLines(); oeList(); oeSum();
+}
+function oeClose() { const el = $('#oeedit'); if (el) el.hidden = true; document.body.style.overflow = ''; OE = null; }
+function oeSub() { return (OE ? OE.items : []).reduce((s, i) => s + (+i.qty || 0) * (+i.price || 0), 0); }
+function oeLines() {
+  const box = $('#oe-lines'); if (!box || !OE) return;
+  if (!OE.items.length) { box.innerHTML = '<div class="hint2">مفيش أصناف — ضيف صنف من تحت.</div>'; return; }
+  box.innerHTML = OE.items.map((i, n) => `<div class="crow">
+    <div class="cn">${esc(i.name)}${i.opt && i.name.indexOf(i.opt) < 0 ? '<small>الحجم: ' + esc(i.opt) + '</small>' : ''}<small>${+i.qty} × ${+i.price} = ${(+i.qty) * (+i.price)} ج.م</small></div>
+    <div class="stp"><button type="button" data-oeq="-" data-n="${n}">−</button><b>${+i.qty}</b><button type="button" data-oeq="+" data-n="${n}">+</button></div>
+    <input type="number" inputmode="decimal" min="0" data-oeprice="${n}" value="${+i.price}"${i.gift ? ' disabled' : ''}>
+    <button type="button" class="mbtn" data-oedel="${n}">✕</button></div>`).join('');
+}
+function oeList() {
+  const box = $('#oe-list'); if (!box || !OE) return;
+  const q = (OE.q || '').trim().toLowerCase();
+  const list = (rows || []).filter(p => !q || (p.name || '').toLowerCase().includes(q)).slice(0, q ? 40 : 12);
+  box.innerHTML = list.length ? list.map(p => {
+    const sz = (p.opts && Array.isArray(p.opts.sizes) ? p.opts.sizes : []).map(z => ({ name: String((z && (z.name || z.n)) || '').trim(), price: +(z && (z.price || z.p)) || 0 })).filter(z => z.name);
+    return `<div class="crow"><div class="cn">${esc(p.name)}<small>${sz.length ? 'من ' + Math.min.apply(null, sz.map(z => z.price)) + ' ج.م' : (+p.price || 0) + ' ج.م'}</small></div>
+      ${sz.length ? sz.map(z => `<button type="button" class="mbtn" data-oeadd="${p.id}" data-oeopt="${esc(z.name)}" data-oep="${z.price}">${esc(z.name)} · ${z.price}</button>`).join('') : `<button type="button" class="mbtn" data-oeadd="${p.id}" data-oep="${+p.price || 0}">➕ ضيف</button>`}</div>`;
+  }).join('') : '<div class="hint2">مفيش منتج بالاسم ده.</div>';
+}
+function oeSum() {
+  if (!OE) return; const box = $('#oe-sum'); if (!box) return;
+  const sub = oeSub(), fee = Math.max(0, +($('#oe-fee') ? $('#oe-fee').value : 0) || 0);
+  const tot = Math.max(sub + fee - (+OE.disc || 0), 0);
+  box.innerHTML = `منتجات ${egp(sub)} + توصيل ${egp(fee)}${OE.disc ? ' − خصم ' + egp(OE.disc) : ''}<br><b>الإجمالي ${egp(tot)}</b>`;
+}
+async function oeSave(btn) {
+  if (!OE) return; const m = $('#oe-msg');
+  if (!OE.items.length) { m.className = 'msg err'; m.textContent = 'لازم صنف واحد على الأقل'; return; }
+  const items = OE.items.map(i => ({ id: +i.id, name: i.name, qty: Math.max(1, +i.qty || 1), price: Math.max(0, +i.price || 0), opt: i.opt || undefined, gift: i.gift ? true : undefined }));
+  const fee = Math.max(0, +($('#oe-fee') ? $('#oe-fee').value : 0) || 0);
+  btn.disabled = true; m.className = 'msg'; m.textContent = 'بيحفظ...';
+  const r = await rpc('admin_update_order_items', { p_pin: PIN, p_id: OE.id, p_items: items, p_fee: fee }).catch(() => null);
+  btn.disabled = false;
+  if (r && r.ok && r.data && r.data.ok) { toast('اتحفظ ✓ الإجمالي ' + Math.round(+r.data.total) + ' ج.م'); oeClose(); loadOrders(); }
+  else { m.className = 'msg err'; m.textContent = 'مش قادر أحفظ — جرّب تاني'; }
+}
+document.addEventListener('click', e => {
+  const t = e.target; if (!t.closest) return;
+  const ob = t.closest('[data-oedit]'); if (ob) { oeOpen(+ob.dataset.oedit); return; }
+  if (t.id === 'oe-close') { oeClose(); return; }
+  const q = t.closest('[data-oeq]');
+  if (q && OE) { const n = +q.dataset.n, it = OE.items[n]; if (!it) return; if (q.dataset.oeq === '+') it.qty++; else { it.qty--; if (it.qty < 1) OE.items.splice(n, 1); } oeLines(); oeSum(); return; }
+  const d = t.closest('[data-oedel]');
+  if (d && OE) { OE.items.splice(+d.dataset.oedel, 1); oeLines(); oeSum(); return; }
+  const a = t.closest('[data-oeadd]');
+  if (a && OE) {
+    const pid = +a.dataset.oeadd, p = (rows || []).find(x => x.id === pid); if (!p) return;
+    const opt = a.dataset.oeopt || ''; const price = Math.max(0, +a.dataset.oep || 0);
+    const ex = OE.items.find(i => +i.id === pid && (i.opt || '') === opt);
+    if (ex) ex.qty++; else OE.items.push({ id: pid, name: opt ? p.name + ' (' + opt + ')' : p.name, qty: 1, price: price, opt: opt, gift: false });
+    oeLines(); oeSum(); return;
+  }
+  if (t.id === 'oe-save') { oeSave(t); return; }
+});
+document.addEventListener('input', e => {
+  if (!OE || !e.target) return;
+  if (e.target.id === 'oe-q') { OE.q = e.target.value; oeList(); return; }
+  if (e.target.id === 'oe-fee') { oeSum(); return; }
+  if (e.target.dataset && e.target.dataset.oeprice !== undefined) { const it = OE.items[+e.target.dataset.oeprice]; if (it && !it.gift) { it.price = Math.max(0, +e.target.value || 0); oeSum(); } }
 });
 
 /* ===== دعوات الأصدقاء ===== */
