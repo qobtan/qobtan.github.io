@@ -1047,9 +1047,11 @@ let IMGLOADING = false;
 async function loadImgs() {
   if (IMGLOADING) return; IMGLOADING = true;
   try {
-    const need = PRODUCTS.filter(p => !p.img).map(p => p.id);
-    for (let i = 0; i < need.length; i += 8) {
-      const ids = need.slice(i, i + 8);
+    const onScreen = [...document.querySelectorAll('img[data-pimg]')].filter(i => !i.getAttribute('src')).map(i => +i.dataset.pimg);
+    const rest = PRODUCTS.filter(p => !p.img).map(p => p.id);
+    const need = [...new Set(onScreen.concat(rest))];
+    for (let i = 0; i < need.length; i += 10) {
+      const ids = need.slice(i, i + 10);
       try {
         const r = await fetch(SUPA_URL + '/rest/v1/products?select=id,img&id=in.(' + ids.join(',') + ')', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } });
         if (r.ok) {
