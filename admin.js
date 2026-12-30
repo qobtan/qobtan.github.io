@@ -236,7 +236,8 @@ document.addEventListener('click', e => {
 
 function card(p) {
   const desc = [(p.intro || '').trim()].concat(Array.isArray(p.pts) ? p.pts.map(s => '✓ ' + s) : []).filter(Boolean).join('\n');
-  return `<div class="pcard" data-id="${p.id}">
+  const vurl = (p.opts && typeof p.opts.video === 'string') ? p.opts.video : (p.video || '');
+  return `<div class="pcard" data-id="${p.id}" data-vid="${esc(vurl)}">
   <div class="prow">
     ${p.img ? `<img src="${esc(p.img)}" alt="">` : '<img src="logo.jpg" alt="">'}
     <div class="pbody">
@@ -246,6 +247,15 @@ function card(p) {
       <span class="hint2 imgstat"></span>
       <input type="file" class="f-img" accept="image/*" hidden>
     </div>
+  </div>
+  <div class="vidrow">
+    ${vurl ? `<video class="pv" src="${esc(vurl)}" muted playsinline preload="metadata" controls></video>` : ''}
+    <div class="vrow2">
+      <button class="photobtn" type="button" data-act="vid">🎬 ${vurl ? 'تغيير فيديو المنتج' : 'ارفع فيديو للمنتج (اختياري)'}</button>
+      ${vurl ? '<button class="photobtn vrm" type="button" data-act="vidrm">🗑 شيل الفيديو</button>' : ''}
+    </div>
+    <span class="hint2 vidstat">${vurl ? '✅ المنتج ده عليه فيديو — العميل هيشوف الفيديو بدل الصورة' : 'لو رفعت فيديو، العميل يشوفه بدل الصورة. من غير فيديو، المنتج يفضل بصورته.'}</span>
+    <input type="file" class="f-vid" accept="video/*" hidden>
   </div>
   <label class="lbl">الاسم</label>
   <input type="text" class="f-name" value="${esc(p.name)}">
@@ -308,7 +318,8 @@ async function saveCard(el) {
   const oc = [...new Set((el.querySelector('.f-ochoices').value || '').split('\n').map(s => s.replace(/~/g, '').trim()).filter(Boolean))];
   const ot = (el.querySelector('.f-otitle').value || '').trim() || 'الاختيار';
   const szRows = [...el.querySelectorAll('.szrow')].map(r => ({ name: (r.querySelector('.sz-n').value || '').replace(/[~#]/g, '').trim(), price: +r.querySelector('.sz-p').value || 0 })).filter(z => z.name && z.price > 0);
-  const optsv = (oc.length || szRows.length) ? Object.assign({}, oc.length ? { title: ot, choices: oc } : {}, szRows.length ? { sizes: szRows } : {}) : null;
+  const curVid = el.dataset.vid || (((rows.find(x => x.id === id) || {}).opts || {}).video) || '';
+  const optsv = (oc.length || szRows.length || curVid) ? Object.assign({}, oc.length ? { title: ot, choices: oc } : {}, szRows.length ? { sizes: szRows } : {}, curVid ? { video: curVid } : {}) : null;
   await rpc('admin_set_opts', { p_pin: PIN, p_id: id, p_opts: optsv }).catch(() => null);
   const rc = await rpc('admin_set_cat', { p_pin: PIN, p_id: id, p_cat: catv }).catch(() => null);
   const offel = el.querySelector('.f-off'), oldel = el.querySelector('.f-old');
@@ -584,6 +595,122 @@ async function uploadImg(el, file) {
   } else stat.textContent = '❌ فشل حفظ الصورة — جرّب تاني';
 }
 
+/* ---------- فيديو المنتج ---------- */
+function vidMime() {
+  const c = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  for (let i = 0; i < c.length; i++) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(c[i])) return c[i]; } catch (e) {} }
+  return '';
+}
+
+function compressVideo(file, onProg) {
+  return new Promise(resolve => {
+    const mime = vidMime();
+    if (!mime || !HTMLCanvasElement.prototype.captureStream || !window.MediaRecorder) { resolve({ blob: null, reason: 'unsupported' }); return; }
+    const v = document.createElement('video');
+    v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.muted = false;
+    const src = URL.createObjectURL(file);
+    let done = false;
+    const finish = o => { if (done) return; done = true; try { URL.revokeObjectURL(src); } catch (e) {} resolve(o); };
+    v.onerror = () => finish({ blob: null, reason: 'decode' });
+    v.onloadedmetadata = async () => {
+      try {
+        const vw = v.videoWidth || 720, vh = v.videoHeight || 1280;
+        const W = Math.min(720, vw);
+        const H = Math.max(2, Math.round(vh * (W / vw)));
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const cx = cv.getContext('2d');
+        const stream = cv.captureStream(30);
+        try { if (v.captureStream) v.captureStream().getAudioTracks().forEach(t => stream.addTrack(t)); } catch (e) {}
+        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1400000, audioBitsPerSecond: 96000 });
+        const chunks = [];
+        rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = () => {
+          const type = String(rec.mimeType || mime || '').split(';')[0];
+          const blob = new Blob(chunks, { type: type });
+          finish(blob.size ? { blob: blob, mime: type } : { blob: null, reason: 'empty' });
+        };
+        const draw = () => { if (done) return; try { cx.drawImage(v, 0, 0, W, H); } catch (e) {} if (onProg) onProg(Math.min(1, v.currentTime / (v.duration || 1))); if (!v.ended) requestAnimationFrame(draw); };
+        v.onended = () => { try { rec.stop(); } catch (e) {} };
+        rec.start(1000);
+        try { await v.play(); } catch (e) { v.muted = true; try { await v.play(); } catch (e2) { finish({ blob: null, reason: 'play' }); return; } }
+        draw();
+      } catch (e) { finish({ blob: null, reason: 'record' }); }
+    };
+    v.src = src;
+    setTimeout(() => { if (!done) { try { v.pause(); } catch (e) {} finish({ blob: null, reason: 'timeout' }); } }, 240000);
+  });
+}
+
+async function vidKind(blob) {
+  try {
+    const b = new Uint8Array(await blob.slice(0, 4096).arrayBuffer());
+    let mp4 = false, webm = false, avc = false;
+    if (b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) mp4 = true;
+    if (b[0] === 0x1A && b[1] === 0x45 && b[2] === 0xDF && b[3] === 0xA3) webm = true;
+    for (let i = 0; i + 3 < b.length; i++) { if (b[i] === 0x61 && b[i + 1] === 0x76 && b[i + 2] === 0x63 && b[i + 3] === 0x31) { avc = true; break; } }
+    if (webm) return { type: 'video/webm', ext: 'webm', avc: false };
+    if (mp4) return { type: 'video/mp4', ext: 'mp4', avc: avc };
+  } catch (e) {}
+  return { type: '', ext: '', avc: false };
+}
+
+async function saveVid(id, url) {
+  const row = rows.find(x => x.id === id) || {};
+  const o = Object.assign({}, (row.opts && typeof row.opts === 'object') ? row.opts : {});
+  if (url) o.video = url; else delete o.video;
+  const keep = (Array.isArray(o.choices) && o.choices.length) || (Array.isArray(o.sizes) && o.sizes.length) || o.video;
+  const optsv = keep ? o : null;
+  const r = await rpc('admin_set_opts', { p_pin: PIN, p_id: id, p_opts: optsv }).catch(() => null);
+  if (r && r.ok) { if (row) row.opts = optsv; return true; }
+  return false;
+}
+
+async function uploadVideo(el, file) {
+  const id = +el.dataset.id;
+  const stat = el.querySelector('.vidstat');
+  const MAX = 15 * 1024 * 1024;
+  const say = t => { if (stat) { stat.className = 'hint2 vidstat'; stat.textContent = t; } };
+  if (!file) return;
+  if (!/^video\//.test(file.type || '')) { say('❌ اختار فيديو من معرض الموبايل'); return; }
+  say('بنجهّز الفيديو...');
+  let blob = null, mime = '';
+  try { const r = await compressVideo(file, f => say('بيتضغط... ' + Math.round(f * 100) + '%')); if (r && r.blob) { blob = r.blob; mime = r.mime || ''; } } catch (e) {}
+  const origOk = file.size <= 22 * 1024 * 1024;
+  const kind = blob ? await vidKind(blob) : { type: '', ext: '', avc: false };
+  let out = null, outMime = '';
+  if (file.size <= MAX) { out = file; outMime = file.type || 'video/mp4'; }
+  else if (blob && blob.size <= MAX && (kind.avc || kind.ext === 'webm')) { out = blob; outMime = kind.type; }
+  else if (origOk) { out = file; outMime = file.type || 'video/mp4'; }
+  if (!out) { say('❌ الفيديو كبير ومقدرتش أضغطه على الجهاز ده. جرّب فيديو أقصر (لحد ٢٠ ثانية).'); return; }
+  if (out.size > MAX) { say('❌ حجم الفيديو ' + (out.size / 1048576).toFixed(1) + ' ميجا — لازم أقل من ١٥ ميجا. جرّب فيديو أقصر.'); return; }
+  const ext = /webm/i.test(outMime) ? 'webm' : 'mp4';
+  const path = 'prodvid/p' + id + '-' + Date.now() + '.' + ext;
+  say('بيترفع... ' + (out.size / 1048576).toFixed(1) + ' ميجا');
+  let r = null;
+  try {
+    r = await fetch(SUPA_URL + '/storage/v1/object/chatimg/' + path, { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': outMime }, body: out });
+  } catch (e) {}
+  if (!r || !r.ok) { say('❌ فشل رفع الفيديو — اتأكد من النت وجرّب تاني'); return; }
+  const url = SUPA_URL + '/storage/v1/object/public/chatimg/' + path;
+  const ok = await saveVid(id, url);
+  if (!ok) { say('❌ الفيديو اترفع بس مش اتحفظ على المنتج — اتأكد من الرقم السري وجرّب تاني'); return; }
+  el.dataset.vid = url;
+  let pv = el.querySelector('video.pv');
+  if (!pv) { pv = document.createElement('video'); pv.className = 'pv'; pv.muted = true; pv.setAttribute('playsinline', ''); pv.preload = 'metadata'; pv.controls = true; const box = el.querySelector('.vidrow'); if (box) box.insertBefore(pv, box.firstChild); }
+  if (pv) pv.src = url;
+  const vb = el.querySelector('[data-act="vid"]'); if (vb) vb.textContent = '🎬 تغيير فيديو المنتج';
+  say('✅ الفيديو اترفع واتحفظ (' + (out.size / 1048576).toFixed(1) + ' ميجا) — العميل هيشوفه بدل الصورة');
+}
+
+async function removeVideo(el) {
+  if (!confirm('تشيل فيديو المنتج؟ المنتج هيرجع بصورته.')) return;
+  const id = +el.dataset.id;
+  const stat = el.querySelector('.vidstat');
+  const ok = await saveVid(id, '');
+  if (ok) { el.dataset.vid = ''; const pv = el.querySelector('video.pv'); if (pv) pv.remove(); if (stat) { stat.className = 'hint2 vidstat'; stat.textContent = '✅ اتشال — المنتج رجع بصورته'; } }
+  else if (stat) { stat.className = 'hint2 vidstat'; stat.textContent = '❌ مش قادر أشيله — اتأكد من الرقم السري'; }
+}
+
 async function changePin() {
   const o = $('#oldpin').value.trim(), n = $('#newpin').value.trim();
   const m = $('#pin2msg');
@@ -611,12 +738,18 @@ document.addEventListener('click', e => {
   if (b.dataset.act === 'save') saveCard(el);
   else if (b.dataset.act === 'del') delCard(el);
   else if (b.dataset.act === 'img') el.querySelector('.f-img').click();
+  else if (b.dataset.act === 'vid') el.querySelector('.f-vid').click();
+  else if (b.dataset.act === 'vidrm') removeVideo(el);
   else if (b.dataset.act === 'story') makeStory(el);
   else if (b.dataset.act === 'post') makePost(el);
 });
 document.addEventListener('change', e => {
   if (e.target.classList && e.target.classList.contains('f-img') && e.target.files.length) {
     uploadImg(e.target.closest('.pcard'), e.target.files[0]);
+  }
+  if (e.target.classList && e.target.classList.contains('f-vid') && e.target.files.length) {
+    uploadVideo(e.target.closest('.pcard'), e.target.files[0]);
+    e.target.value = '';
   }
 });
 (async () => {

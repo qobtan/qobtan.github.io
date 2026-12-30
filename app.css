@@ -490,3 +490,14 @@ img.cimg{cursor:zoom-in}
 .szsel .optc b{font-size:13px;font-weight:900;color:#f9e08f}
 .szsel .optc.on b{color:#0b2a4a}
 .szsel .optc.on span{color:#0b2a4a}
+
+/* ===== فيديو المنتج ===== */
+.pw video.pvid{display:block;width:100%!important;height:auto;aspect-ratio:1!important;object-fit:cover!important;border-radius:14px;background:#0a1729}
+.card .pw video.pvid{aspect-ratio:1/1.12!important;border-radius:16px!important}
+.vplay{position:absolute;inset-inline-start:8px;bottom:8px;z-index:3;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;line-height:1;padding-inline-start:1px;background:rgba(7,27,49,.75);color:#f5c945;border:1px solid rgba(245,201,69,.9);box-shadow:0 2px 6px rgba(0,0,0,.35);pointer-events:none}
+.dimg{position:relative}
+.dimg video.dvid{display:block;width:100%!important;max-height:66vh;aspect-ratio:auto!important;object-fit:contain!important;background:#000;border-radius:14px}
+.vsnd{position:absolute;inset-inline-end:10px;bottom:10px;z-index:6;font-family:inherit;font-size:12.5px;font-weight:800;padding:7px 12px;border-radius:999px;border:1px solid rgba(245,201,69,.65);background:rgba(7,27,49,.85);color:#f5c945;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.vsnd.on{background:#f5c945;color:#0b2a4a;border-color:#f5c945;animation:vspulse 1.2s ease-in-out 4}
+@keyframes vspulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@media (prefers-reduced-motion: reduce){.vsnd.on{animation:none}}
