@@ -499,6 +499,7 @@ function shop() {
   const bk = view.querySelector('[data-back]'); if (bk) bk.addEventListener('click', () => { CATON = false; shop(); });
   if (showTiles) { const g = $('#grid'); if (g) { const list = PRODUCTS.filter(p => normCat(p.cat) === 'منظفات'); g.innerHTML = list.map(cardHtml).join(''); const em = $('#empty'); if (em) em.innerHTML = list.length ? '' : '<div class="empty">مفيش منتجات في القسم ده لسه</div>'; } }
   else shopGrid();
+  try { vidObserve(); } catch (e) {}
 }
 function shopGrid() {
   const list = PRODUCTS.filter(p => (CAT === 'الكل' || normCat(p.cat) === CAT) && (!q.trim() || p.name.includes(q.trim())));
