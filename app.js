@@ -19,12 +19,17 @@ if (PEND) { try { history.replaceState({ root: 1 }, '', location.pathname); } ca
 function applyPend() { if (!PEND) return false; if (!PRODUCTS.some(p => p.id === PEND)) return false; det = PEND; PEND = 0; return true; }
 const money = n => n + ' ج.م';
 let FEE = store.get('fee', 25);
+let AREAS = (() => { const a = store.get('areas', []); return Array.isArray(a) ? a : []; })(), AREAFEE = store.get('areafee', 15);
 let CREDIT = 0, CREDPH = '', REVS = store.get('revs', null), IMGS = store.get('rimgs', []), IMGD = {};
 let WHEEL = null, WROT = 0, WSPIN = false, WHEELLOADED = false, WAUTO = false;
 let LOY = null, LOYLOADED = false;
-const disc = () => CREDIT > 0 ? FEE : 0;
+const arNorm = s => String(s == null ? '' : s).toLowerCase().replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647').replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A').replace(/[^\u0621-\u063A\u0641-\u064A0-9a-z]/g, '');
+const areaHit = () => { const n = arNorm(info.address); if (!n) return ''; for (const a of AREAS) { const an = arNorm(a); if (an && n.indexOf(an) >= 0) return String(a).trim(); } return ''; };
+const feeNow = () => areaHit() ? +AREAFEE : FEE;
+const areaHint = () => { const a = areaHit(); return a ? '✓ التوصيل في ' + esc(a) + ' بـ ' + money(+AREAFEE) + ' بدل ' + money(FEE) : ''; };
+const disc = () => CREDIT > 0 ? feeNow() : 0;
 const wheelCut = () => { if (!WHEEL || !WHEEL.open_prize) return 0; const p = WHEEL.open_prize, t = total(); let c = p.kind === 'pct' ? Math.round(t * (+p.value || 0) / 100) : p.kind === 'fixed' ? (+p.value || 0) : 0; return Math.min(Math.max(c, 0), t); };
-const grand = () => total() + FEE - disc() - wheelCut();
+const grand = () => total() + feeNow() - disc() - wheelCut();
 async function loadLoyalty() {
   const ph = String(info.phone || (store.get('reg', {}) || {}).phone || '').replace(/\D/g, '');
   if (ph.length < 10) { LOY = null; loyBtnSync(); return; }
@@ -405,7 +410,7 @@ let VF = store.get('vf', '01028540358');
 const vfLine = () => `للدفع عبر فودافون كاش، حوّل إجمالي طلبك على الرقم التالي، ونتشرف بخدمتك 🌹<div style="margin-top:6px"><b dir="ltr">${esc(VF)}</b> <button type="button" class="vfcopy" data-copy="${esc(VF)}">نسخ</button></div>`;
 const payLabel = p => p === 'vodafone' ? 'فودافون كاش' : 'كاش عند الاستلام';
 const THX = 'سعداء بخدمة حضرتك 🌹';
-async function loadFee() { try { const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=key,value&key=in.(delivery_fee,vodafone_number)', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } }); const d = await r.json(); if (!Array.isArray(d)) return; d.forEach(x => { if (x.key === 'delivery_fee') { const v = parseFloat(x.value); if (!isNaN(v)) { FEE = v; store.set('fee', v); } } if (x.key === 'vodafone_number') { VF = (x.value || '').trim(); store.set('vf', VF); } }); render(true); } catch (e) {} }
+async function loadFee() { try { const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=key,value&key=in.(delivery_fee,vodafone_number,delivery_areas,delivery_fee_area)', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } }); const d = await r.json(); if (!Array.isArray(d)) return; d.forEach(x => { if (x.key === 'delivery_fee') { const v = parseFloat(x.value); if (!isNaN(v)) { FEE = v; store.set('fee', v); } } if (x.key === 'vodafone_number') { VF = (x.value || '').trim(); store.set('vf', VF); } if (x.key === 'delivery_areas') { AREAS = String(x.value || '').split(/[\n,\u060C;\u061B]+/).map(s => s.trim()).filter(Boolean); store.set('areas', AREAS); } if (x.key === 'delivery_fee_area') { const v = parseFloat(x.value); if (!isNaN(v)) { AREAFEE = v; store.set('areafee', v); } } }); render(true); } catch (e) {} }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ck = (p, c) => c ? p.id + '~' + c : '' + p.id;
 const sellable = p => !!(p && ((p.sizes && p.sizes.length) ? p.sizes.some(z => +z.price > 0) : +p.price > 0));
@@ -526,7 +531,7 @@ function shopGrid() {
 function waLink() {
   const L = lines();
   const msg = ['طلب جديد من تطبيق منظفات القبطان', ...L.map(l => `${l.q} × ${l.name} = ${money(l.price * l.q)}`),
-    `إجمالي المنتجات: ${money(total())}`, `خدمة توصيل: ${money(FEE - disc())}`, `الإجمالي: ${money(grand())}`, `الدفع: ${payLabel(PAY)}`, `الاسم: ${info.name.trim()}`, `التليفون: ${info.phone.trim()}`, `العنوان (الفيوم): ${info.address.trim()}`, THX].join('\n');
+    `إجمالي المنتجات: ${money(total())}`, `خدمة توصيل: ${money(feeNow() - disc())}`, `الإجمالي: ${money(grand())}`, `الدفع: ${payLabel(PAY)}`, `الاسم: ${info.name.trim()}`, `التليفون: ${info.phone.trim()}`, `العنوان (الفيوم): ${info.address.trim()}`, THX].join('\n');
   return `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
 }
 function ready() { return lines().length > 0 && info.name.trim() && info.phone.trim() && info.address.trim(); }
@@ -540,23 +545,28 @@ function cartShareTxt() {
   return t;
 }
 function cartShareHref() { return 'https://wa.me/?text=' + encodeURIComponent(cartShareTxt()); }
+function sumHtml() {
+  const ah = areaHit();
+  return `<div><span>عدد القطع</span><b>${count()}</b></div><div><span>إجمالي المنتجات</span><b>${money(total())}</b></div><div><span>خدمة توصيل${ah ? ' (' + esc(ah) + ')' : ''}${disc() ? ' (توصيل مجاني - دعوة أصدقاء)' : ''}</span><b>${money(feeNow() - disc())}</b></div>${WHEEL && WHEEL.open_prize && WHEEL.open_prize.kind === 'gift' ? `<div class="wcut gift"><span>🎁 هدية العجلة: ${esc(WHEEL.open_prize.label)}</span><b>مجاناً</b></div>` : ''}${wheelCut() ? `<div class="wcut"><span>🎡 خصم العجلة</span><b>-${money(wheelCut())}</b></div>` : ''}<div class="gt"><span>الإجمالي</span><b>${money(grand())}</b></div>`;
+}
 function cartView() {
   const L = lines();
   view.innerHTML = `<div class="sec"><span>سلتك</span><em>${count()} قطعة</em></div>` + (L.length === 0 ? '<div class="empty">السلة فاضية<br><button class="go" data-tab="shop">ارجع للمنتجات</button></div>' : `
   <div class="lines">${L.map(l => `<div class="l2">${l.img ? `<img src="${l.img}" alt="">` : ''}<div class="li"><b>${esc(l.p.name)}</b>${l.sub ? `<span class="lo">${esc(l.sub)}</span>` : ''}<span>${l.q} × ${money(l.price)}</span><span class="lt">${money(l.price * l.q)}</span></div>
   <div class="step"><button data-dec="${esc(l.k)}">−</button><bdi>${l.q}</bdi><button data-inc="${esc(l.k)}">+</button></div></div>`).join('')}</div>
-  ${wheelBanner()}<div class="sum"><div><span>عدد القطع</span><b>${count()}</b></div><div><span>إجمالي المنتجات</span><b>${money(total())}</b></div><div><span>خدمة توصيل${disc() ? ' (توصيل مجاني - دعوة أصدقاء)' : ''}</span><b>${money(FEE - disc())}</b></div>${WHEEL && WHEEL.open_prize && WHEEL.open_prize.kind === 'gift' ? `<div class="wcut gift"><span>🎁 هدية العجلة: ${esc(WHEEL.open_prize.label)}</span><b>مجاناً</b></div>` : ''}${wheelCut() ? `<div class="wcut"><span>🎡 خصم العجلة</span><b>-${money(wheelCut())}</b></div>` : ''}<div class="gt"><span>الإجمالي</span><b>${money(grand())}</b></div></div><div class="thx" style="text-align:center;color:#0b2a4a;font-weight:700;margin:8px 0">${THX}</div><a href="${cartShareHref()}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;width:100%;margin:4px 0 10px;padding:11px;border-radius:14px;border:1.5px solid #c9a227;background:#fffaf0;color:#0b2a4a;font-weight:800;font-size:14px">📤 شارك السلة على واتساب</a>
+  ${wheelBanner()}<div class="sum" id="sumbox">${sumHtml()}</div><div class="thx" style="text-align:center;color:#0b2a4a;font-weight:700;margin:8px 0">${THX}</div><a href="${cartShareHref()}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;width:100%;margin:4px 0 10px;padding:11px;border-radius:14px;border:1.5px solid #c9a227;background:#fffaf0;color:#0b2a4a;font-weight:800;font-size:14px">📤 شارك السلة على واتساب</a>
 ${refNote()}<div class="sec"><span>بيانات التوصيل</span><em>الفيوم</em></div>
   <label class="f"><span>الاسم</span><input type="text" id="f-name" value="${esc(info.name)}" autocomplete="name"></label>
   <label class="f"><span>رقم التليفون</span><input type="tel" id="f-phone" value="${esc(info.phone)}" autocomplete="tel"></label>
   <label class="f"><span>العنوان بالتفصيل</span><input type="text" id="f-address" value="${esc(info.address)}" autocomplete="street-address"></label>
+  <div class="note" id="areahint" style="margin:-6px 0 10px;color:#1a7f43;font-weight:700">${areaHint()}</div>
   <div class="f"><span>طريقة الدفع</span><div class="pay"><button type="button" class="pb${PAY === 'cash' ? ' on' : ''}" data-pay="cash">كاش عند الاستلام</button><button type="button" class="pb${PAY === 'vodafone' ? ' on' : ''}" data-pay="vodafone">فودافون كاش</button></div></div>
   <label class="f"><span>ميعاد التوصيل (اختياري)</span><select id="f-slot" style="width:100%;padding:11px;border-radius:12px;border:1px solid #d8d2c4;background:#fff;font-family:inherit;font-size:14px">${slotOpts()}</select></label>
   ${PAY === 'vodafone' && VF ? `<div class="vfnote">${vfLine()}</div><label class="f"><span>صورة التحويل (اختياري)</span><input type="file" id="vf-img" accept="image/*" style="width:100%;padding:8px;border:1.5px solid #d8d2c4;border-radius:12px;background:#fff;font-family:inherit;font-size:13px"></label><div id="vf-thumb" style="text-align:center"></div>` : ''}
   <div id="sendbox"></div><div class="note">الطلب بيوصل لمنظفات القبطان على طول، ومش بيتأكد غير لما يكلموك.</div>`);
   if (L.length) {
     const upd = () => { $('#sendbox').innerHTML = ready() ? `<button class="wa" id="place" type="button" style="width:100%;border:0;cursor:pointer;font-family:inherit">ابعت الطلب</button><div class="msg-p" id="pmsg" style="text-align:center;margin-top:8px;font-size:13px"></div>` : '<div class="hint">اكتب الاسم والتليفون والعنوان عشان زرار الإرسال يظهر.</div>'; };
-    for (const [id, k] of [['f-name', 'name'], ['f-phone', 'phone'], ['f-address', 'address']]) $('#' + id).addEventListener('input', e => { info[k] = e.target.value; store.set('info', info); upd(); });
+    for (const [id, k] of [['f-name', 'name'], ['f-phone', 'phone'], ['f-address', 'address']]) $('#' + id).addEventListener('input', e => { info[k] = e.target.value; store.set('info', info); upd(); if (k === 'address') { const sb = $('#sumbox'); if (sb) sb.innerHTML = sumHtml(); const ah = $('#areahint'); if (ah) ah.innerHTML = areaHint(); } });
     upd();
     const fsl = $('#f-slot'); if (fsl) fsl.addEventListener('change', e => { SLOT = e.target.value || ''; store.set('slot', SLOT); });
   }
@@ -909,7 +919,7 @@ function askScore(p, n, tags) {
   return sc;
 }
 const ASK_FAQ = [
-  { k: ['توصيل', 'الشحن', 'يوصل', 'بتوصلوا', 'التوصيل بكام'], a: () => ('التوصيل داخل الفيوم بـ ' + (FEE || 25) + ' ج.م على كل أوردر، وبيوصلك لحد الباب.') },
+  { k: ['توصيل', 'الشحن', 'يوصل', 'بتوصلوا', 'التوصيل بكام'], a: () => ('التوصيل داخل الفيوم بـ ' + (FEE || 25) + ' ج.م على كل أوردر' + (AREAS.length ? '، و' + (+AREAFEE) + ' ج.م لو العنوان في ' + AREAS.join(' أو ') : '') + '، وبيوصلك لحد الباب.') },
   { k: ['امتي', 'امتى', 'مواعيد', 'ميعاد', 'وقت التوصيل'], a: () => ('بنوصل من ١٠ الصبح لحد ٩ بالليل. وفي صفحة الطلب تقدر تختار الساعة اللي تناسبك.') },
   { k: ['دفع', 'فودافون', 'كاش', 'فيزا', 'الفلوس'], a: () => ('الدفع كاش عند الاستلام، أو فودافون كاش على الرقم اللي بيظهرلك في صفحة الطلب.') },
   { k: ['ازاي اطلب', 'إزاي أطلب', 'اطلب ازاي', 'طريقة الطلب'], a: () => ('اختار المنتج، دوس «أضف للسلة»، وبعدين السلة و«ابعت الطلب». محتاج اسمك وتليفونك وعنوانك بس.') },
@@ -996,7 +1006,7 @@ async function placeOrder(btn) {
     let dsc = 0; try { const rc = store.get('refcode', ''); if (rc) { await rp('ref_apply', { p_code: rc, p_order_id: id, p_token: res.token }); store.set('refcode', ''); } if (CREDIT > 0) { const u = await rp('ref_use_credit', { p_order_id: id, p_token: res.token }); if (u && u.ok) dsc = +u.discount || 0; CREDIT = 0; CREDPH = ''; } } catch (e) {}
     try { if (WHEEL && WHEEL.open_prize) { const wu = await rp('wheel_use', { p_phone: info.phone.trim(), p_order_id: id, p_token: res.token }); if (wu && wu.ok) { dsc += (+wu.discount || 0); } WHEEL.open_prize = null; } } catch (e) {}
     let LOYG = ''; try { const lu = await rp('loyalty_use', { p_phone: info.phone.trim(), p_order_id: id, p_token: res.token }); if (lu && lu.ok && lu.gift) LOYG = lu.gift; LOY = null; LOYLOADED = false; } catch (e) {}
-    const wl = waLink(); const gt = total() + FEE - dsc; const payP = PAY; try { if (localStorage.getItem('mute') !== '1') { const oa = new Audio('order.mp3'); oa.play().catch(() => {}); } } catch (e) {}
+    const wl = waLink(); const gt = total() + feeNow() - dsc; const payP = PAY; try { if (localStorage.getItem('mute') !== '1') { const oa = new Audio('order.mp3'); oa.play().catch(() => {}); } } catch (e) {}
     cart = {}; store.set('cart', cart); badge(); CLAST = ''; cartSync(1);
     JUST = { id: id, gt: gt, pay: payP, askPush: false, gift: LOYG }; if (canPush()) { if (Notification.permission === 'granted') pushSave({ id: id, token: res.token }).catch(() => {}); else if (Notification.permission === 'default') JUST.askPush = true; } tab = 'orders'; det = null; render(); scrollTo(0, 0); loadMyOrders();
   } catch (err) {
@@ -1215,7 +1225,7 @@ function inviteView() {
   const ph = (info.phone || '').replace(/\D/g, '');
   const link = location.origin + location.pathname + '?ref=' + (INV && INV.code || '');
   const txt = 'جرّب تطبيق منظفات القبطان، توصيل لحد البيت في الفيوم 🧴\nاستخدم كود الدعوة ' + (INV && INV.code || '') + ' عند أول طلب.\n' + link;
-  let h = '<div class="invh"><div class="invi">🎁</div><h2>ادعو 3 أصحاب واكسب توصيل مجاني</h2><p>كل 3 أصحاب يطلبوا أول أوردر بكودك ويستلموه، توصيلك الجاي ببلاش (' + money(0) + ' بدل ' + money(FEE) + ').</p></div>';
+  let h = '<div class="invh"><div class="invi">🎁</div><h2>ادعو 3 أصحاب واكسب توصيل مجاني</h2><p>كل 3 أصحاب يطلبوا أول أوردر بكودك ويستلموه، توصيلك الجاي ببلاش (' + money(0) + ' بدل ' + money(feeNow()) + ').</p></div>';
   if (ph.length < 10) h += '<label class="f"><span>اكتب رقم تليفونك عشان نطلعلك كودك</span><input type="tel" id="inv-phone" placeholder="01xxxxxxxxx"></label><button class="go" id="inv-go" type="button" style="width:100%">هات كودي</button>';
   else if (INV === null) { h += '<div class="hint">بنحضّر كودك...</div>'; loadInvite(); }
   else if (INV === false) h += '<div class="hint">مفيش اتصال دلوقتي. جرّب تاني.</div><button class="go" id="inv-retry" type="button">إعادة المحاولة</button>';

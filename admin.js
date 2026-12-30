@@ -124,8 +124,8 @@ function showSec(s) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { showSec(b.dataset.sec); if (b.dataset.sec === 'orders') loadOrders(); if (b.dataset.sec === 'profit') loadProfit(); if (b.dataset.sec === 'materials') setMS(($('#recbox') && !$('#recbox').hidden) ? 'rec' : 'mat'); if (b.dataset.sec === 'products') loadStock(); }));
-document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); } } });
-function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'orders'; showSec(s0); if (s0 === 'profit') loadProfit(); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); } loadStock(); }
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } } });
+function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'orders'; showSec(s0); if (s0 === 'profit') loadProfit(); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } loadStock(); }
 
 // ===== الأرباح =====
 let EXP = [];
@@ -1028,6 +1028,14 @@ async function loadFeeAdmin() { try { const r = await fetch(SUPA_URL + '/rest/v1
 $('#savefee').onclick = async () => { const m = $('#feemsg'); const v = parseFloat($('#feeval').value); if (isNaN(v) || v < 0) { m.className = 'msg err'; m.textContent = 'اكتب رقم صح'; return; }
   const r = await rpc('admin_set_fee', { p_pin: PIN, p_fee: v }).catch(() => null);
   if (r && r.ok) { m.className = 'msg ok'; m.textContent = 'اتحفظت: ' + v + ' ج.م'; } else { m.className = 'msg err'; m.textContent = 'مشكلة في الحفظ'; } };
+
+async function loadAreasAdmin() { try { const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=key,value&key=in.(delivery_areas,delivery_fee_area)', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } }); const d = await r.json(); if (!Array.isArray(d)) return; d.forEach(x => { if (x.key === 'delivery_areas' && $('#areasval')) $('#areasval').value = x.value || ''; if (x.key === 'delivery_fee_area' && $('#areafeeval')) $('#areafeeval').value = x.value || 15; }); if ($('#areafeeval') && !$('#areafeeval').value) $('#areafeeval').value = 15; } catch (e) {} }
+$('#saveareas').onclick = async () => { const m = $('#areasmsg'); const fee = parseFloat($('#areafeeval').value); if (isNaN(fee) || fee < 0) { m.className = 'msg err'; m.textContent = 'اكتب سعر صح'; return; }
+  const list = $('#areasval').value.split(/[\n,\u060C;\u061B]+/).map(s => s.trim()).filter(Boolean);
+  m.className = 'msg'; m.textContent = '⏳ بيتحفظ...';
+  const r = await rpc('admin_set_areas', { p_pin: PIN, p_areas: list.join('\n'), p_fee: fee }).catch(() => null);
+  if (r && r.ok) { m.className = 'msg ok'; m.textContent = (list.length ? 'اتحفظ: ' + list.length + ' منطقة بتوصيل ' + fee + ' ج.م' : 'اتحفظ: مفيش مناطق — التوصيل ' + fee + ' مش هيتطبق'); }
+  else { m.className = 'msg err'; m.textContent = 'مشكلة في الحفظ — جرّب تاني'; } };
 
 async function loadVfAdmin() { try { const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=value&key=eq.vodafone_number', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } }); const d = await r.json(); $('#vfval').value = d[0] ? d[0].value : ''; } catch (e) {} }
 $('#savevf').onclick = async () => { const m = $('#vfmsg'); const v = $('#vfval').value.trim();

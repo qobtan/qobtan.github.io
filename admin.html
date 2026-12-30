@@ -154,7 +154,7 @@ body{background:linear-gradient(180deg,#fffdf7 0,#faf6ec 40%,#f4eedd 100%) fixed
 .pcard b,.pinbox b,.lbl,.ubox h3,.matform summary,.mat .mh,.mlog summary,.pst b,.crow .cn,.mlink,.mlink b,.oc-id,.oc-who,.oc-it summary,.pli,.pli b,.pli .pn,.ugrid b,.cli b,.unm,.uch,.umeta b,.ochip,.seg button,.backbar,.msub,.pbar em,.phead button{color:var(--navy) !important}
 .pst span,.ugrid span,.ubox p,.msub,.hint2,.pcard .hint2,.matform .hint2,.pcnt,.pempty,.oc-t,.oc-ad,.oc-fee,.oc-st label,.crow small,.mlink small,.pli .pn small,.stk,.umeta,.uph,.cli small,.cli em,.pbar,.ord small,.oib span,.pwarn small{color:var(--mut) !important}
 .lbl{font-size:12.5px;letter-spacing:.2px;margin-top:12px}
-input,select,textarea,.pcard input[type=text],.pcard input[type=number],.pcard textarea,.pcard select,.pinbox input,.usq,.ptools input,.f-cat,.crow input,#feeval,#vfval{background:#fffdf8 !important;color:var(--navy) !important;border:1.5px solid var(--line) !important;border-radius:14px !important;padding:12px 14px !important;font-size:15px}
+input,select,textarea,.pcard input[type=text],.pcard input[type=number],.pcard textarea,.pcard select,.pinbox input,.usq,.ptools input,.f-cat,.crow input,#feeval,#vfval,#areasval,#areafeeval{background:#fffdf8 !important;color:var(--navy) !important;border:1.5px solid var(--line) !important;border-radius:14px !important;padding:12px 14px !important;font-size:15px}
 input::placeholder,textarea::placeholder{color:#a3acb8}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold) !important;box-shadow:0 0 0 3px rgba(245,201,69,.25)}
 select option{background:#fff;color:var(--navy)}
@@ -526,6 +526,15 @@ html,body{overscroll-behavior-y:contain}
       <input type="number" id="feeval" inputmode="numeric" min="0" style="width:100%;margin:8px 0;font-size:16px">
       <button class="abtn" id="savefee" type="button">حفظ خدمة التوصيل</button>
       <div class="msg" id="feemsg"></div>
+    </div>
+    <div class="pcard">
+      <b style="font-size:14px;color:inherit">🚚 توصيل مخفّض لمناطق معينة</b>
+      <div class="hint2">اكتب أسماء المناطق اللي التوصيل فيها أرخص — كل منطقة في سطر. الكلمة بتتطابق لو جت في عنوان العميل (مهما كانت الهمزات أو المسافات).</div>
+      <textarea id="areasval" rows="4" style="width:100%;margin:8px 0;font-size:15px" placeholder="السلخانة&#10;الحواتم&#10;الشيخ حسن"></textarea>
+      <div class="hint2">سعر التوصيل في المناطق دي (ج.م)</div>
+      <input type="number" id="areafeeval" inputmode="numeric" min="0" style="width:100%;margin:8px 0;font-size:16px">
+      <button class="abtn" id="saveareas" type="button">حفظ المناطق</button>
+      <div class="msg" id="areasmsg"></div>
     </div>
     <div class="pcard">
       <b style="font-size:14px;color:inherit">⭐ نظام النقاط</b>
