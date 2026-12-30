@@ -422,8 +422,10 @@ async function saveCard(el) {
   const oc = [...new Set((el.querySelector('.f-ochoices').value || '').split('\n').map(s => s.replace(/~/g, '').trim()).filter(Boolean))];
   const ot = (el.querySelector('.f-otitle').value || '').trim() || 'الاختيار';
   const szRows = [...el.querySelectorAll('.szrow')].map(r => ({ name: (r.querySelector('.sz-n').value || '').replace(/[~#]/g, '').trim(), price: +r.querySelector('.sz-p').value || 0 })).filter(z => z.name && z.price > 0);
-  const curVid = el.dataset.vid || (((rows.find(x => x.id === id) || {}).opts || {}).video) || '';
-  const optsv = (oc.length || szRows.length || curVid) ? Object.assign({}, oc.length ? { title: ot, choices: oc } : {}, szRows.length ? { sizes: szRows } : {}, curVid ? { video: curVid } : {}) : null;
+  const curOpts = ((rows.find(x => x.id === id) || {}).opts) || {};
+  const curVid = el.dataset.vid || curOpts.video || '';
+  const curPoster = curOpts.poster || '';
+  const optsv = (oc.length || szRows.length || curVid) ? Object.assign({}, oc.length ? { title: ot, choices: oc } : {}, szRows.length ? { sizes: szRows } : {}, curVid ? { video: curVid } : {}, (curVid && curPoster) ? { poster: curPoster } : {}) : null;
   await rpc('admin_set_opts', { p_pin: PIN, p_id: id, p_opts: optsv }).catch(() => null);
   const rc = await rpc('admin_set_cat', { p_pin: PIN, p_id: id, p_cat: catv }).catch(() => null);
   const offel = el.querySelector('.f-off'), oldel = el.querySelector('.f-old');
@@ -761,11 +763,35 @@ async function vidKind(blob) {
   return { type: '', ext: '', avc: false };
 }
 
-async function saveVid(id, url) {
+function makePoster(file) {
+  return new Promise(resolve => {
+    const v = document.createElement('video');
+    v.muted = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+    const src = URL.createObjectURL(file);
+    let done = false;
+    const fin = o => { if (done) return; done = true; try { URL.revokeObjectURL(src); } catch (e) {} resolve(o); };
+    v.onerror = () => fin(null);
+    v.onloadeddata = () => { try { v.currentTime = Math.min(0.25, (v.duration || 1) / 4); } catch (e) { fin(null); } };
+    v.onseeked = () => {
+      try {
+        const vw = v.videoWidth || 720, vh = v.videoHeight || 720;
+        const W = Math.min(720, vw), H = Math.max(2, Math.round(vh * (W / vw)));
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        c.getContext('2d').drawImage(v, 0, 0, W, H);
+        c.toBlob(b => fin(b), 'image/jpeg', 0.82);
+      } catch (e) { fin(null); }
+    };
+    v.src = src;
+    setTimeout(() => fin(null), 10000);
+  });
+}
+
+async function saveVid(id, url, poster) {
   const row = rows.find(x => x.id === id) || {};
   const o = Object.assign({}, (row.opts && typeof row.opts === 'object') ? row.opts : {});
   if (url) o.video = url; else delete o.video;
-  const keep = (Array.isArray(o.choices) && o.choices.length) || (Array.isArray(o.sizes) && o.sizes.length) || o.video;
+  if (poster) o.poster = poster; else if (!url) delete o.poster;
+  const keep = (Array.isArray(o.choices) && o.choices.length) || (Array.isArray(o.sizes) && o.sizes.length) || o.video || o.poster;
   const optsv = keep ? o : null;
   const r = await rpc('admin_set_opts', { p_pin: PIN, p_id: id, p_opts: optsv }).catch(() => null);
   if (r && r.ok) { if (row) row.opts = optsv; return true; }
@@ -799,7 +825,17 @@ async function uploadVideo(el, file) {
   } catch (e) {}
   if (!r || !r.ok) { say('❌ فشل رفع الفيديو — اتأكد من النت وجرّب تاني'); return; }
   const url = SUPA_URL + '/storage/v1/object/public/chatimg/' + path;
-  const ok = await saveVid(id, url);
+  say('بنجهّز أول فريم من الفيديو...');
+  let poster = '';
+  try {
+    const pb = await makePoster(out);
+    if (pb && pb.size) {
+      const ppath = 'poster/p' + id + '-' + Date.now() + '.jpg';
+      const pr = await fetch(SUPA_URL + '/storage/v1/object/chatimg/' + ppath, { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'image/jpeg' }, body: pb });
+      if (pr.ok) poster = SUPA_URL + '/storage/v1/object/public/chatimg/' + ppath;
+    }
+  } catch (e) {}
+  const ok = await saveVid(id, url, poster);
   if (!ok) { say('❌ الفيديو اترفع بس مش اتحفظ على المنتج — اتأكد من الرقم السري وجرّب تاني'); return; }
   el.dataset.vid = url;
   let pv = el.querySelector('video.pv');

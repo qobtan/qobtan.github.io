@@ -408,7 +408,7 @@ const sizeOf = (p, n) => { if (!p || !p.sizes) return null; for (const z of p.si
 const minPrice = p => (p && p.sizes && p.sizes.length) ? Math.min.apply(null, p.sizes.map(z => +z.price || 0)) : (+p.price || 0);
 const hasSz = p => !!(p && p.sizes && p.sizes.length);
 let SEL = '';
-const lines = () => { const out = []; for (const k in cart) { const q = cart[k]; if (!(q > 0)) continue; const i = k.indexOf('~'); const id = +(i < 0 ? k : k.slice(0, i)); const c = i < 0 ? '' : k.slice(i + 1); const p = PRODUCTS.find(x => x.id === id); if (!sellable(p)) continue; const isSz = c.charAt(0) === '#'; const sn = isSz ? c.slice(1) : ''; const sz = isSz ? sizeOf(p, sn) : null; if (isSz && !sz) continue; if (!isSz && (p.opts ? !p.opts.choices.includes(c) : c)) continue; const price = sz ? (+sz.price || 0) : p.price; if (!(price > 0)) continue; out.push({ k, p, c, q, id, sz, opt: sz ? sn : c, sub: sz ? ('الحجم: ' + sn) : (c ? (p.opts.title + ': ' + c) : ''), name: sz ? `${p.name} (${sn})` : (c ? `${p.name} (${p.opts.title}: ${c})` : p.name), price, img: p.img }); } return out; };
+const lines = () => { const out = []; for (const k in cart) { const q = cart[k]; if (!(q > 0)) continue; const i = k.indexOf('~'); const id = +(i < 0 ? k : k.slice(0, i)); const c = i < 0 ? '' : k.slice(i + 1); const p = PRODUCTS.find(x => x.id === id); if (!sellable(p)) continue; const isSz = c.charAt(0) === '#'; const sn = isSz ? c.slice(1) : ''; const sz = isSz ? sizeOf(p, sn) : null; if (isSz && !sz) continue; if (!isSz && (p.opts ? !p.opts.choices.includes(c) : c)) continue; const price = sz ? (+sz.price || 0) : p.price; if (!(price > 0)) continue; out.push({ k, p, c, q, id, sz, opt: sz ? sn : c, sub: sz ? ('الحجم: ' + sn) : (c ? (p.opts.title + ': ' + c) : ''), name: sz ? `${p.name} (${sn})` : (c ? `${p.name} (${p.opts.title}: ${c})` : p.name), price, img: p.img || p.poster || '' }); } return out; };
 const count = () => lines().reduce((s, l) => s + l.q, 0);
 const total = () => lines().reduce((s, l) => s + l.q * l.price, 0);
 const pq = p => lines().filter(l => l.id === p.id).reduce((s, l) => s + l.q, 0);
@@ -458,7 +458,7 @@ function offPct(p) { return offOn(p) && p.old > p.price ? Math.round((1 - p.pric
 function pname(s){ try { return String(s).replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}\u{FE0F}\u{2600}-\u{27BF}]/gu,'').replace(/\s+/g,' ').trim(); } catch(e){ return String(s); } }
 function cardHtml(p) {
   const off = offOn(p), pct = offPct(p);
-  return `<div class="card${pq(p) > 0 ? ' in' : ''}${off ? ' off' : ''}" data-open="${p.id}"><div class="pw">${off ? `<span class="offb">عرض${pct > 0 ? ' −' + pct + '%' : ''}</span>` : ''}${p.video ? `<video class="pvid" data-vsrc="${esc(p.video)}"${p.img ? ` poster="${esc(p.img)}"` : ''} muted loop playsinline preload="metadata"></video><span class="vplay">▶</span>` : (p.img ? `<img src="${p.img}" alt="${esc(pname(p.name))}">` : '<div class="ph"></div>')}</div>
+  return `<div class="card${pq(p) > 0 ? ' in' : ''}${off ? ' off' : ''}" data-open="${p.id}"><div class="pw">${off ? `<span class="offb">عرض${pct > 0 ? ' −' + pct + '%' : ''}</span>` : ''}${p.video ? `<img class="pimg" data-pimg="${p.id}"${(p.img || p.poster) ? ` src="${esc(p.img || p.poster)}" alt="${esc(pname(p.name))}"` : ' alt=""'}><video class="pvid" data-pvid="${p.id}" data-vsrc="${esc(p.video)}" muted loop playsinline preload="none"></video><span class="vplay">▶</span>` : `<img class="pimg" data-pimg="${p.id}"${p.img ? ` src="${p.img}" alt="${esc(pname(p.name))}"` : ' alt=""'}>`}</div>
   <div class="t">${esc(pname(p.name))}</div>${ratLine(p)}${(()=>{const l=p.desc?String(p.desc.intro||'').split('\n').map(s=>s.trim()).filter(Boolean)[0]||'':'';return l?`<div class="ds">${esc(l.replace(/^[✓•]\s*/,''))}</div>`:''})()}${p.detail && p.price > 0 ? `<div class="sz">${esc(p.detail)}</div>` : ''}<div class="more">التفاصيل ‹</div><div class="pr">${sellable(p) ? `${hasSz(p) ? 'من ' : ''}<b>${minPrice(p)}</b> ج.م${off && p.old > p.price && !hasSz(p) ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${off && p.until ? `<div class="cd2">⏳ ${offLeft(p.until - Date.now())}</div>` : ''}${ctl(p)}</div>`;
 }
 const TILE_ICONS = {
@@ -667,7 +667,7 @@ function detailView(p) {
   const rows = hasSz(p) ? (SEL ? [['الحجم', SEL]] : []) : [['السعر', p.price > 0 ? money(p.price) : 'هيتأكد قريبًا']];
   if (p.detail) rows.push(['تفاصيل', p.detail]);
   view.innerHTML = `<button class="back" data-back="1">› رجوع للمنتجات</button>
-  <div class="dimg">${offOn(p) ? `<span class="offb offb2">عرض${offPct(p) > 0 ? ' −' + offPct(p) + '%' : ''}</span>` : ''}${p.video ? `<video class="dvid" data-dvid="1" src="${esc(p.video)}"${p.img ? ` poster="${esc(p.img)}"` : ''} playsinline loop preload="metadata"></video><button type="button" class="vsnd" data-vsnd="1">🔇 الصوت مقفول</button>` : (p.img ? `<img src="${p.img}" alt="${esc(pname(p.name))}">` : '<div class="ph"></div>')}</div>
+  <div class="dimg">${offOn(p) ? `<span class="offb offb2">عرض${offPct(p) > 0 ? ' −' + offPct(p) + '%' : ''}</span>` : ''}${p.video ? `<video class="dvid" data-dvid="1" src="${esc(p.video)}"${(p.img || p.poster) ? ` poster="${esc(p.img || p.poster)}"` : ''} playsinline loop preload="auto"></video><button type="button" class="vsnd" data-vsnd="1">🔇 الصوت مقفول</button>` : (p.img ? `<img src="${p.img}" alt="${esc(pname(p.name))}">` : '<div class="ph"></div>')}</div>
   <h2 class="dt">${esc(pname(p.name))}</h2>${ratLine(p)}${rateWidget(p)}<div class="dp">${shown > 0 ? `${hasSz(p) && !szSel ? 'من ' : ''}<b>${shown}</b> ج.م${offOn(p) && p.old > p.price && !hasSz(p) ? `<s>${p.old}</s>` : ''}` : '<span class="soon">السعر قريبًا</span>'}</div>${hasSz(p) ? `<div class="opts szsel"><div class="ot">اختار الحجم <i>(السعر بيتغير على حسب الحجم)</i></div><div class="och">${p.sizes.map(z => `<button type="button" class="optc${SEL === z.name ? ' on' : ''}" data-sel="${esc(z.name)}"><span>${esc(z.name)}</span><b>${money(z.price)}</b></button>`).join('')}</div></div>` : ''}${offOn(p) && p.until ? `<div class="cdown">⏳ ${offLeft(p.until - Date.now())} وينتهي العرض</div>` : ''}
   ${p.desc ? `<div class="dd">${String(p.desc.intro || '').split('\n').map(s => s.trim()).filter(Boolean).map(s => /^[✓•]/.test(s) ? `<p class="ck"><i>✓</i>${esc(s.replace(/^[✓•]\s*/, ''))}</p>` : `<p>${esc(s)}</p>`).join('')}${p.desc.pts.map(t => `<p class="ck"><i>✓</i>${esc(t)}</p>`).join('')}</div>` : ''}
   <div class="sum">${rows.map(r => `<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div>
@@ -679,7 +679,7 @@ function vidObserve() {
   const vs = document.querySelectorAll('video[data-vsrc]');
   if (!vs.length) return;
   if (!('IntersectionObserver' in window)) { vs.forEach(v => { if (!v.src) v.src = v.dataset.vsrc; v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); }); return; }
-  if (!VIDOBS) VIDOBS = new IntersectionObserver(es => { es.forEach(en => { const v = en.target; if (en.isIntersecting) { if (!v.getAttribute('src')) v.src = v.dataset.vsrc; v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); } else { try { v.pause(); } catch (x) {} } }); }, { rootMargin: '200px 0px', threshold: 0.2 });
+  if (!VIDOBS) VIDOBS = new IntersectionObserver(es => { es.forEach(en => { const v = en.target; if (en.isIntersecting) { if (!v.getAttribute('src')) { v.preload = 'auto'; v.src = v.dataset.vsrc; } v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); } else { try { v.pause(); } catch (x) {} } }); }, { rootMargin: '500px 0px', threshold: 0.05 });
   vs.forEach(v => { if (v.dataset.obs) return; v.dataset.obs = '1'; VIDOBS.observe(v); });
 }
 function setVidBtn(b, muted) { if (b) { b.textContent = muted ? '🔇 الصوت مقفول' : '🔊 الصوت شغال'; b.classList.toggle('on', muted); } }
@@ -1019,15 +1019,47 @@ applyPend();
 render(); loadRevData(); if (tab === 'orders') loadMyOrders();
 async function liveProducts() {
   try {
-    const r = await fetch(SUPA_URL + '/rest/v1/products?select=*&order=sort.asc', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } });
+    const r = await fetch(SUPA_URL + '/rest/v1/products?select=id,name,detail,price,cat,offer,old_price,offer_until,opts,sort,stock&order=sort.asc', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } });
     if (!r.ok) return;
     const rows = await r.json();
     if (!Array.isArray(rows) || !rows.length) return;
-    PRODUCTS = rows.map(x => ({ id: x.id, name: x.name, detail: x.detail || '', until: x.offer_until ? +new Date(x.offer_until) : 0, price: (x.offer === true && x.offer_until && +new Date(x.offer_until) <= Date.now() && +x.old_price > 0) ? +x.old_price : (+x.price || 0), img: x.img || '', video: (x.opts && typeof x.opts.video === 'string' && /^https:\/\//.test(x.opts.video)) ? x.opts.video : '', cat: normCat(x.cat), offer: x.offer === true, old: +x.old_price || 0, opts: (x.opts && Array.isArray(x.opts.choices) && x.opts.choices.length) ? { title: x.opts.title || 'الاختيار', choices: x.opts.choices.map(String) } : null, sizes: (x.opts && Array.isArray(x.opts.sizes) ? x.opts.sizes : []).map(z => ({ name: String((z && (z.name || z.n)) || '').trim(), price: +(z && (z.price || z.p)) || 0 })).filter(z => z.name && z.price > 0).length ? (x.opts.sizes.map(z => ({ name: String((z && (z.name || z.n)) || '').trim(), price: +(z && (z.price || z.p)) || 0 })).filter(z => z.name && z.price > 0)) : null, desc: (x.intro || (Array.isArray(x.pts) && x.pts.length)) ? { intro: x.intro || '', pts: Array.isArray(x.pts) ? x.pts : [] } : null }));
+    const oldImg = {};
+    (cachedLive || []).forEach(p => { if (p && p.img) oldImg[p.id] = p.img; });
+    (PRODUCTS || []).forEach(p => { if (p && p.img) oldImg[p.id] = p.img; });
+    PRODUCTS = rows.map(x => ({ id: x.id, name: x.name, detail: x.detail || '', until: x.offer_until ? +new Date(x.offer_until) : 0, price: (x.offer === true && x.offer_until && +new Date(x.offer_until) <= Date.now() && +x.old_price > 0) ? +x.old_price : (+x.price || 0), img: x.img || '', poster: (x.opts && typeof x.opts.poster === 'string' && /^https:\/\//.test(x.opts.poster)) ? x.opts.poster : '', video: (x.opts && typeof x.opts.video === 'string' && /^https:\/\//.test(x.opts.video)) ? x.opts.video : '', cat: normCat(x.cat), offer: x.offer === true, old: +x.old_price || 0, opts: (x.opts && Array.isArray(x.opts.choices) && x.opts.choices.length) ? { title: x.opts.title || 'الاختيار', choices: x.opts.choices.map(String) } : null, sizes: (x.opts && Array.isArray(x.opts.sizes) ? x.opts.sizes : []).map(z => ({ name: String((z && (z.name || z.n)) || '').trim(), price: +(z && (z.price || z.p)) || 0 })).filter(z => z.name && z.price > 0).length ? (x.opts.sizes.map(z => ({ name: String((z && (z.name || z.n)) || '').trim(), price: +(z && (z.price || z.p)) || 0 })).filter(z => z.name && z.price > 0)) : null, desc: (x.intro || (Array.isArray(x.pts) && x.pts.length)) ? { intro: x.intro || '', pts: Array.isArray(x.pts) ? x.pts : [] } : null }));
+    PRODUCTS.forEach(p => { if (oldImg[p.id]) p.img = oldImg[p.id]; });
     store.set('liveProducts', PRODUCTS); cartSync(1); loadRatings().then(() => { if (tab === 'shop') render(true); }); loadMyRatings();
     applyPend();
     render(true);
+    loadImgs();
   } catch (e) {}
+}
+function patchImgs(ids) {
+  ids.forEach(id => {
+    const p = PRODUCTS.find(q => q.id === id);
+    if (!p || !p.img) return;
+    document.querySelectorAll('img[data-pimg="' + id + '"]').forEach(im => { if (!im.getAttribute('src')) im.src = p.img; });
+    document.querySelectorAll('video[data-pvid="' + id + '"]').forEach(v => { if (!v.getAttribute('poster')) v.poster = p.img; });
+  });
+}
+let IMGLOADING = false;
+async function loadImgs() {
+  if (IMGLOADING) return; IMGLOADING = true;
+  try {
+    const need = PRODUCTS.filter(p => !p.img).map(p => p.id);
+    for (let i = 0; i < need.length; i += 8) {
+      const ids = need.slice(i, i + 8);
+      try {
+        const r = await fetch(SUPA_URL + '/rest/v1/products?select=id,img&id=in.(' + ids.join(',') + ')', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } });
+        if (r.ok) {
+          const rows = await r.json();
+          rows.forEach(x => { const p = PRODUCTS.find(q => q.id === x.id); if (p) p.img = x.img || ''; });
+          patchImgs(ids);
+        }
+      } catch (e) {}
+    }
+    try { store.set('liveProducts', PRODUCTS); } catch (e) {}
+  } catch (e) {} finally { IMGLOADING = false; }
 }
 liveProducts();
 (function () { try { let did = localStorage.getItem('did'); if (!did) { did = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12)); localStorage.setItem('did', did); } fetch(SUPA_URL + '/rest/v1/rpc/app_ping', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: did, p_ua: (navigator.userAgent || '').slice(0, 400) }) }).catch(() => {}); } catch (e) {} })();
