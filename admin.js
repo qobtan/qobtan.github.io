@@ -1288,11 +1288,12 @@ function oeSub() { return (OE ? OE.items : []).reduce((s, i) => s + (+i.qty || 0
 function oeLines() {
   const box = $('#oe-lines'); if (!box || !OE) return;
   if (!OE.items.length) { box.innerHTML = '<div class="hint2">مفيش أصناف — ضيف صنف من تحت.</div>'; return; }
-  box.innerHTML = OE.items.map((i, n) => `<div class="crow">
-    <div class="cn">${esc(i.name)}${i.opt && i.name.indexOf(i.opt) < 0 ? '<small>الحجم: ' + esc(i.opt) + '</small>' : ''}<small>${+i.qty} × ${+i.price} = ${(+i.qty) * (+i.price)} ج.م</small></div>
-    <div class="stp"><button type="button" data-oeq="-" data-n="${n}">−</button><b>${+i.qty}</b><button type="button" data-oeq="+" data-n="${n}">+</button></div>
+  box.innerHTML = OE.items.map((i, n) => `<div class="oel">
+    <div class="oel-n">${i.gift ? '🎁 ' : ''}${esc(i.name)}${i.opt && i.name.indexOf(i.opt) < 0 ? ' <small>الحجم: ' + esc(i.opt) + '</small>' : ''}<small>${+i.qty} × ${+i.price} = ${(+i.qty) * (+i.price)} ج.م</small></div>
+    <div class="oel-c"><div class="stp"><button type="button" data-oeq="-" data-n="${n}">−</button><b>${+i.qty}</b><button type="button" data-oeq="+" data-n="${n}">+</button></div>
     <input type="number" inputmode="decimal" min="0" data-oeprice="${n}" value="${+i.price}"${i.gift ? ' disabled' : ''}>
-    <button type="button" class="mbtn" data-oedel="${n}">✕</button></div>`).join('');
+    <span class="sp"></span>
+    <button type="button" class="mbtn" data-oedel="${n}">✕ شيل</button></div></div>`).join('');
 }
 function oeList() {
   const box = $('#oe-list'); if (!box || !OE) return;
