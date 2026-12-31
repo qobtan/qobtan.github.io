@@ -1510,6 +1510,120 @@ document.addEventListener('click', async e => {
   }
 });
 
+/* ===== ⭐ بوست جاهز من رأي عميل حقيقي ===== */
+let RVPOST = {}, RVORD = null;
+async function revOrders() {
+  if (RVORD) return RVORD;
+  const r = await rpc('admin_list_orders', { p_pin: PIN }).catch(() => null);
+  RVORD = (r && r.ok && Array.isArray(r.data)) ? r.data : [];
+  return RVORD;
+}
+async function drawReviewImg(o) {
+  const W = 1080, H = 1350;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+  const F = (w, s) => w + ' ' + s + 'px Cairo, "Segoe UI", system-ui, sans-serif';
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0a2138'); g.addColorStop(.55, '#081a2e'); g.addColorStop(1, '#060f1c');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  let rg = c.createRadialGradient(W - 40, 0, 0, W - 40, 0, 620); rg.addColorStop(0, 'rgba(245,201,69,.20)'); rg.addColorStop(1, 'rgba(245,201,69,0)');
+  c.fillStyle = rg; c.fillRect(0, 0, W, H);
+  const lg = await pstImg(o.logo || 'logo.jpg');
+  const lr = 52, lx = W - 70 - lr * 2, ly = 58;
+  c.save(); c.beginPath(); c.arc(lx + lr, ly + lr, lr, 0, 7); c.closePath(); c.fillStyle = '#fff'; c.fill();
+  c.lineWidth = 4; c.strokeStyle = '#f5c945'; c.stroke();
+  if (lg) { c.beginPath(); c.arc(lx + lr, ly + lr, lr - 3, 0, 7); c.closePath(); c.clip(); c.drawImage(lg, lx + 3, ly + 3, lr * 2 - 6, lr * 2 - 6); }
+  c.restore();
+  c.textAlign = 'right'; c.fillStyle = '#f5c945'; c.font = F(900, 52);
+  c.fillText('منظفات القبطان', lx - 28, ly + 50);
+  c.fillStyle = '#b9c9da'; c.font = F(600, 26);
+  c.fillText('نظافة .. ثقة .. جودة', lx - 28, ly + 92);
+  // النجوم
+  const rate = Math.max(1, Math.min(5, Math.round(+o.rating || 5)));
+  c.textAlign = 'center'; c.font = F(800, 74);
+  const stW = 82, stX = W / 2 - (stW * 5) / 2 + stW / 2;
+  for (let i = 0; i < 5; i++) { c.fillStyle = i < rate ? '#f5c945' : 'rgba(255,255,255,.16)'; c.fillText('★', stX + i * stW, 258); }
+  // كارت الرأي
+  const bx = 70, by = 320, bw = W - 140, bh = 580;
+  c.fillStyle = 'rgba(255,255,255,.06)'; pstRR(c, bx, by, bw, bh, 44); c.fill();
+  c.strokeStyle = 'rgba(245,201,69,.35)'; c.lineWidth = 2; pstRR(c, bx, by, bw, bh, 44); c.stroke();
+  c.textAlign = 'right'; c.fillStyle = 'rgba(245,201,69,.55)'; c.font = F(900, 120);
+  c.fillText('”', bx + bw - 40, by + 120);
+  const txt = String(o.comment || '').trim();
+  c.textAlign = 'center';
+  if (txt) {
+    c.fillStyle = '#f2f6fa'; c.font = F(700, 48);
+    wrapTxt(c, txt, W / 2, by + 230, bw - 130, 74, 6);
+  } else {
+    c.fillStyle = '#f2f6fa'; c.font = F(800, 56);
+    c.fillText('تقييم ' + rate + ' نجوم', W / 2, by + 250);
+  }
+  c.textAlign = 'center'; c.fillStyle = '#f5c945'; c.font = F(800, 40);
+  c.fillText('— ' + String(o.name || 'عميل'), W / 2, by + bh - 60);
+  // صورة المنتج واسمه
+  let y = by + bh + 26;
+  if (o.img) {
+    const im = await pstImg(o.img);
+    if (im) {
+      const side = 176, ix = 90;
+      c.save(); pstRR(c, ix, y, side, side, 32); c.clip();
+      const k = Math.max(side / im.naturalWidth, side / im.naturalHeight);
+      c.drawImage(im, ix + (side - im.naturalWidth * k) / 2, y + (side - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k);
+      c.restore();
+      c.strokeStyle = 'rgba(245,201,69,.5)'; c.lineWidth = 3; pstRR(c, ix, y, side, side, 32); c.stroke();
+      if (o.product) {
+        c.textAlign = 'right'; c.fillStyle = '#dbe6f0'; c.font = F(700, 38);
+        wrapTxt(c, o.product, W - 90, y + 78, 620, 50, 2);
+      }
+      y += side + 20;
+    }
+  }
+  // الشريط الذهبي
+  const bh2 = 108, by2 = H - 190;
+  const gg = c.createLinearGradient(0, by2, 0, by2 + bh2); gg.addColorStop(0, '#f5c945'); gg.addColorStop(1, '#d9a93a');
+  c.fillStyle = gg; pstRR(c, 70, by2, W - 140, bh2, 30); c.fill();
+  c.textAlign = 'center'; c.fillStyle = '#071b31'; c.font = F(900, 46);
+  c.fillText('اطلبه دلوقتي من منظفات القبطان', W / 2, by2 + 70);
+  c.fillStyle = '#8fa3b6'; c.font = F(600, 30);
+  c.fillText('توصيل داخل الفيوم', W / 2, H - 44);
+  return cv;
+}
+function revPostText(o) {
+  const L = [];
+  L.push('⭐ ' + (o.rating ? o.rating + ' نجوم' : 'رأي عميل') + ' من ' + (o.name || 'عميل'));
+  if (o.comment) L.push('«' + o.comment + '»');
+  if (o.product) L.push('🛒 ' + o.product);
+  L.push('');
+  L.push('📞 اطلبه دلوقتي من منظفات القبطان — توصيل لباب البيت في الفيوم');
+  L.push('🔗 https://qobtan.github.io');
+  L.push('');
+  L.push('#منظفات_القبطان #الفيوم #تنظيف #منظفات');
+  return L.join('\n');
+}
+async function makeRevPost(rev) {
+  if (!rev) return;
+  let prodId = null, prodName = '';
+  if (rev.order_id) {
+    const os = await revOrders();
+    const od = os.find(x => +x.id === +rev.order_id);
+    const it = od && od.items && od.items[0];
+    if (it) { prodId = it.id; prodName = String(it.name || '').replace(/\s*\(.*$/, ''); }
+  }
+  const img = prodId ? await fullImg(prodId).catch(() => '') : '';
+  const cv = await drawReviewImg({ name: rev.name, rating: rev.rating, comment: rev.comment || '', img, product: prodName, logo: 'logo.jpg' });
+  const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+  if (!blob) { toast('مش قادر أجهّز الصورة', true); return; }
+  postModal(URL.createObjectURL(blob), 'review-' + (rev.name || 'customer'), blob, revPostText({ name: rev.name, rating: rev.rating, comment: rev.comment, product: prodName }));
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-rvpost],[data-rvposto]'); if (!b) return;
+  const key = b.dataset.rvpost ? 'r' + b.dataset.rvpost : 'o' + b.dataset.rvposto;
+  const rev = RVPOST[key]; if (!rev) return;
+  const old = b.textContent; b.disabled = true; b.textContent = 'بيتجهّز...';
+  try { await makeRevPost(rev); } catch (err) { toast('مش قادر أجهّز البوست: ' + ((err && err.message) || ''), true); }
+  finally { b.disabled = false; b.textContent = old; }
+});
+
 /* ===== التركيبات (ملحوظات) ===== */
 let NOTES = [];
 async function loadNotes() {
@@ -1786,6 +1900,7 @@ async function loadRev() {
   if (!r || !r.ok || !r.data || !Array.isArray(r.data.reviews)) { box.innerHTML = '<div class="msg err">مشكلة في التحميل — جرّب تاني</div>'; return; }
   const ri = await rpc('admin_rimg_list', { p_pin: PIN }).catch(() => null); const IM = ri && ri.ok && Array.isArray(ri.data) ? ri.data : [];
   const R = r.data.reviews, P = r.data.pending, shown = R.filter(x => x.status === 'approved').length;
+  RVPOST = {}; R.forEach(x => { RVPOST['r' + x.id] = x; }); P.forEach(x => { RVPOST['o' + x.order_id] = x; });
   box.innerHTML = `<div class="hint2" style="margin:0 4px 8px">اللي بيظهر للعملاء بس الآراء المعتمدة (${shown}). تقييمات العملاء من التطبيق مش بتظهر لحد ما تعتمدها. بيظهر الاسم الأول بس.</div>
   <div class="pcard"><div class="lbl" style="font-weight:800">📷 صور آراء العملاء (سكرين شوت واتساب)</div><div class="hint2">اختار صور من المعرض. بتظهر للعملاء في معرض "آراء عملائنا" وتتفتح كبيرة بالضغط.</div><label class="abtn" style="display:block;text-align:center;cursor:pointer;box-sizing:border-box">+ ارفع صور من المعرض<input type="file" id="rv-file" accept="image/*" multiple style="display:none"></label><div class="msg" id="rv-fmsg"></div>
   <div class="rgt">${IM.length ? IM.map(x => `<div class="rgi ${x.status === 'approved' ? '' : 'off'}"><img src="${x.data}" alt=""><div><button type="button" class="mbtn" data-rist="${x.status === 'approved' ? 'hidden' : 'approved'}" data-riid="${x.id}">${x.status === 'approved' ? 'إخفاء' : 'إظهار'}</button><button type="button" class="mbtn" data-ridel="${x.id}">مسح</button></div></div>`).join('') : '<div class="hint2">لسه مفيش صور.</div>'}</div></div>
@@ -1795,9 +1910,9 @@ async function loadRev() {
     <label class="lbl">كلام العميل زي ما قاله</label><input type="text" id="rv-text" placeholder="الرأي الحقيقي">
     <button class="abtn" type="button" id="rv-add">إضافة ونشر</button><div class="msg" id="rv-msg"></div></details>
   <div class="stitle" style="font-size:16px">تقييمات من التطبيق مستنية قرارك (${P.length})</div>
-  <div class="pcard">${P.length ? P.map(x => `<div class="crow"><div class="cn">${stH(x.rating)} · ${esc(x.name || 'عميل')} <small>طلب #${x.order_id}${x.comment ? ' · ' + esc(x.comment) : ' · من غير تعليق'}</small></div><button type="button" class="mbtn" data-rvo="${x.order_id}" data-rvst="approved">نشر</button><button type="button" class="mbtn" data-rvo="${x.order_id}" data-rvst="hidden">إخفاء</button></div>`).join('') : '<div class="hint2">مفيش تقييمات جديدة.</div>'}</div>
+  <div class="pcard">${P.length ? P.map(x => `<div class="crow"><div class="cn">${stH(x.rating)} · ${esc(x.name || 'عميل')} <small>طلب #${x.order_id}${x.comment ? ' · ' + esc(x.comment) : ' · من غير تعليق'}</small></div><button type="button" class="mbtn" data-rvo="${x.order_id}" data-rvst="approved">نشر</button><button type="button" class="mbtn" data-rvo="${x.order_id}" data-rvst="hidden">إخفاء</button><button type="button" class="mbtn" data-rvposto="${x.order_id}">بوست من الرأي</button></div>`).join('') : '<div class="hint2">مفيش تقييمات جديدة.</div>'}</div>
   <div class="stitle" style="font-size:16px">الآراء اللي اتحفظت</div>
-  <div class="pcard">${R.length ? R.map(x => `<div class="crow"><div class="cn">${stH(x.rating)} · ${esc(x.name)} <small>${x.source === 'manual' ? 'مضاف يدويًا' : 'من التطبيق'} · ${x.status === 'approved' ? '✅ ظاهر للعملاء' : '🚫 مخفي'}${x.comment ? ' · ' + esc(x.comment) : ''}</small></div><button type="button" class="mbtn" data-rvid="${x.id}" data-rvst="${x.status === 'approved' ? 'hidden' : 'approved'}">${x.status === 'approved' ? 'إخفاء' : 'إظهار'}</button>${x.source === 'manual' ? `<button type="button" class="mbtn" data-rvdel="${x.id}">مسح</button>` : ''}</div>`).join('') : '<div class="hint2">لسه مفيش آراء.</div>'}</div>`;
+  <div class="pcard">${R.length ? R.map(x => `<div class="crow"><div class="cn">${stH(x.rating)} · ${esc(x.name)} <small>${x.source === 'manual' ? 'مضاف يدويًا' : 'من التطبيق'} · ${x.status === 'approved' ? '✅ ظاهر للعملاء' : '🚫 مخفي'}${x.comment ? ' · ' + esc(x.comment) : ''}</small></div><button type="button" class="mbtn" data-rvid="${x.id}" data-rvst="${x.status === 'approved' ? 'hidden' : 'approved'}">${x.status === 'approved' ? 'إخفاء' : 'إظهار'}</button><button type="button" class="mbtn" data-rvpost="${x.id}">بوست من الرأي</button>${x.source === 'manual' ? `<button type="button" class="mbtn" data-rvdel="${x.id}">مسح</button>` : ''}</div>`).join('') : '<div class="hint2">لسه مفيش آراء.</div>'}</div>`;
 }
 document.addEventListener('click', async e => {
   const t = e.target.closest && e.target.closest('button'); if (!t) return;
