@@ -173,7 +173,7 @@ function wheelBanner() {
   }
   const wmin = +(WHEEL.min || 0);
   if ((+WHEEL.invite_spins || 0) > 0 && wmin > 0 && !wOkMin()) {
-    return '<button type="button" class="wbanner" data-wheel="1"><span class="wbi">🎡</span><span class="wbt"><b>عندك لفة من دعواتك</b><small>الف العجلة واكسب جايزة — من غير ما توصل ' + wmin + ' ج.م</small></span><i>‹</i></button>';
+    return '<button type="button" class="wbanner" data-wheel="1"><span class="wbi">🎡</span><span class="wbt"><b>عندك لفة من دعواتك</b><small>لفة مستنية من دعواتك — الف العجلة واكسب جايزة</small></span><i>‹</i></button>';
   }
   if (wmin > 0 && !wOkMin()) {
     const t = total(), need = Math.max(0, wmin - t);
@@ -1620,7 +1620,7 @@ function inviteView() {
   const ph = (info.phone || '').replace(/\D/g, '');
   const link = location.origin + location.pathname + '?ref=' + (INV && INV.code || '');
   const txt = 'جرّب تطبيق منظفات القبطان، توصيل لحد البيت في الفيوم 🧴\nاستخدم كود الدعوة ' + (INV && INV.code || '') + ' عند أول طلب.\n' + link;
-  let h = '<div class="invh"><div class="invi">🎁</div><h2>ادعو 3 أصحاب واكسب لفة على عجلة الحظ</h2><p>كل 3 أصحاب يطلبوا أول أوردر بكودك ويستلموه، تاخد لفة على عجلة الحظ من غير شرط الـ٤٠٠ جنيه.</p></div>';
+  let h = '<div class="invh"><div class="invi">🎁</div><h2>ادعو 3 أصحاب واكسب لفة على عجلة الحظ</h2><p>كل صاحب يطلب أول أوردر بكودك ويستلمه، تقدّمك بيزيد خطوة. لما توصل ٣، العجلة تفتح على طول وتاخد لفتك.</p></div>';
   if (ph.length < 10) h += '<label class="f"><span>اكتب رقم تليفونك عشان نطلعلك كودك</span><input type="tel" id="inv-phone" placeholder="01xxxxxxxxx"></label><button class="go" id="inv-go" type="button" style="width:100%">هات كودي</button>';
   else if (INV === null) { h += '<div class="hint">بنحضّر كودك...</div>'; loadInvite(); }
   else if (INV === false) h += '<div class="hint">مفيش اتصال دلوقتي. جرّب تاني.</div><button class="go" id="inv-retry" type="button">إعادة المحاولة</button>';
@@ -1629,7 +1629,7 @@ function inviteView() {
       + '<a class="wa" id="inv-wa" href="https://wa.me/?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">ابعت الدعوة على واتساب</a>'
       + '<div class="invp"><div class="invpt">تقدّمك للفة الجاية: <b>' + (INV.progress || 0) + ' من 3</b></div><div class="invbar"><i style="width:' + Math.round((INV.progress || 0) / 3 * 100) + '%"></i></div><div class="invleft' + ((+INV.spins || 0) > 0 ? ' ok' : '') + '">' + invLeftText((+INV.spins || 0) > 0 ? 3 : (INV.progress || 0)) + '</div></div>' + inviteWheel()
       + '<div class="invs"><div><b>' + INV.invited + '</b><span>صحاب طلبوا بكودك</span></div><div><b>' + INV.delivered + '</b><span>طلباتهم اتسلمت</span></div><div><b>' + (+INV.spins || 0) + '</b><span>لفة متاحة</span></div></div>'
-      + '<div class="note">كل صديق بيتحسب لما أول أوردر ليه يتسلم. كل 3 أصحاب = لفة على عجلة الحظ، من غير شرط الـ٤٠٠ جنيه. مينفعش تستخدم كودك لنفسك، وكل صديق ليه مرة واحدة بس.</div>';
+      + '<div class="note">كل صديق بيتحسب لما أول أوردر ليه يتسلم. مينفعش تستخدم كودك لنفسك، وكل صديق ليه مرة واحدة بس.</div>';
   }
   if (!MYO.length) h += '<div class="sec" style="display:block;margin-top:22px"><span style="display:block;font-size:17px;color:#fff;font-weight:700">عندك كود من صديق؟</span></div><div style="display:flex;gap:8px"><input type="text" id="inv-code" dir="ltr" placeholder="مثال: QA1B2C3" value="' + esc(store.get('refcode', '')) + '" style="flex:1;padding:14px;border-radius:14px;border:1.5px solid #e1e8f2;font-size:16px;text-transform:uppercase"><button class="go" id="inv-save" type="button">حفظ</button></div><div class="note" id="inv-msg"></div>';
   view.innerHTML = h;
