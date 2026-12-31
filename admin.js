@@ -904,6 +904,87 @@ document.addEventListener('change', e => {
     e.target.value = '';
   }
 });
+/* ===== شاشة «النهاردة» ===== */
+const TD = { orders: [], users: [], loaded: false };
+const tdDayOf = s => { try { return new Date(s).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); } catch (e) { return ''; } };
+const tdNum = n => (+n || 0).toLocaleString('en-US');
+function tdSet(id, v) { const e = document.getElementById(id); if (e) e.textContent = v; }
+function tdSetMoney(v) { const e = document.getElementById('td_money'); if (e) e.innerHTML = tdNum(v) + '<small> ج.م</small>'; }
+
+async function loadToday(quiet) {
+  const foot = document.getElementById('td_foot');
+  if (foot && !TD.loaded) foot.textContent = 'بيحمّل...';
+  const [o, u] = await Promise.all([
+    rpc('admin_list_orders', { p_pin: PIN }).catch(() => null),
+    rpc('admin_list_users', { p_pin: PIN }).catch(() => null)
+  ]);
+  if (!o || !o.ok || !Array.isArray(o.data)) {
+    if (foot) foot.textContent = 'مش عارف أجيب الطلبات دلوقتي — اسحب لتحديث';
+    return;
+  }
+  TD.orders = o.data;
+  if (u && u.ok && Array.isArray(u.data)) TD.users = u.data;
+  TD.loaded = true;
+  renderToday();
+}
+
+function renderToday() {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  const all = TD.orders || [];
+  const tOrd = all.filter(o => o.status !== 'canceled' && tdDayOf(o.created_at) === today);
+  const money = tOrd.reduce((s, o) => s + (+o.total || 0), 0);
+  const waiting = all.filter(o => o.status === 'new');
+  const newCust = (TD.users || []).filter(x => tdDayOf(x.created_at) === today).length;
+
+  const qty = {};
+  tOrd.forEach(o => (o.items || []).forEach(i => { if (i && i.name) qty[i.name] = (qty[i.name] || 0) + (+i.qty || 0); }));
+  const top = Object.keys(qty).sort((a, b) => qty[b] - qty[a])[0];
+
+  const dEl = document.getElementById('td_date');
+  if (dEl) { try { dEl.textContent = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date()); } catch (e) { dEl.textContent = today; } }
+
+  tdSet('td_ord', tdNum(tOrd.length));
+  tdSetMoney(money);
+  tdSet('td_new', tdNum(waiting.length));
+  tdSet('td_newh', waiting.length ? 'دوس تشوفهم' : 'كله متأكد ✓');
+  tdSet('td_cust', tdNum(newCust));
+  tdSet('td_custh', newCust ? 'سجّلوا في التطبيق النهاردة' : 'لسه محدش سجّل النهاردة');
+  tdSet('td_top', top ? tdNum(qty[top]) + ' قطعة' : '—');
+  tdSet('td_toph', top ? top : 'لسه مفيش مبيعات النهاردة');
+
+  const nb = document.getElementById('nbwait');
+  if (nb) { nb.textContent = waiting.length || ''; nb.hidden = !waiting.length; }
+
+  const foot = document.getElementById('td_foot');
+  if (foot) {
+    const t = new Date().toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+    foot.innerHTML = 'آخر تحديث ' + t + ' · بيتحدّث لوحده كل ٣٠ ثانية<br>الفلوس = إجمالي طلبات النهاردة من غير الملغي';
+  }
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('#td_wait, #td_manual, #td_prods');
+  if (!t) return;
+  if (t.id === 'td_wait') {
+    OFIL = 'new';
+    showSec('orders');
+    if (ORDS && ORDS.length) renderOrders();
+    loadOrders();
+    return;
+  }
+  if (t.id === 'td_manual') { showSec('orders'); loadOrders(); openMO(); return; }
+  if (t.id === 'td_prods') { showSec('products'); loadStock(); return; }
+});
+
+setInterval(() => {
+  const sec = document.getElementById('sec-today');
+  if (sec && sec.classList.contains('on') && !document.hidden && PIN) loadToday(true);
+}, 30000);
+document.addEventListener('visibilitychange', () => {
+  const sec = document.getElementById('sec-today');
+  if (!document.hidden && sec && sec.classList.contains('on') && PIN) loadToday(true);
+});
+
 (() => {
   if (!PIN) { try { $('#pinmsg').textContent = 'v45 | app:' + (window.AndroidFCM && AndroidFCM.getPin ? 'v3' : 'old/none'); } catch (e) {} return; }
   // ادخل على طول من غير ما تستنى السيرفر — الشاشة تفتح فورًا
@@ -2442,84 +2523,3 @@ function daySummaryHtml() {
     '<div id="sumtxt" style="margin-top:10px;font-size:14px;line-height:1.8;color:#14202e"></div>';
 }
 document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#sum-speak'); if (b) { speakDaySummary(); } });
-
-/* ===== شاشة «النهاردة» ===== */
-const TD = { orders: [], users: [], loaded: false };
-const tdDayOf = s => { try { return new Date(s).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); } catch (e) { return ''; } };
-const tdNum = n => (+n || 0).toLocaleString('en-US');
-function tdSet(id, v) { const e = document.getElementById(id); if (e) e.textContent = v; }
-function tdSetMoney(v) { const e = document.getElementById('td_money'); if (e) e.innerHTML = tdNum(v) + '<small> ج.م</small>'; }
-
-async function loadToday(quiet) {
-  const foot = document.getElementById('td_foot');
-  if (foot && !TD.loaded) foot.textContent = 'بيحمّل...';
-  const [o, u] = await Promise.all([
-    rpc('admin_list_orders', { p_pin: PIN }).catch(() => null),
-    rpc('admin_list_users', { p_pin: PIN }).catch(() => null)
-  ]);
-  if (!o || !o.ok || !Array.isArray(o.data)) {
-    if (foot) foot.textContent = 'مش عارف أجيب الطلبات دلوقتي — اسحب لتحديث';
-    return;
-  }
-  TD.orders = o.data;
-  if (u && u.ok && Array.isArray(u.data)) TD.users = u.data;
-  TD.loaded = true;
-  renderToday();
-}
-
-function renderToday() {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
-  const all = TD.orders || [];
-  const tOrd = all.filter(o => o.status !== 'canceled' && tdDayOf(o.created_at) === today);
-  const money = tOrd.reduce((s, o) => s + (+o.total || 0), 0);
-  const waiting = all.filter(o => o.status === 'new');
-  const newCust = (TD.users || []).filter(x => tdDayOf(x.created_at) === today).length;
-
-  const qty = {};
-  tOrd.forEach(o => (o.items || []).forEach(i => { if (i && i.name) qty[i.name] = (qty[i.name] || 0) + (+i.qty || 0); }));
-  const top = Object.keys(qty).sort((a, b) => qty[b] - qty[a])[0];
-
-  const dEl = document.getElementById('td_date');
-  if (dEl) { try { dEl.textContent = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date()); } catch (e) { dEl.textContent = today; } }
-
-  tdSet('td_ord', tdNum(tOrd.length));
-  tdSetMoney(money);
-  tdSet('td_new', tdNum(waiting.length));
-  tdSet('td_newh', waiting.length ? 'دوس تشوفهم' : 'كله متأكد ✓');
-  tdSet('td_cust', tdNum(newCust));
-  tdSet('td_custh', newCust ? 'سجّلوا في التطبيق النهاردة' : 'لسه محدش سجّل النهاردة');
-  tdSet('td_top', top ? tdNum(qty[top]) + ' قطعة' : '—');
-  tdSet('td_toph', top ? top : 'لسه مفيش مبيعات النهاردة');
-
-  const nb = document.getElementById('nbwait');
-  if (nb) { nb.textContent = waiting.length || ''; nb.hidden = !waiting.length; }
-
-  const foot = document.getElementById('td_foot');
-  if (foot) {
-    const t = new Date().toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
-    foot.innerHTML = 'آخر تحديث ' + t + ' · بيتحدّث لوحده كل ٣٠ ثانية<br>الفلوس = إجمالي طلبات النهاردة من غير الملغي';
-  }
-}
-
-document.addEventListener('click', e => {
-  const t = e.target.closest && e.target.closest('#td_wait, #td_manual, #td_prods');
-  if (!t) return;
-  if (t.id === 'td_wait') {
-    OFIL = 'new';
-    showSec('orders');
-    if (ORDS && ORDS.length) renderOrders();
-    loadOrders();
-    return;
-  }
-  if (t.id === 'td_manual') { showSec('orders'); loadOrders(); openMO(); return; }
-  if (t.id === 'td_prods') { showSec('products'); loadStock(); return; }
-});
-
-setInterval(() => {
-  const sec = document.getElementById('sec-today');
-  if (sec && sec.classList.contains('on') && !document.hidden && PIN) loadToday(true);
-}, 30000);
-document.addEventListener('visibilitychange', () => {
-  const sec = document.getElementById('sec-today');
-  if (!document.hidden && sec && sec.classList.contains('on') && PIN) loadToday(true);
-});
