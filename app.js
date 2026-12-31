@@ -1672,7 +1672,7 @@ function inviteWheel() {
   if (prizes.length < 2) return '';
   const spins = +WHEEL.invite_spins || 0;
   const open = spins > 0;
-  const canSpin = !!(WHEEL.on && WHEEL.day_ok);
+  const canSpin = !!WHEEL.on; // عجلة الدعوات شغالة أي يوم
   const prog = Math.max(0, Math.min(3, +(INV && INV.progress) || 0));
   const n = prizes.length, seg = 360 / n;
   const cols = WCOLS;
