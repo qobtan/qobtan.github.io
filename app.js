@@ -1104,10 +1104,13 @@ function askSubmit(q) {
   q = String(q || '');
   if (!q.trim()) { ASKT = { q: '', ans: { kind: 'ask', text: 'اكتب سؤالك وأنا أرشحلك من منتجاتنا.' } }; if (tab === 'ask') render(true); return; }
   const local = askAnswer(q);
-  ASKT = { q: q, ans: null, ai: 1 }; if (tab === 'ask') render(true);
   const my = ++AIB;
+  let shown = false;
+  const show = (ans) => { if (shown || my !== AIB) return; shown = true; clearTimeout(tm); ASKT = { q: q, ans: ans }; if (tab === 'ask') render(true); };
+  ASKT = { q: q, ans: null, ai: 1 }; if (tab === 'ask') render(true);
+  const tm = setTimeout(() => { if (local && my === AIB) show(local); }, 4000);
   aiAsk(q).then(d => {
-    if (my !== AIB) return;
+    if (my !== AIB) { clearTimeout(tm); return; }
     let ans = local;
     if (d) {
       if (/^HANDOFF/i.test(String(d.answer).trim())) ans = { kind: 'wa', text: 'الحالة دي محتاجة القبطان بنفسه — اضغط واتساب وأنا أجهزلك الرسالة.' };
@@ -1117,7 +1120,7 @@ function askSubmit(q) {
         ans = items.length ? { kind: 'ok', items: items, text: d.answer } : { kind: 'text', text: d.answer };
       }
     }
-    ASKT = { q: q, ans: ans }; if (tab === 'ask') render(true);
+    show(ans);
   });
 }
 function render(keepScroll) { badge(); syncRevTab(); document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); const y = scrollY; if (det !== null && tab === 'shop') detailView(PRODUCTS.find(p => p.id === det)); else tab === 'shop' ? shop() : tab === 'ask' ? askView() : tab === 'reviews' ? reviewsView() : tab === 'orders' ? ordersView() : tab === 'invite' ? inviteView() : (cartView(), loadCredit()); if (keepScroll) scrollTo(0, y); try { vidObserve(); } catch (e) {} }
