@@ -909,7 +909,7 @@ const TD = { orders: [], users: [], loaded: false };
 const tdDayOf = s => { try { return new Date(s).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); } catch (e) { return ''; } };
 const tdNum = n => (+n || 0).toLocaleString('en-US');
 function tdSet(id, v) { const e = document.getElementById(id); if (e) e.textContent = v; }
-function tdSetMoney(v) { const e = document.getElementById('td_money'); if (e) e.innerHTML = tdNum(v) + '<small> ج.م</small>'; }
+function tdSetMoney(v) { const e = document.getElementById('td_money'); if (e) e.textContent = tdNum(v); }
 
 async function loadToday(quiet) {
   const foot = document.getElementById('td_foot');
@@ -949,8 +949,8 @@ function renderToday() {
   tdSet('td_newh', waiting.length ? 'دوس تشوفهم' : 'كله متأكد ✓');
   tdSet('td_cust', tdNum(newCust));
   tdSet('td_custh', newCust ? 'سجّلوا في التطبيق النهاردة' : 'لسه محدش سجّل النهاردة');
-  tdSet('td_top', top ? tdNum(qty[top]) + ' قطعة' : '—');
-  tdSet('td_toph', top ? top : 'لسه مفيش مبيعات النهاردة');
+  tdSet('td_top', top ? tdNum(qty[top]) : '0');
+  tdSet('td_toph', top ? top + ' — ' + tdNum(qty[top]) + ' قطعة' : 'لسه مفيش مبيعات النهاردة');
 
   const nb = document.getElementById('nbwait');
   if (nb) { nb.textContent = waiting.length || ''; nb.hidden = !waiting.length; }
