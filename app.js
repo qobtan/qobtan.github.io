@@ -1492,7 +1492,7 @@ async function liveProducts() {
 function nyVideo() {
   try {
     const start = new Date('2027-01-01T00:00:00+02:00').getTime();
-    const end = start + 10 * 60 * 1000;
+    const end = start + 25 * 60 * 1000;
     const now = Date.now();
     if (now < start || now > end) return;
     if (sessionStorage.getItem('nyv2027') === '1') return;
@@ -1500,7 +1500,7 @@ function nyVideo() {
     const d = document.createElement('div');
     d.id = 'nyv';
     d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center';
-    d.innerHTML = '<video src="ny2027.mp4" playsinline autoplay muted preload="auto" style="width:100%;height:100%;object-fit:contain;background:#000"></video>'
+    d.innerHTML = '<video src="ny2027.mp4" playsinline autoplay muted preload="auto" webkit-playsinline style="width:100%;height:100%;object-fit:contain;background:#000"></video>'
       + '<button type="button" id="nyvx" aria-label="قفل" style="position:absolute;top:14px;left:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;cursor:pointer">✕</button>'
       + '<button type="button" id="nyvs" aria-label="صوت" style="position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:11px 20px;border-radius:999px;border:1px solid rgba(245,201,69,.65);background:rgba(11,42,74,.8);color:#f5c945;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer">🔊 شغّل الصوت</button>';
     document.body.appendChild(d);
