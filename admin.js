@@ -116,16 +116,16 @@ async function checkPin(p) {
 
 
 function showSec(s) {
-  if (!['today', 'orders', 'products', 'profit', 'forecast', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'wheel'].includes(s)) s = 'today';
+  if (!['today', 'orders', 'products', 'profit', 'forecast', 'pack', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'wheel'].includes(s)) s = 'today';
   document.querySelectorAll('.tabsec').forEach(e => e.classList.toggle('on', e.id === 'sec-' + s));
-  document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.sec === (['customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'forecast'].includes(s) ? 'more' : s)));
+  document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.sec === (['customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'forecast', 'pack'].includes(s) ? 'more' : s)));
   try { localStorage.setItem('admsec', s); } catch (e) {}
   if (s === 'products') { try { fillThumbs(); } catch (e) {} }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { showSec(b.dataset.sec); if (b.dataset.sec === 'today') loadToday(); if (b.dataset.sec === 'orders') loadOrders(); if (b.dataset.sec === 'profit') loadProfit(); if (b.dataset.sec === 'materials') setMS(($('#recbox') && !$('#recbox').hidden) ? 'rec' : 'mat'); if (b.dataset.sec === 'products') loadStock(); }));
-document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } } });
-function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'forecast') loadForecast(); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } loadStock(); }
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'profit') loadProfit(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'pack') { loadPack(true).then(renderPack); } if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } } });
+function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'forecast') loadForecast(); if (s0 === 'pack') loadPack(true).then(renderPack); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } loadStock(); }
 
 // ===== الأرباح =====
 let EXP = [];
@@ -282,12 +282,37 @@ let STK = {};
 async function loadStock() {
   const r = await rpc('admin_get_stock', { p_pin: PIN }).catch(() => null);
   if (r && r.ok && r.data && typeof r.data === 'object') STK = r.data;
+  const c = await rpc('admin_get_costs', { p_pin: PIN }).catch(() => null);
+  if (c && c.ok && c.data) { PF.costs = c.data.costs || {}; PF.dcost = +c.data.delivery_cost || 0; }
   if ($('#list')) renderList();
+}
+/* تنبيه الأسعار: أقل من التكلفة أو قريب منها أو من غير تكلفة */
+function paintPriceWarn() {
+  const box = $('#pricewarn'); if (!box) return;
+  const costs = PF.costs || {};
+  const below = [], near = [], zero = [], noCost = [];
+  (rows || []).forEach(p => {
+    const c = costs[String(p.id)], pr = +p.price || 0;
+    if (c === undefined || c === null || c === '') { noCost.push(p); return; }
+    if (!(pr > 0)) { zero.push(p); return; }
+    if (pr < +c) below.push(p);
+    else if ((pr - +c) / pr < 0.15) near.push(p);
+  });
+  if (!below.length && !near.length && !zero.length && !noCost.length) { box.innerHTML = ''; return; }
+  const row = (p, txt) => `<button class="pli" type="button" data-open="${p.id}"><span class="pn">${esc(p.name)}<small>${txt}</small></span><i>‹</i></button>`;
+  box.innerHTML = `<div class="pwarn" style="background:#fdecea;border-color:#f3b9b4;color:#8a1c14">
+    <b>⚠️ راجع أسعار المنتجات</b>
+    ${below.length ? `<div style="margin:8px 0 4px;font-weight:700">سعر أقل من التكلفة (${below.length})</div>` + below.map(p => row(p, 'سعر ' + (+p.price) + ' ج.م · تكلفة ' + PF.costs[String(p.id)] + ' · بتخسر ' + Math.round(((+(PF.costs[String(p.id)])) - (+p.price)) * 100) / 100 + ' في القطعة')).join('') : ''}
+    ${near.length ? `<div style="margin:8px 0 4px;font-weight:700">مكسب قليل، أقل من 15% (${near.length})</div>` + near.map(p => row(p, 'سعر ' + (+p.price) + ' ج.م · تكلفة ' + PF.costs[String(p.id)] + ' · مكسب ' + Math.round(((+p.price) - (+PF.costs[String(p.id)])) * 100) / 100)).join('') : ''}
+    ${zero.length ? `<div style="margin:8px 0 4px;font-weight:700">سعره صفر (${zero.length})</div>` + zero.map(p => row(p, 'السعر صفر — لازم تحط سعر')).join('') : ''}
+    ${noCost.length ? `<div style="margin:8px 0 4px;font-weight:700">من غير تكلفة مسجلة (${noCost.length})</div><div class="hint2" style="color:#8a1c14">${noCost.slice(0, 8).map(p => esc(p.name)).join('، ')}${noCost.length > 8 ? ' وكمان' : ''}</div><button class="abtn sec" type="button" data-go="profit" style="margin-top:8px">اكتب تكلفة المنتجات</button>` : ''}
+  </div>`;
 }
 const stkOf = id => (STK[String(id)] === undefined ? null : +STK[String(id)]);
 function lowCount() { return (rows || []).filter(p => { const s = stkOf(p.id); return s !== null && s < 3; }).length; }
 function renderList() {
   if (ORD) return renderOrd();
+  try { paintPriceWarn(); } catch (e) {}
   const q = ($('#psearch').value || '').trim().toLowerCase();
   const list = rows.filter(p => !q || (p.name || '').toLowerCase().includes(q));
   $('#pcount').textContent = list.length + ' منتج';
@@ -1101,7 +1126,7 @@ document.addEventListener('change', async e => {
   else { o.status = prev; renderOrders(); toast('✗ مااتحفظش، جرّب تاني', true); }
 });
 async function adminRefresh() {
-  const s = (document.querySelector('.tabsec.on') || {}).id || 'sec-orders'; const f = { 'sec-today': loadToday, 'sec-orders': loadOrders, 'sec-products': async () => { await load(); await loadStock(); }, 'sec-profit': loadProfit, 'sec-forecast': loadForecast, 'sec-materials': loadMats, 'sec-more': loadUsage, 'sec-customers': loadCustomers, 'sec-users': loadUsers, 'sec-expenses': loadExp, 'sec-referrals': loadRef, 'sec-reviews': loadRev, 'sec-visits': () => loadVisits() }[s];
+  const s = (document.querySelector('.tabsec.on') || {}).id || 'sec-orders'; const f = { 'sec-today': loadToday, 'sec-orders': loadOrders, 'sec-products': async () => { await load(); await loadStock(); }, 'sec-profit': loadProfit, 'sec-forecast': loadForecast, 'sec-pack': () => loadPack(true).then(renderPack), 'sec-materials': loadMats, 'sec-more': loadUsage, 'sec-customers': loadCustomers, 'sec-users': loadUsers, 'sec-expenses': loadExp, 'sec-referrals': loadRef, 'sec-reviews': loadRev, 'sec-visits': () => loadVisits() }[s];
   if (f) await f();
 }
 $('#reloadord').addEventListener('click', loadOrders);
@@ -1218,7 +1243,8 @@ async function loadForecast() {
   const [o, mm, nn] = await Promise.all([
     rpc('admin_list_orders', { p_pin: PIN }).catch(() => null),
     rpc('admin_get_materials', { p_pin: PIN }).catch(() => null),
-    rpc('admin_get_notes', { p_pin: PIN }).catch(() => null)
+    rpc('admin_get_notes', { p_pin: PIN }).catch(() => null),
+    loadPack().catch(() => null)
   ]);
   if (!o || !o.ok || !Array.isArray(o.data)) { box.innerHTML = '<div class="msg err">مشكلة في تحميل الطلبات — جرّب تاني</div>'; return; }
   FC.orders = o.data;
@@ -1312,6 +1338,7 @@ function renderForecast() {
       </div>`;
     }).join('')}
   </div>
+  ${packCard(list, matBal)}
   ${recs.length ? `<div class="pcard"><b style="font-size:14px;color:#0b2a4a">هتشتغل من التركيبة دي</b>
     ${recs.map(r => `<details class="mlog" style="margin-top:8px"><summary>${esc(r.title)}</summary><div class="hint2" style="white-space:pre-line;margin-top:8px;line-height:1.9;font-size:13px">${esc(String(r.body || '').trim())}</div></details>`).join('')}
     <div class="hint2" style="margin-top:10px">المقادير دي مكتوبة من غير كمية إنتاج، فمش بقدر أحسب كيلو الخام. اكتب في آخر التركيبة «بتطلع كام عبوة» وأنا أحسبها على توقع الأسبوع.</div>
@@ -1322,6 +1349,116 @@ function renderForecast() {
   <div class="hint2" style="text-align:center;margin:10px 4px 0;line-height:1.7">الحساب: الطلبات اللي اتسجلت ÷ عدد الأيام × ٧. ده تقدير من تاريخ طلباتك، مش وعد.</div>`;
 }
 
+/* قايمة التعبئة: زجاجات واستيكرات وأكياس بس، من غير السائل */
+function packPlan(prods) {
+  const need = {}, missing = [];
+  (prods || []).forEach(t => {
+    const items = packOf(t.id);
+    if (!items.length) { missing.push(t.name); return; }
+    items.forEach(it => { const k = String(it.n || '').trim(); if (!k || !(+it.q > 0)) return; const u = need[k] || (need[k] = { n: k, q: 0 }); u.q += (+it.q) * t.expU; });
+  });
+  return { need: Object.values(need).sort((a, b) => b.q - a.q), missing };
+}
+function packCard(prods, matBal) {
+  const plan = packPlan(prods);
+  const balN = Object.keys(matBal || {}).map(k => ({ key: k, norm: fcNorm(k).join(' '), bal: matBal[k].buy - matBal[k].use }));
+  const haveOf = n => { const nn = fcNorm(n).join(' '); const f = balN.find(x => x.norm === nn); return f ? f.bal : 0; };
+  const rows = plan.need.map(it => {
+    const q = Math.ceil(it.q * 10) / 10, have = Math.round(haveOf(it.n) * 10) / 10, short = Math.max(0, Math.ceil(q - have));
+    return `<div class="crow" style="flex-wrap:wrap;gap:6px">
+      <div class="cn" style="min-width:120px">${esc(it.n)}<small>محتاج ${q} · عندك ${have}</small></div>
+      ${short > 0 ? `<button class="mbtn" type="button" data-pkbuy="${esc(it.n)}" data-q="${short}">اشتريت ${short}</button>` : '<b style="color:#137a3f">كفاية ✅</b>'}
+    </div>`;
+  }).join('');
+  return `<div class="pcard"><b style="font-size:15px;color:#0b2a4a">🧾 قايمة التعبئة للأسبوع</b>
+    <div class="hint2" style="margin:4px 0 8px">الزجاجات والاستيكرات والأكياس اللي هتحتاجها على التوقع — من غير السائل.</div>
+    ${rows || '<div class="pempty" style="padding:10px 0">مفيش تعبئة مسجلة لمنتجات الأسبوع.</div>'}
+    ${plan.missing.length ? `<div class="pwarn" style="margin-top:10px">⚠️ ${plan.missing.length} منتج مش مسجل تعبئته: ${plan.missing.slice(0, 4).map(esc).join('، ')}${plan.missing.length > 4 ? ' وكمان' : ''}. القايمة فوق ناقصة لحد ما تسجله.</div>` : ''}
+    <button class="abtn sec" type="button" data-go="pack" style="margin-top:10px">📦 سجّل تعبئة المنتجات</button>
+  </div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-pkbuy]'); if (!b) return;
+  const name = b.dataset.pkbuy, q = +b.dataset.q; if (!(q > 0)) return;
+  if (!confirm('تسجل إنك اشتريت ' + q + ' ' + name + '؟')) return;
+  b.disabled = true; b.textContent = 'بيسجل...';
+  const r = await rpc('admin_add_material', { p_pin: PIN, p_name: name, p_kind: 'buy', p_qty: q, p_price: 0, p_supplier: '', p_day: todayK() }).catch(() => null);
+  if (r && r.ok && r.data === true) { b.textContent = '✅ اتسجل'; await loadForecast(); }
+  else { b.disabled = false; b.textContent = 'مش عارف أسجل — جرّب تاني'; }
+});
+
+/* ===== 📦 التعبئة (الزجاجات والاستيكرات والأكياس) ===== */
+const PACK_KEY = '#تعبئة';
+let PACK = { items: {}, noteId: null, ready: false, prods: [], editing: null };
+async function loadPack(force) {
+  if (PACK.ready && !force) return;
+  const r = await rpc('admin_get_notes', { p_pin: PIN }).catch(() => null);
+  const list = (r && r.ok && Array.isArray(r.data)) ? r.data : [];
+  const n = list.find(x => String(x.title || '').trim() === PACK_KEY);
+  PACK.noteId = n ? n.id : null;
+  let items = {};
+  if (n) { try { const j = JSON.parse(String(n.body || '{}')); if (j && j.p && typeof j.p === 'object') items = j.p; } catch (e) {} }
+  PACK.items = items; PACK.ready = true;
+  try { const pr = await api('/rest/v1/products?select=id,name,price&order=sort.asc'); const d = await pr.json(); if (Array.isArray(d)) PACK.prods = d; } catch (e) {}
+}
+async function savePack() {
+  const body = JSON.stringify({ v: 1, p: PACK.items });
+  const r = await rpc('admin_save_note', { p_pin: PIN, p_id: PACK.noteId || null, p_title: PACK_KEY, p_body: body }).catch(() => null);
+  if (r && r.ok && r.data) { PACK.noteId = r.data; return true; }
+  return false;
+}
+const packOf = id => { const a = PACK.items[String(id)]; return Array.isArray(a) ? a : []; };
+const pkRowHtml = (it, i) => `<div class="pkrow" data-i="${i}"><input type="text" class="pk-n" value="${esc(it.n || '')}" placeholder="اسم الحاجة (زجاجة، استيكر...)"><input type="number" class="pk-q" min="0" step="1" value="${it.q === undefined ? 1 : it.q}" inputmode="decimal"><button type="button" class="pk-x" data-pkx="${i}">✕</button></div>`;
+const pkRowsFromDom = () => [...document.querySelectorAll('#pkrows .pkrow')].map(r => ({ n: (r.querySelector('.pk-n').value || '').trim(), q: +r.querySelector('.pk-q').value || 0 }));
+function pkPaint(rows) { const b = $('#pkrows'); if (b) b.innerHTML = rows.map((it, i) => pkRowHtml(it, i)).join(''); }
+function renderPack() {
+  const box = $('#packbox'); if (!box) return;
+  const q = (($('#pksearch') || {}).value || '').trim().toLowerCase();
+  const all = PACK.prods || [];
+  const list = all.filter(p => !q || String(p.name).toLowerCase().includes(q));
+  const done = all.filter(p => packOf(p.id).length).length;
+  box.innerHTML = `<div class="pcard"><b style="font-size:14px;color:#0b2a4a">تعبئة كل منتج</b>
+    <div class="hint2" style="margin:4px 0 8px">اكتب اللي بتاخده العبوة الواحدة: زجاجة، استيكر، كيس. قايمة التعبئة في «توقع الأسبوع» بتتحسب من هنا.</div>
+    <div class="hint2">مسجل تعبئته: <b style="color:#0b2a4a">${done}</b> من ${all.length}</div></div>
+  <div class="ptools"><input type="search" id="pksearch" placeholder="🔍 دوّر على منتج" value="${esc(q)}"></div>
+  <div class="plist">${list.length ? list.map(p => { const n = packOf(p.id).length; return `<button class="pli" type="button" data-pk="${p.id}"><span class="pn">${esc(p.name)}<small>${n ? n + ' حاجات' : '⚠️ التعبئة مش مسجلة'}</small></span><i>‹</i></button>`; }).join('') : '<div class="pempty">مفيش منتج بالاسم ده</div>'}</div>`;
+}
+function openPack(id) {
+  const p = (PACK.prods || []).find(x => +x.id === +id); if (!p) return;
+  PACK.editing = +id;
+  const items = packOf(id).map(x => ({ n: x.n, q: x.q }));
+  if (!items.length) items.push({ n: '', q: 1 });
+  let o = $('#pkedit'); if (!o) { o = document.createElement('div'); o.id = 'pkedit'; o.className = 'ovl'; document.body.appendChild(o); }
+  o.innerHTML = `<div class="phead"><button type="button" id="pkclose">‹ رجوع</button></div>
+    <div class="pcard"><b style="font-size:15px;color:#0b2a4a">${esc(p.name)}</b>
+    <div class="hint2" style="margin:6px 0 10px">اللي بتاخده عبوة واحدة من المنتج ده.</div>
+    <div id="pkrows">${items.map((it, i) => pkRowHtml(it, i)).join('')}</div>
+    <div class="pchips" style="margin-top:10px">${['زجاجة', 'استيكر', 'كيس', 'جرادل', 'علبة'].map(n => `<button class="ochip" type="button" data-pkadd="${n}">+ ${n}</button>`).join('')}</div>
+    <button class="abtn sec" type="button" id="pkmore" style="margin-top:10px">+ حاجة تانية</button>
+    <button class="abtn" type="button" id="pksave">حفظ</button>
+    <div class="msg" id="pkmsg"></div></div>`;
+  o.hidden = false; o.scrollTop = 0; document.body.style.overflow = 'hidden';
+}
+document.addEventListener('input', e => { if (e.target.id === 'pksearch') renderPack(); });
+document.addEventListener('click', async e => {
+  const t = e.target; if (!t.closest) return;
+  const op = t.closest('[data-pk]'); if (op) { await loadPack(); openPack(+op.dataset.pk); return; }
+  if (t.id === 'pkclose') { const o = $('#pkedit'); if (o) { o.hidden = true; document.body.style.overflow = ''; } renderPack(); return; }
+  const add = t.closest('[data-pkadd]'); if (add) { const rows = pkRowsFromDom(); rows.push({ n: add.dataset.pkadd, q: 1 }); pkPaint(rows); return; }
+  if (t.id === 'pkmore') { const rows = pkRowsFromDom(); rows.push({ n: '', q: 1 }); pkPaint(rows); return; }
+  const del = t.closest('[data-pkx]'); if (del) { const rows = pkRowsFromDom(); rows.splice(+del.dataset.pkx, 1); pkPaint(rows.length ? rows : [{ n: '', q: 1 }]); return; }
+  if (t.id === 'pksave') {
+    const m = $('#pkmsg'); m.className = 'msg'; m.textContent = 'بيحفظ...';
+    const items = pkRowsFromDom().filter(x => x.n);
+    const id = String(PACK.editing);
+    if (items.length) PACK.items[id] = items; else delete PACK.items[id];
+    const ok = await savePack();
+    if (ok) { m.className = 'msg ok'; m.textContent = '✅ اتحفظت'; renderPack(); setTimeout(() => { const o = $('#pkedit'); if (o) { o.hidden = true; document.body.style.overflow = ''; } }, 700); }
+    else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — جرّب تاني'; }
+    return;
+  }
+});
+
 /* ===== التركيبات (ملحوظات) ===== */
 let NOTES = [];
 async function loadNotes() {
@@ -1331,7 +1468,7 @@ async function loadNotes() {
 }
 function renderNotes() {
   const q = (($('#nsearch') || {}).value || '').trim().toLowerCase();
-  const list = NOTES.filter(n => !q || (n.title + ' ' + n.body).toLowerCase().includes(q));
+  const list = NOTES.filter(n => String(n.title || '').charAt(0) !== '#').filter(n => !q || (n.title + ' ' + n.body).toLowerCase().includes(q));
   const keep = !!$('#nsearch');
   const head = `<div class="ptools"><input type="search" id="nsearch" placeholder="🔍 دوّر في التركيبات" value="${esc(q)}"><button class="abtn sec" id="nnew" type="button">+ تركيبة</button></div>`;
   const body = list.length ? list.map(n => `<button class="pli nli" type="button" data-note="${n.id}"><span class="pn">${esc(n.title)}<small>${esc(String(n.body).split('\n').filter(Boolean).slice(0, 2).join(' · ').slice(0, 90))}</small></span><i>‹</i></button>`).join('') : '<div class="pempty">لسه مفيش تركيبات. دوس "+ تركيبة" واكتب أول واحدة.</div>';

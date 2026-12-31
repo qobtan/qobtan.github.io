@@ -539,13 +539,19 @@ button.tdcard{cursor:pointer;margin-bottom:0}
       <div class="stitle">🔮 توقع الأسبوع الجاي</div>
       <div id="fcbox"><div class="hint2">بيحسب التوقع...</div></div>
     </div>
+    <div class="tabsec" id="sec-pack">
+      <button class="backbar" type="button" data-go="more">‹ المزيد</button>
+      <div class="stitle">📦 التعبئة</div>
+      <div id="packbox"><div class="hint2">بيحمّل...</div></div>
+    </div>
     <div class="tabsec" id="sec-more">
       <div class="stitle">☰ المزيد</div>
       <div id="usagebox"></div>
       <button class="mlink" type="button" data-go="chats"><span>💬</span><b>المحادثات<small>رسائل العملاء وردودك</small></b><i id="chbadge" class="nbadge" hidden style="position:static"></i></button>
       <button class="mlink" type="button" data-go="users"><span>📝</span><b>المسجلين<small>اللي سجلوا في التطبيق (اسم ورقم)</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="customers"><span>👥</span><b>العملاء<small>مين بيشتري منك وكام مرة</small></b><i>‹</i></button>
-      <button class="mlink" type="button" data-go="forecast"><span>🔮</span><b>توقع الأسبوع الجاي<small>كام طلب متوقع، وأكتر منتج، وجهّز إيه</small></b><i>‹</i></button>
+      <button class="mlink" type="button" data-go="forecast"><span>🔮</span><b>توقع الأسبوع الجاي<small>كام طلب متوقع، أكتر منتج، وقايمة التعبئة</small></b><i>‹</i></button>
+      <button class="mlink" type="button" data-go="pack"><span>📦</span><b>التعبئة<small>زجاجة واستيكر وكيس لكل منتج</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="visits"><span>👁️</span><b>الزيارات<small>مين فتح التطبيق وامتى، والأحدث الأول</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="reviews"><span>⭐</span><b>آراء العملاء<small>اعتمد أو أخفي تقييمات، وضيف رأي وصلك</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="referrals"><span>🎁</span><b>دعوات الأصدقاء<small>مين دعا مين والخصومات المطبقة</small></b><i>‹</i></button>
@@ -661,6 +667,7 @@ button.tdcard{cursor:pointer;margin-bottom:0}
     <div class="tabsec" id="sec-products">
     <div class="stitle">🧴 المنتجات</div>
     <div class="pwarn" id="lowwarn" hidden style="background:#fdecea;border-color:#f3b9b4;color:#8a1c14"></div>
+    <div id="pricewarn"></div>
     <div class="ptools"><input type="search" id="psearch" placeholder="🔍 دوّر على منتج بالاسم"><button class="abtn sec" id="ordbtn" type="button">رتّب</button><button class="abtn sec" id="addnew" type="button">+ منتج جديد</button></div>
     <div class="pcnt" id="pcount"></div>
     <div class="pcnt" id="ordmsg" style="font-weight:700"></div><div id="list" class="plist"></div>
@@ -682,7 +689,11 @@ button.tdcard{cursor:pointer;margin-bottom:0}
 .vrow2 .photobtn{flex:1}
 .photobtn.vrm{background:#fdecea!important;border-color:#f3b9b4!important;color:#8a1c14!important;flex:0 0 auto!important}
 .vidstat{display:block;line-height:1.5}
+.pkrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.pkrow .pk-n{flex:1;min-width:0}
+.pkrow .pk-q{width:84px;flex:none;text-align:center}
+.pkrow .pk-x{width:40px;height:40px;flex:none;border:0;border-radius:12px;background:#fbe3e3;color:#b3261e;font-size:16px;cursor:pointer}
 </style>
-<script src="admin.js?v=166"></script>
+<script src="admin.js?v=167"></script>
 </body>
 </html>
