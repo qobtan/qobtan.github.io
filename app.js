@@ -1518,20 +1518,29 @@ function nyVideo() {
       hidePlay();
       if (sb) sb.style.display = 'none';
     };
-    const retry = () => {
-      if (!v.paused) { hidePlay(); return; }
-      try { v.muted = true; } catch (e) {}
-      const p = v.play();
-      if (p && p.then) p.then(hidePlay).catch(() => { if (pb) pb.style.display = 'flex'; if (sb) sb.style.display = 'block'; });
+    const tryPlay = async (allowSound) => {
+      if (!v.paused) { hidePlay(); return true; }
+      try {
+        v.muted = !allowSound;
+        if (allowSound) v.volume = 1;
+        await v.play();
+        hidePlay();
+        if (allowSound) { if (sb) sb.style.display = 'none'; }
+        else { if (sb) sb.style.display = 'block'; }
+        return true;
+      } catch (err) {
+        if (allowSound) return tryPlay(false);
+        if (pb) pb.style.display = 'flex';
+        if (sb) sb.style.display = 'block';
+        return false;
+      }
     };
-    const p0 = v.play();
-    if (p0 && p0.then) { p0.then(hidePlay).catch(() => { retry(); }); }
-    v.addEventListener('loadedmetadata', retry);
-    v.addEventListener('canplay', retry);
-    v.addEventListener('canplaythrough', retry);
-    setTimeout(retry, 900);
-    setTimeout(retry, 2200);
-    const once = () => { if (v.paused) retry(); window.removeEventListener('scroll', once); document.removeEventListener('touchstart', once); };
+    tryPlay(true);
+    v.addEventListener('loadedmetadata', () => { if (v.paused) tryPlay(false); });
+    v.addEventListener('canplay', () => { if (v.paused) tryPlay(false); });
+    setTimeout(() => { if (v.paused) tryPlay(false); }, 900);
+    setTimeout(() => { if (v.paused) tryPlay(false); }, 2200);
+    const once = () => { if (v.paused) tryPlay(true); window.removeEventListener('scroll', once); document.removeEventListener('touchstart', once); };
     window.addEventListener('scroll', once, { passive: true });
     document.addEventListener('touchstart', once, { passive: true });
     d.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#nyvx')) return; start_(true); });
