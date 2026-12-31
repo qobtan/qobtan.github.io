@@ -890,7 +890,7 @@ function ordersView() {
 const VSR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 const VREC = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
 const VURL = SUPA_URL + '/functions/v1/voice-ask';
-let V = { rec: null, stream: null, chunks: [], mode: '', mime: '', on: false, text: '', timer: 0, tried: '' };
+let V = { rec: null, stream: null, chunks: [], mode: '', mime: '', on: false, text: '', timer: 0, tried: '', lock: 0 };
 function vHas() { return !!(VSR || VREC); }
 function vParts() { return { b: document.querySelector('[data-mic]'), h: document.getElementById('vhint'), i: document.getElementById('askq') }; }
 function vUi(s) {
@@ -922,6 +922,8 @@ function vGo() {
 }
 function vSend(t) {
   const q = String(t || '').replace(/\s+/g, ' ').trim();
+  V.lock = 1;
+  try { if (V.rec) { if (V.rec.abort) V.rec.abort(); else if (V.rec.state !== 'inactive') V.rec.stop(); } } catch (e) {}
   const p = vParts(); if (p.i) p.i.value = q;
   V.rec = null; V.on = false;
   if (!q) return vSay('مسمعتش حاجة — دوس المايك تاني أو اكتب اللي محتاجه');
@@ -930,11 +932,12 @@ function vSend(t) {
 function vSr() {
   let r;
   try { r = new VSR(); } catch (e) { return vDead(); }
-  V.mode = 'sr'; V.text = ''; V.rec = r;
+  V.mode = 'sr'; V.text = ''; V.rec = r; V.lock = 0;
   r.lang = 'ar-EG'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
   let done = false;
   r.onstart = () => vUi('listen');
   r.onresult = e => {
+    if (V.lock) return;
     let it = '', f = '';
     for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) f += t; else it += t; }
     if (f) V.text = (V.text + ' ' + f).trim();
@@ -957,7 +960,7 @@ function vSr() {
   try { r.start(); vUi('listen'); } catch (e) { vDead(); }
 }
 function vRec() {
-  V.mode = 'rec'; V.text = ''; V.chunks = [];
+  V.mode = 'rec'; V.text = ''; V.chunks = []; V.lock = 0;
   navigator.mediaDevices.getUserMedia({ audio: true }).then(st => {
     V.stream = st;
     let mime = '';
@@ -1089,7 +1092,7 @@ function askView() {
   let h = '<button class="back" data-back="1">› رجوع للمنتجات</button><div class="sec"><span><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان</span></div>';
   h += '<div class="note">اسألني عن أي حاجة في المنظفات أو العطور وأنا أرشحلك من منتجاتنا بس.' + (vHas() ? ' أو دوس 🎤 واتكلم.' : '') + '</div>';
   h += '<div class="askrow"><input id="askq" type="text" placeholder="مثال: إيه أنسب صابون للمواعين؟" value="' + esc(st.q) + '" style="flex:1;min-width:0;padding:11px;border-radius:12px;border:1px solid #d8d2c4;font-family:inherit;font-size:14px"><button type="button" class="go" data-askgo="1">اسأل</button>' + (vHas() ? '<button type="button" class="micbtn" data-mic="ask" aria-label="اطلب بصوتك" title="اطلب بصوتك">🎤</button>' : '') + '</div>' + (vHas() ? '<div class="vhint" id="vhint" hidden></div>' : '');
-  if (st.ai) h += '<div class="note" style="opacity:.65">⏳ بيفكر شوية…</div>';
+  if (st.ai && !st.ans) h += '<div class="note" style="opacity:.7">⏳ بجيب أقرب حاجة ليك…</div>';
   if (st.ans) {
     if (st.ans.kind === 'ok') h += '<div class="empty" style="text-align:right">' + (st.ans.text ? esc(st.ans.text) : 'أقرب حاجة لسؤالك:') + '</div>' + st.ans.items.map(askCard).join('');
     else if (st.ans.kind === 'wa') h += '<div class="empty">' + esc(st.ans.text) + '</div><a class="go" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="' + waAsk(st.q) + '" target="_blank" rel="noopener">💬 كلّم القبطان على واتساب</a>';
@@ -1100,15 +1103,19 @@ function askView() {
 function askSubmit(q) {
   q = String(q || '');
   if (!q.trim()) { ASKT = { q: '', ans: { kind: 'ask', text: 'اكتب سؤالك وأنا أرشحلك من منتجاتنا.' } }; if (tab === 'ask') render(true); return; }
-  ASKT = { q: q, ans: askAnswer(q), ai: 1 }; render(true);
+  const local = askAnswer(q);
+  ASKT = { q: q, ans: null, ai: 1 }; if (tab === 'ask') render(true);
   const my = ++AIB;
   aiAsk(q).then(d => {
-    if (my !== AIB || !d) { if (ASKT && ASKT.ai) { ASKT.ai = 0; if (tab === 'ask') render(true); } return; }
-    let ans;
-    if (/^HANDOFF/i.test(String(d.answer).trim())) ans = { kind: 'wa', text: 'الحالة دي محتاجة القبطان بنفسه — اضغط واتساب وأنا أجهزلك الرسالة.' };
-    else {
-      const items = (d.ids || []).map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean).slice(0, 2);
-      ans = items.length ? { kind: 'ok', items: items, text: d.answer } : { kind: 'text', text: d.answer };
+    if (my !== AIB) return;
+    let ans = local;
+    if (d) {
+      if (/^HANDOFF/i.test(String(d.answer).trim())) ans = { kind: 'wa', text: 'الحالة دي محتاجة القبطان بنفسه — اضغط واتساب وأنا أجهزلك الرسالة.' };
+      else {
+        let items = (d.ids || []).map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean).slice(0, 2);
+        if (!items.length && local && local.items) items = local.items;
+        ans = items.length ? { kind: 'ok', items: items, text: d.answer } : { kind: 'text', text: d.answer };
+      }
     }
     ASKT = { q: q, ans: ans }; if (tab === 'ask') render(true);
   });
