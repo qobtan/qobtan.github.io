@@ -251,12 +251,13 @@ function wFitName(label) {
   return { lines: lines, fs: fs };
 }
 function wShort(p) { return p.kind === 'pct' ? (p.value + '%') : p.kind === 'fixed' ? (p.value + ' ج') : p.kind === 'gift' ? '🎁' : 'معلش'; }
-const WAUD = { spin: null, win: null, lose: null };
+const WAUD = { spin: null, win: null, lose: null, inv: null };
 function wPreload() {
   try {
     WAUD.spin = new Audio('wheel-spin.mp3'); WAUD.spin.preload = 'auto'; WAUD.spin.volume = 0.6;
     WAUD.win = new Audio('wheel-win.mp3'); WAUD.win.preload = 'auto'; WAUD.win.volume = 0.8;
     WAUD.lose = new Audio('wheel-lose.mp3'); WAUD.lose.preload = 'auto'; WAUD.lose.volume = 0.55;
+    WAUD.inv = new Audio('invite-win.mp3'); WAUD.inv.preload = 'auto'; WAUD.inv.volume = 0.8;
   } catch (e) {}
 }
 wPreload();
@@ -1295,7 +1296,7 @@ function askView() {
   view.innerHTML = h;
   try {
     const sp = +((WHEEL && WHEEL.invite_spins) || 0);
-    if (sp > 0) { const k = 'invwsnd' + sp; if (store.get(k, '') !== '1') { store.set(k, '1'); setTimeout(() => wPlay('win'), 450); } }
+    if (sp > 0) { const k = 'invwsnd' + sp; if (store.get(k, '') !== '1') { store.set(k, '1'); setTimeout(() => wPlay('inv'), 450); } }
   } catch (e) {}
 }
 function askSubmit(q) {
