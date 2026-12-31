@@ -411,7 +411,7 @@ let VF = store.get('vf', '01028540358');
 const vfLine = () => `للدفع عبر فودافون كاش، حوّل إجمالي طلبك على الرقم التالي، ونتشرف بخدمتك 🌹<div style="margin-top:6px"><b dir="ltr">${esc(VF)}</b> <button type="button" class="vfcopy" data-copy="${esc(VF)}">نسخ</button></div>`;
 const payLabel = p => p === 'vodafone' ? 'فودافون كاش' : 'كاش عند الاستلام';
 const THX = 'سعداء بخدمة حضرتك 🌹';
-async function loadFee() { try { const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=key,value&key=in.(delivery_fee,vodafone_number,delivery_areas,delivery_fee_area)', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } }); const d = await r.json(); if (!Array.isArray(d)) return; d.forEach(x => { if (x.key === 'delivery_fee') { const v = parseFloat(x.value); if (!isNaN(v)) { FEE = v; store.set('fee', v); } } if (x.key === 'vodafone_number') { VF = (x.value || '').trim(); store.set('vf', VF); } if (x.key === 'delivery_areas') { AREAS = String(x.value || '').split(/[\n,\u060C;\u061B]+/).map(s => s.trim()).filter(Boolean); store.set('areas', AREAS); } if (x.key === 'delivery_fee_area') { const v = parseFloat(x.value); if (!isNaN(v)) { AREAFEE = v; store.set('areafee', v); } } }); render(true); } catch (e) {} }
+async function loadFee() { try { const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=key,value&key=in.(delivery_fee,vodafone_number,delivery_areas,delivery_fee_area,bday_on,bday_gift)', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } }); const d = await r.json(); if (!Array.isArray(d)) return; d.forEach(x => { if (x.key === 'delivery_fee') { const v = parseFloat(x.value); if (!isNaN(v)) { FEE = v; store.set('fee', v); } } if (x.key === 'vodafone_number') { VF = (x.value || '').trim(); store.set('vf', VF); } if (x.key === 'delivery_areas') { AREAS = String(x.value || '').split(/[\n,\u060C;\u061B]+/).map(s => s.trim()).filter(Boolean); store.set('areas', AREAS); } if (x.key === 'delivery_fee_area') { const v = parseFloat(x.value); if (!isNaN(v)) { AREAFEE = v; store.set('areafee', v); } } if (x.key === 'bday_on') { BDAYCFG.on = String(x.value || 'on') === 'on'; } if (x.key === 'bday_gift') { BDAYCFG.gift = String(x.value || '').trim(); } }); render(true); } catch (e) {} }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ck = (p, c) => c ? p.id + '~' + c : '' + p.id;
 const sellable = p => !!(p && ((p.sizes && p.sizes.length) ? p.sizes.some(z => +z.price > 0) : +p.price > 0));
@@ -512,7 +512,7 @@ function shop() {
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); }
   const showTiles = !CATON && !q.trim() && !OFFONLY;
   view.innerHTML = `${OFFONLY ? '<div class="sec" style="margin-top:8px"><span>🔥 العروض الشغالة</span><em>' + PRODUCTS.filter(offOn).length + ' عرض</em></div>' : ''}${showTiles ? tilesOnly() : catStrip()}<div class="askrow2"><button type="button" class="go ghost" data-ask="1" style="flex:1;margin:0"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان — إيه أنسب حاجة ليك؟</button>${vHas() ? '<button type="button" class="go micgo" data-mic="home" aria-label="اطلب بصوتك">🎤</button>' : ''}</div>
-  ${wheelBanner()}${loyaltyCard()}
+  ${wheelBanner()}${bdayBanner()}${loyaltyCard()}
   ${showTiles ? tilesMore() : `<div class="grid" id="grid"></div><div id="empty"></div>`}
   ${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
   const qi = $('#q');
@@ -755,6 +755,84 @@ function toggleVidSound(btn) {
 function openP(id) { det = id; SEL = ''; history.pushState({ d: id }, ''); render(); scrollTo(0, 0); const p = PRODUCTS.find(x => x.id === id); if (p) warmShare(p); }
 function closeP() { det = null; render(); }
 addEventListener('popstate', () => { if (det !== null) { closeP(); return; } if (CATON) { CATON = false; CAT = 'منظفات'; q = ''; tab = 'shop'; shop(); scrollTo(0, 0); } });
+const BDAYCFG = { on: false, gift: '' };
+let BDAY = store.get('bday', '') || '';
+function bdToday() {
+  if (!BDAY) return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(BDAY);
+  if (!m) return false;
+  try {
+    const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit' }).formatToParts(new Date());
+    const dd = (p.find(x => x.type === 'day') || {}).value, mm = (p.find(x => x.type === 'month') || {}).value;
+    return dd === m[3] && mm === m[2];
+  } catch (e) { return false; }
+}
+function bdayBanner() {
+  if (!BDAYCFG.on || !bdToday()) return '';
+  const nm = String(((store.get('reg', {}) || {}).name) || '').split(' ')[0];
+  return '<div class="bdcard"><b>🎂 كل سنة وانت طيب' + (nm ? ' يا ' + esc(nm) : '') + '!</b><span>' + (BDAYCFG.gift ? ('هديتك النهاردة: ' + esc(BDAYCFG.gift) + ' — قولها في طلبك وخدها معاه.') : 'النهاردة عيد ميلادك — كلّمنا وخد هديتك مع طلبك.') + '</span></div>';
+}
+async function loadBday() {
+  const r = store.get('reg', {}) || {};
+  if (!r.phone) return;
+  try {
+    const res = await fetch(SUPA_URL + '/rest/v1/rpc/app_me', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_phone: r.phone, p_did: localStorage.getItem('did') || '' }) });
+    const d = await res.json();
+    if (!res.ok || !d || typeof d !== 'object') return;
+    if (d.birthday) { BDAY = String(d.birthday).slice(0, 10); store.set('bday', BDAY); }
+    if (d.bday_on !== undefined) BDAYCFG.on = !!d.bday_on;
+    if (d.gift !== undefined) BDAYCFG.gift = String(d.gift || '');
+    render(true);
+  } catch (e) {}
+}
+const RV = {};
+let RC = null, RCID = 0;
+const REC = {
+  mime() { const c = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus']; for (const m of c) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} } return ''; },
+  async start(onTick, onEnd) {
+    if (!navigator.mediaDevices || !window.MediaRecorder) throw new Error('nosupport');
+    const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mt = REC.mime(); let rec;
+    try { rec = new MediaRecorder(st, mt ? { mimeType: mt, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 }); } catch (e) { rec = new MediaRecorder(st); }
+    const parts = []; const t0 = Date.now(); let done = false, cancel = false;
+    rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+    const fin = c => { if (done) return; done = true; cancel = c; clearInterval(tick); try { rec.stop(); } catch (e) {} };
+    const tick = setInterval(() => { const sec = Math.floor((Date.now() - t0) / 1000); onTick(sec); if (sec >= 60) fin(false); }, 250);
+    rec.onstop = () => { try { st.getTracks().forEach(t => t.stop()); } catch (e) {} if (cancel) return; const dur = Math.max(1, Math.min(60, Math.round((Date.now() - t0) / 1000))); const bl = new Blob(parts, { type: rec.mimeType || mt || 'audio/webm' }); onEnd({ blob: bl, mime: String(rec.mimeType || mt || 'audio/webm').split(';')[0], dur: dur }); };
+    try { rec.start(); } catch (e) { throw e; }
+    return { stop: () => fin(false), cancel: () => fin(true) };
+  }
+};
+function vrateHtml(id) {
+  const v = RV[id];
+  if (v && v.state === 'ready') return '<div class="vrow"><button type="button" class="vp2" data-vplay="' + id + '" aria-label="اسمع">▶</button><small>صوتك (' + v.dur + ' ثانية)</small><button type="button" class="vdel" data-vdel="' + id + '">امسح</button></div>';
+  return '<button type="button" class="vmk" data-vrate="' + id + '">🎤 قيّم بالصوت كمان (اختياري)</button>';
+}
+async function vRecStart(id) {
+  const box = $('#vrt-' + id); if (!box) return;
+  if (RC) { try { RC.cancel(); } catch (e) {} RC = null; }
+  try {
+    RCID = id;
+    RC = await REC.start(sec => { const e = $('#vt-' + id); if (e) e.textContent = sec + ' ث'; }, v => {
+      RC = null;
+      RV[id] = { state: 'ready', blob: v.blob, mime: v.mime, dur: v.dur };
+      const b2 = $('#vrt-' + id); if (b2) b2.innerHTML = vrateHtml(id);
+    });
+    box.innerHTML = '<div class="vrow rec"><b>● بيسجّل</b><span id="vt-' + id + '">0 ث</span><button type="button" class="vgo" data-vstop="' + id + '">خلصت ➤</button><button type="button" class="vdel" data-vcancel="' + id + '">إلغاء</button></div>';
+  } catch (e) {
+    box.innerHTML = '<div class="verr">' + (/Permission|NotAllowed|denied/i.test(String(e && (e.name || e.message))) ? 'لازم تسمح للتطبيق بالمايك عشان تسجّل صوت (من إعدادات الموبايل لو رفضت قبل كده).' : 'التسجيل مش شغال على الجهاز ده.') + '</div>';
+  }
+}
+let RVA = null;
+function vPlay(id) {
+  const v = RV[id]; if (!v || !v.blob) return;
+  try {
+    if (RVA && !RVA.paused) { RVA.pause(); RVA = null; return; }
+    const u = URL.createObjectURL(v.blob); RVA = new Audio(u);
+    RVA.onended = () => { try { URL.revokeObjectURL(u); } catch (e) {} RVA = null; };
+    RVA.play().catch(() => {});
+  } catch (e) {}
+}
 let MYO = store.get('myorders', []);
 let MYDATA = null, MYERR = false;
 const RATE = {};
@@ -767,9 +845,21 @@ async function sendRate(id, btn) {
     const r = await fetch(SUPA_URL + '/rest/v1/rpc/rate_order', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id, p_token: ref.token, p_rating: n, p_comment: ($('#rc-' + id) || {}).value || '' }) });
     const ok = await r.json();
     if (!r.ok) throw new Error('x');
+    let vsent = false;
+    const vv = RV[id];
+    if (vv && vv.state === 'ready' && vv.blob) {
+      try {
+        const b64 = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result || '').split(',')[1] || ''); fr.onerror = () => res(''); fr.readAsDataURL(vv.blob); });
+        if (b64) {
+          const rv = await fetch(SUPA_URL + '/rest/v1/rpc/rate_order_voice', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id, p_token: ref.token, p_data: b64, p_mime: vv.mime, p_dur: vv.dur }) });
+          vsent = rv.ok;
+        }
+      } catch (e) {}
+      delete RV[id];
+    }
     MYO = MYO.filter(o => o.id !== id); store.set('myorders', MYO); MYDATA = (MYDATA || []).filter(o => o.id !== id);
     const card = document.querySelector('[data-rate="' + id + '"]');
-    if (card) card.innerHTML = '<div class="rt" style="text-align:center;font-weight:700;color:#0b2a4a">' + (ok ? 'شكرًا على تقييمك ' + '★'.repeat(n) : 'اتسجّل تقييم الطلب ده قبل كده') + '<br>' + THX + '</div>';
+    if (card) card.innerHTML = '<div class="rt" style="text-align:center;font-weight:700;color:#0b2a4a">' + (ok ? 'شكرًا على تقييمك ' + '★'.repeat(n) + (vsent ? ' — ووصلنا صوتك 🎤' : '') : 'اتسجّل تقييم الطلب ده قبل كده') + '<br>' + THX + '</div>';
     setTimeout(() => { if (tab === 'orders') render(true); badge(); }, 2500);
   } catch (e) { btn.disabled = false; btn.textContent = 'ابعت التقييم'; m.textContent = 'مفيش اتصال. جرّب تاني.'; m.style.color = '#b3261e'; }
 }
@@ -851,14 +941,14 @@ function ordersView() {
   else {
     if (MYERR) h += '<div class="note">مفيش اتصال دلوقتي، الحالة ممكن تكون مش آخر تحديث.</div>';
     h += MYDATA.map(o => {
-      if (o.status === 'delivered') return '<div class="mo rate" data-rate="' + o.id + '"><div class="mh"><b>طلب #' + (o.order_no || o.id) + '</b><span class="mst s-delivered">اتسلّم ✓</span></div><div class="rt">وصلك طلبك. قيّم خدمتنا</div><div class="stars" data-for="' + o.id + '">' + [1,2,3,4,5].map(n => '<button type="button" class="star" data-star="' + n + '" data-oid="' + o.id + '" aria-label="' + n + '">★</button>').join('') + '</div><input type="text" class="rc" id="rc-' + o.id + '" maxlength="300" placeholder="تعليق قصير (اختياري)"><div class="rmsg" id="rm-' + o.id + '"></div><div class="rbtns"><button type="button" class="go" data-sendrate="' + o.id + '">ابعت التقييم</button><button type="button" class="go ghost" data-skiprate="' + o.id + '">مش دلوقتي</button></div></div>';
+      if (o.status === 'delivered') return '<div class="mo rate" data-rate="' + o.id + '"><div class="mh"><b>طلب #' + (o.order_no || o.id) + '</b><span class="mst s-delivered">اتسلّم ✓</span></div><div class="rt">وصلك طلبك. قيّم خدمتنا</div><div class="stars" data-for="' + o.id + '">' + [1,2,3,4,5].map(n => '<button type="button" class="star" data-star="' + n + '" data-oid="' + o.id + '" aria-label="' + n + '">★</button>').join('') + '</div><input type="text" class="rc" id="rc-' + o.id + '" maxlength="300" placeholder="تعليق قصير (اختياري)"><div class="vrt" id="vrt-' + o.id + '">' + vrateHtml(o.id) + '</div><div class="rmsg" id="rm-' + o.id + '"></div><div class="rbtns"><button type="button" class="go" data-sendrate="' + o.id + '">ابعت التقييم</button><button type="button" class="go ghost" data-skiprate="' + o.id + '">مش دلوقتي</button></div></div>';
       const idx = Math.max(0, MYSTEPS.indexOf(o.status));
       const SI = [['✅', 'اتأكد'], ['📦', 'بيتجهز'], ['🚚', 'في الطريق'], ['🎁', 'اتسلم']];
       const GOLD = '#c9a227', GREY = '#9aa6b6';
       const steps = SI.map((s, i) => '<div class="stp' + (i < idx ? ' done' : i === idx ? ' cur' : '') + '"><i style="color:' + (i <= idx ? GOLD : GREY) + '">' + (i < idx ? '✓' : s[0]) + '</i><span style="color:' + (i <= idx ? GOLD : GREY) + '">' + s[1] + '</span></div>').join('');
       const bar = o.status === 'canceled' ? '<div class="stps2"><div class="stp cur" style="flex:1;color:#b3261e;font-size:14px">✕ الأوردر ملغي</div></div>' : '<div class="stps2" style="--n:' + idx + '">' + steps + '</div>';
       const its = (o.items || []).map(it => { const p = PRODUCTS.find(x => x.id === it.id); return '<div class="l3">' + (p && p.img ? '<img src="' + p.img + '" alt="">' : '<div class="ph"></div>') + '<div class="li3"><b>' + esc(it.name) + '</b><span class="q">الكمية ' + it.qty + ' × ' + money(it.price) + '</span></div><div class="lt3">' + money(it.qty * it.price) + '</div></div>'; }).join('');
-      return '<div class="mo2"><div class="mh2"><div><small>رقم الطلب</small><b>#' + (o.order_no || o.id) + '</b></div><span class="chip s-' + esc(o.status) + '">' + esc(MYST[o.status] || o.status) + '</span></div>' + (o.status === 'shipping' ? '<button class="go" data-recv="' + o.id + '" style="width:100%;margin:8px 0 0;border:0;cursor:pointer">استلمت الطلب ✅</button>' : '') + '<div class="md2">🗓 ' + esc(fmtDate(o.created_at)) + '</div>' + bar + '<div class="sh">المنتجات</div><div class="lines3">' + its + '</div><div class="sum2"><div><span>إجمالي المنتجات</span><b>' + money(+o.subtotal || (+o.total - +o.delivery_fee)) + '</b></div><div><span>خدمة التوصيل</span><b>' + money(+o.delivery_fee) + '</b></div><div class="gt2"><span>الإجمالي</span><b>' + money(+o.total) + '</b></div></div><div class="pay2">' + (o.payment === 'vodafone' ? '📱' : '💵') + ' الدفع: ' + payLabel(o.payment) + '</div>' + (o.status !== 'canceled' ? '<button type="button" class="go ghost" data-reorder="' + o.id + '" style="width:100%;margin-top:8px">🔁 اطلب تاني</button>' + invBtn(o) : '') + '</div>';
+      return '<div class="mo2"><div class="mh2"><div><small>رقم الطلب</small><b>#' + (o.order_no || o.id) + '</b></div><span class="chip s-' + esc(o.status) + '">' + esc(MYST[o.status] || o.status) + '</span></div>' + (o.status === 'shipping' ? '<div class="coming"><b>🚚 طلبك جاي بعد شوية</b><span>خليك مستعد — المندوب في السكة ليك</span></div><button class="go" data-recv="' + o.id + '" style="width:100%;margin:8px 0 0;border:0;cursor:pointer">استلمت الطلب ✅</button>' : '') + '<div class="md2">🗓 ' + esc(fmtDate(o.created_at)) + '</div>' + bar + '<div class="sh">المنتجات</div><div class="lines3">' + its + '</div><div class="sum2"><div><span>إجمالي المنتجات</span><b>' + money(+o.subtotal || (+o.total - +o.delivery_fee)) + '</b></div><div><span>خدمة التوصيل</span><b>' + money(+o.delivery_fee) + '</b></div><div class="gt2"><span>الإجمالي</span><b>' + money(+o.total) + '</b></div></div><div class="pay2">' + (o.payment === 'vodafone' ? '📱' : '💵') + ' الدفع: ' + payLabel(o.payment) + '</div>' + (o.status !== 'canceled' ? '<button type="button" class="go ghost" data-reorder="' + o.id + '" style="width:100%;margin-top:8px">🔁 اطلب تاني</button>' + invBtn(o) : '') + '</div>';
     }).join('') + '<div class="thx" style="text-align:center;color:#0b2a4a;font-weight:700;margin:12px 0">' + THX + '</div>';
   }
   view.innerHTML = h;
@@ -1172,6 +1262,11 @@ document.addEventListener('click', e => {
   else if (t.dataset.skiprate) { const id = +t.dataset.skiprate; MYO = MYO.filter(o => o.id !== id); store.set('myorders', MYO); MYDATA = (MYDATA || []).filter(o => o.id !== id); render(true); }
   else if (t.dataset.push) { enablePush(t); }
   else if (t.dataset.sendrate) { sendRate(+t.dataset.sendrate, t); }
+  else if (t.dataset.vrate) { vRecStart(+t.dataset.vrate); }
+  else if (t.dataset.vstop) { if (RC) { RC.stop(); RC = null; } }
+  else if (t.dataset.vcancel) { if (RC) { RC.cancel(); RC = null; } const id = +t.dataset.vcancel; delete RV[id]; const b2 = $('#vrt-' + id); if (b2) b2.innerHTML = vrateHtml(id); }
+  else if (t.dataset.vplay) { vPlay(+t.dataset.vplay); }
+  else if (t.dataset.vdel) { const id = +t.dataset.vdel; delete RV[id]; const b2 = $('#vrt-' + id); if (b2) b2.innerHTML = vrateHtml(id); }
   else if (t.dataset.pay) { PAY = t.dataset.pay; store.set('pay', PAY); render(true); }
   else if (t.dataset.ratep) { rateProduct(+t.dataset.ratep, +t.dataset.stars); }
   else if (t.dataset.reorder) { reorder(+t.dataset.reorder); }
@@ -1274,7 +1369,7 @@ document.addEventListener('visibilitychange', () => {
 });
 liveProducts();
 (function () { try { let did = localStorage.getItem('did'); if (!did) { did = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12)); localStorage.setItem('did', did); } fetch(SUPA_URL + '/rest/v1/rpc/app_ping', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: did, p_ua: (navigator.userAgent || '').slice(0, 400) }) }).catch(() => {}); } catch (e) {} })();
-loadFee();
+loadFee(); loadBday();
 
 /* bgm */
 let BG = null;
@@ -1519,11 +1614,23 @@ function loadRevData() {
   mn.addEventListener('change', e => { if (e.target.id !== 'mn-ph') return; const f = e.target.files[0]; if (!f) return; const im = new Image(), rd = new FileReader(); rd.onload = () => { im.onload = async () => { const s = 200, c = document.createElement('canvas'); c.width = c.height = s; const k = Math.max(s / im.width, s / im.height), w = im.width * k, h = im.height * k; c.getContext('2d').drawImage(im, (s - w) / 2, (s - h) / 2, w, h); const d = c.toDataURL('image/jpeg', 0.8); const box = mn.querySelector('.mn-av'); try { await rpc({ p_photo: d }); localStorage.setItem('regphoto', d); const old = box.querySelector('img,span'); if (old) old.remove(); const ni = new Image(); ni.src = d; box.prepend(ni); } catch (er) { alert(/not allowed/.test(er.message) ? 'مش قادر أحفظ الصورة من الجهاز ده. كلم خدمة العملاء.' : 'مفيش اتصال، جرّب تاني'); } }; im.src = rd.result; }; rd.readAsDataURL(f); });
   mn.addEventListener('click', e => {
     if (e.target.closest('#mn-chat')) { mn.hidden = true; openChat(); return; }
-    if (e.target.closest('#mn-edit')) { const r = store.get('reg', {}) || {}, f = mn.querySelector('#mn-ef'); f.hidden = !f.hidden; if (!f.hidden) { f.innerHTML = '<input id="ef-n" type="text" value="' + esc(r.name || '') + '" placeholder="الاسم"><input id="ef-p" type="text" value="' + esc(r.phone || '') + '" disabled><div id="ef-g"><button type="button" data-g="ذكر" class="' + (r.gender === 'ذكر' ? 'on' : '') + '">👨 ذكر</button><button type="button" data-g="أنثى" class="' + (r.gender === 'أنثى' ? 'on' : '') + '">👩 أنثى</button></div><button type="button" id="ef-s">حفظ</button><div id="ef-m"></div>'; } return; }
+    if (e.target.closest('#mn-edit')) { const r = store.get('reg', {}) || {}, f = mn.querySelector('#mn-ef'); f.hidden = !f.hidden; if (!f.hidden) { f.innerHTML = '<input id="ef-n" type="text" value="' + esc(r.name || '') + '" placeholder="الاسم"><input id="ef-p" type="text" value="' + esc(r.phone || '') + '" disabled><div id="ef-g"><button type="button" data-g="ذكر" class="' + (r.gender === 'ذكر' ? 'on' : '') + '">👨 ذكر</button><button type="button" data-g="أنثى" class="' + (r.gender === 'أنثى' ? 'on' : '') + '">👩 أنثى</button></div><div class="efl">عيد ميلادك (اختياري) 🎂</div><input id="ef-b" type="date" value="' + esc(BDAY || '') + '" min="1920-01-01" max="' + new Date().toISOString().slice(0, 10) + '"><div class="efh">بنبعتلك هدية يوم عيد ميلادك — لو مش عايز تكتبه سيب مكانه فاضي.</div><button type="button" id="ef-s">حفظ</button><div id="ef-m"></div>'; } return; }
     const gb = e.target.closest('#ef-g button'); if (gb) { mn.querySelectorAll('#ef-g button').forEach(x => x.classList.toggle('on', x === gb)); return; }
     if (e.target.closest('#ef-s')) { const r = store.get('reg', {}) || {}, nm = mn.querySelector('#ef-n').value.trim(), gn = (mn.querySelector('#ef-g .on') || {}).dataset; const m = mn.querySelector('#ef-m');
       if (nm.length < 2) { m.textContent = 'اكتب اسمك'; return; } if (!gn) { m.textContent = 'اختار ذكر ولا أنثى'; return; }
-      m.textContent = 'ثانية...'; rpc({ p_name: nm, p_gender: gn.g }).then(() => { r.name = nm; r.gender = gn.g; store.set('reg', r); info.name = nm; store.set('info', info); m.textContent = 'اتحفظ ✓'; setTimeout(open, 700); }).catch(er => { m.textContent = /not allowed/.test(er.message) ? 'مش قادر أحفظ من الجهاز ده. كلم خدمة العملاء.' : 'مفيش اتصال، جرّب تاني'; }); return; }
+      const bEl = mn.querySelector('#ef-b'), bv = (bEl ? bEl.value : '') || '';
+      if (bv && !/^\d{4}-\d{2}-\d{2}$/.test(bv)) { m.textContent = 'تاريخ الميلاد مش مظبوط'; return; }
+      m.textContent = 'ثانية...';
+      rpc({ p_name: nm, p_gender: gn.g }).then(async () => {
+        r.name = nm; r.gender = gn.g; store.set('reg', r); info.name = nm; store.set('info', info);
+        if (bv !== (BDAY || '')) {
+          try {
+            const br = await fetch(SUPA_URL + '/rest/v1/rpc/app_set_birthday', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_phone: r.phone, p_did: localStorage.getItem('did') || '', p_birthday: bv }) });
+            if (br.ok) { BDAY = bv; store.set('bday', bv); }
+          } catch (e) {}
+        }
+        m.textContent = 'اتحفظ ✓'; setTimeout(open, 700);
+      }).catch(er => { m.textContent = /not allowed/.test(er.message) ? 'مش قادر أحفظ من الجهاز ده. كلم خدمة العملاء.' : 'مفيش اتصال، جرّب تاني'; }); return; }
     if (e.target.closest('#mn-avl, #mn-ef, #mn-edit')) return; if (e.target.closest('[data-mclose]')) setTimeout(() => { mn.hidden = true; }, 0); });
 })();
 

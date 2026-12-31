@@ -124,8 +124,8 @@ function showSec(s) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { showSec(b.dataset.sec); if (b.dataset.sec === 'today') loadToday(); if (b.dataset.sec === 'orders') loadOrders(); if (b.dataset.sec === 'profit') loadProfit(); if (b.dataset.sec === 'materials') setMS(($('#recbox') && !$('#recbox').hidden) ? 'rec' : 'mat'); if (b.dataset.sec === 'products') loadStock(); }));
-document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'profit') loadProfit(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'pack') { loadPack(true).then(renderPack); } if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } } });
-function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'forecast') loadForecast(); if (s0 === 'pack') loadPack(true).then(renderPack); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } loadStock(); }
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'profit') loadProfit(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'pack') { loadPack(true).then(renderPack); } if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } } });
+function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'forecast') loadForecast(); if (s0 === 'pack') loadPack(true).then(renderPack); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } loadStock(); }
 
 // ===== الأرباح =====
 let EXP = [];
@@ -1143,7 +1143,7 @@ function renderOrders() {
     <div class="oc-tot"><span class="pay">${pay}</span><span class="amt">${+o.total} <small>ج.م</small></span></div>
     ${+o.delivery_fee ? `<div class="oc-fee">منتجات ${+o.subtotal} + خدمة توصيل ${+o.delivery_fee}</div>` : ''}
     ${o.rating ? `<div class="oc-rt"><b>${'★'.repeat(o.rating)}${'☆'.repeat(5 - o.rating)}</b>${o.rating_comment ? `<span>${esc(o.rating_comment)}</span>` : ''}</div>` : ''}
-    ${nx ? `<button type="button" class="oc-next" data-to="${nx[0]}">${nx[1]}</button>` : ''}${o.status === 'shipping' ? `<button type="button" class="oc-near" data-near="${o.id}" style="width:100%;margin-top:6px;padding:10px;border:0;border-radius:12px;background:#0f3a6b;color:#f6d77b;font:inherit;font-weight:800;font-size:14px;cursor:pointer">🔔 بلّغه إني قربت</button>` : ''}
+    ${nx ? `<button type="button" class="oc-next" data-to="${nx[0]}">${nx[1]}</button>` : ''}${o.status === 'shipping' ? `<button type="button" class="oc-coming" data-coming="${o.id}" style="width:100%;margin-top:6px;padding:10px;border:0;border-radius:12px;background:#1a7f4b;color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer">🚚 قول للعميل «طلبك جاي»</button>` : ''}${o.status === 'shipping' ? `<button type="button" class="oc-near" data-near="${o.id}" style="width:100%;margin-top:6px;padding:10px;border:0;border-radius:12px;background:#0f3a6b;color:#f6d77b;font:inherit;font-weight:800;font-size:14px;cursor:pointer">🔔 بلّغه إني قربت</button>` : ''}
     <div class="oc-st"><label>تغيير الحالة</label><select class="ost">${Object.keys(ST).map(k => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${ST[k]}</option>`).join('')}</select></div><div class="msg"></div></div>`;
   }).join('') : '<div class="hint2" style="padding:18px 4px;text-align:center">مفيش طلبات هنا.</div>');
 }
@@ -1152,6 +1152,15 @@ document.addEventListener('click', e => {
   if (c && c.dataset.f) { OFIL = c.dataset.f; renderOrders(); return; }
   const n = e.target.closest && e.target.closest('.oc-next');
   if (n) { const card = n.closest('.oc'); const sel = card.querySelector('.ost'); n.disabled = true; sel.value = n.dataset.to; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+  const cm = e.target.closest && e.target.closest('.oc-coming');
+  if (cm) { const card = cm.closest('.oc'); const box = card.querySelector('.msg'); cm.disabled = true; cm.textContent = 'بيتبعت...';
+    rpc('admin_order_coming', { p_pin: PIN, p_id: +cm.dataset.coming }).then(r => {
+      const ok = r && r.ok && r.data && r.data.ok;
+      if (box) { box.textContent = ok ? '✅ العميل اتبعتله «طلبك جاي»' : '⚠️ مش قادر أبعت الإشعار دلوقتي'; box.style.color = ok ? '#1a7f4b' : '#b3261e'; }
+      cm.textContent = ok ? '✅ اتبعت' : '🚚 قول للعميل «طلبك جاي»'; cm.disabled = !!ok;
+      setTimeout(() => { if (!ok) cm.disabled = false; }, 1500);
+    }).catch(() => { cm.disabled = false; cm.textContent = '🚚 قول للعميل «طلبك جاي»'; });
+  }
   const nr = e.target.closest && e.target.closest('.oc-near');
   if (nr) { const card = nr.closest('.oc'); const box = card.querySelector('.msg'); nr.disabled = true; nr.textContent = 'بيتبعت...';
     rpc('admin_near_order', { p_pin: PIN, p_id: +nr.dataset.near }).then(r => {
@@ -1894,8 +1903,29 @@ async function loadRef() {
 /* ===== آراء العملاء ===== */
 let REVSTAR = 5;
 const stH = n => '<span style="color:#d9a93a">' + '★'.repeat(n) + '</span><span style="color:#c5cfdc">' + '★'.repeat(5 - n) + '</span>';
+let VOX = {};
+async function loadVoiceList() {
+  VOX = {};
+  const r = await rpc('admin_voice_list', { p_pin: PIN }).catch(() => null);
+  if (r && r.ok && Array.isArray(r.data)) r.data.forEach(x => { VOX[+x.order_id] = +x.dur || 0; });
+}
+function voxBtn(oid) {
+  if (!oid || !VOX[+oid]) return '';
+  return `<button type="button" class="mbtn" data-vox="${oid}">🎤 اسمع صوت العميل (${VOX[+oid]} ث)</button>`;
+}
+async function playVox(id, btn) {
+  const old = btn.textContent; btn.disabled = true; btn.textContent = '⏳ بجيب الصوت...';
+  try {
+    const r = await rpc('admin_order_voice', { p_pin: PIN, p_order_id: +id }).catch(() => null);
+    btn.disabled = false; btn.textContent = old;
+    if (!r || !r.ok || !r.data || !r.data.data) { toast('الصوت مش موجود', true); return; }
+    const a = new Audio('data:' + (r.data.mime || 'audio/webm') + ';base64,' + r.data.data);
+    a.play().catch(() => toast('مش قادر يشغّل الصوت', true));
+  } catch (e) { btn.disabled = false; btn.textContent = old; }
+}
 async function loadRev() {
   const box = $('#revbox'); if (!$('#rv-name')) box.innerHTML = '<div class="hint2">بيحمّل...</div>';
+  await loadVoiceList();
   const r = await rpc('admin_reviews_list', { p_pin: PIN }).catch(() => null);
   if (!r || !r.ok || !r.data || !Array.isArray(r.data.reviews)) { box.innerHTML = '<div class="msg err">مشكلة في التحميل — جرّب تاني</div>'; return; }
   const ri = await rpc('admin_rimg_list', { p_pin: PIN }).catch(() => null); const IM = ri && ri.ok && Array.isArray(ri.data) ? ri.data : [];
@@ -1910,14 +1940,15 @@ async function loadRev() {
     <label class="lbl">كلام العميل زي ما قاله</label><input type="text" id="rv-text" placeholder="الرأي الحقيقي">
     <button class="abtn" type="button" id="rv-add">إضافة ونشر</button><div class="msg" id="rv-msg"></div></details>
   <div class="stitle" style="font-size:16px">تقييمات من التطبيق مستنية قرارك (${P.length})</div>
-  <div class="pcard">${P.length ? P.map(x => `<div class="crow"><div class="cn">${stH(x.rating)} · ${esc(x.name || 'عميل')} <small>طلب #${x.order_id}${x.comment ? ' · ' + esc(x.comment) : ' · من غير تعليق'}</small></div><button type="button" class="mbtn" data-rvo="${x.order_id}" data-rvst="approved">نشر</button><button type="button" class="mbtn" data-rvo="${x.order_id}" data-rvst="hidden">إخفاء</button><button type="button" class="mbtn" data-rvposto="${x.order_id}">بوست من الرأي</button></div>`).join('') : '<div class="hint2">مفيش تقييمات جديدة.</div>'}</div>
+  <div class="pcard">${P.length ? P.map(x => `<div class="crow"><div class="cn">${stH(x.rating)} · ${esc(x.name || 'عميل')} <small>طلب #${x.order_id}${x.comment ? ' · ' + esc(x.comment) : ' · من غير تعليق'}</small></div>${voxBtn(x.order_id)}<button type="button" class="mbtn" data-rvo="${x.order_id}" data-rvst="approved">نشر</button><button type="button" class="mbtn" data-rvo="${x.order_id}" data-rvst="hidden">إخفاء</button><button type="button" class="mbtn" data-rvposto="${x.order_id}">بوست من الرأي</button></div>`).join('') : '<div class="hint2">مفيش تقييمات جديدة.</div>'}</div>
   <div class="stitle" style="font-size:16px">الآراء اللي اتحفظت</div>
-  <div class="pcard">${R.length ? R.map(x => `<div class="crow"><div class="cn">${stH(x.rating)} · ${esc(x.name)} <small>${x.source === 'manual' ? 'مضاف يدويًا' : 'من التطبيق'} · ${x.status === 'approved' ? '✅ ظاهر للعملاء' : '🚫 مخفي'}${x.comment ? ' · ' + esc(x.comment) : ''}</small></div><button type="button" class="mbtn" data-rvid="${x.id}" data-rvst="${x.status === 'approved' ? 'hidden' : 'approved'}">${x.status === 'approved' ? 'إخفاء' : 'إظهار'}</button><button type="button" class="mbtn" data-rvpost="${x.id}">بوست من الرأي</button>${x.source === 'manual' ? `<button type="button" class="mbtn" data-rvdel="${x.id}">مسح</button>` : ''}</div>`).join('') : '<div class="hint2">لسه مفيش آراء.</div>'}</div>`;
+  <div class="pcard">${R.length ? R.map(x => `<div class="crow"><div class="cn">${stH(x.rating)} · ${esc(x.name)} <small>${x.source === 'manual' ? 'مضاف يدويًا' : 'من التطبيق'} · ${x.status === 'approved' ? '✅ ظاهر للعملاء' : '🚫 مخفي'}${x.comment ? ' · ' + esc(x.comment) : ''}</small></div>${voxBtn(x.order_id)}<button type="button" class="mbtn" data-rvid="${x.id}" data-rvst="${x.status === 'approved' ? 'hidden' : 'approved'}">${x.status === 'approved' ? 'إخفاء' : 'إظهار'}</button><button type="button" class="mbtn" data-rvpost="${x.id}">بوست من الرأي</button>${x.source === 'manual' ? `<button type="button" class="mbtn" data-rvdel="${x.id}">مسح</button>` : ''}</div>`).join('') : '<div class="hint2">لسه مفيش آراء.</div>'}</div>`;
 }
 document.addEventListener('click', async e => {
   const t = e.target.closest && e.target.closest('button'); if (!t) return;
   if (t.dataset.rvs) { REVSTAR = +t.dataset.rvs; document.querySelectorAll('[data-rvs]').forEach(b => b.classList.toggle('on', +b.dataset.rvs === REVSTAR)); return; }
   if (t.id === 'rv-add') { const m = $('#rv-msg'); const name = $('#rv-name').value.trim(), txt = $('#rv-text').value.trim(); if (!name) { m.className = 'msg err'; m.textContent = 'اكتب اسم العميل'; return; } const r = await rpc('admin_review_add', { p_pin: PIN, p_name: name, p_rating: REVSTAR, p_comment: txt }).catch(() => null); if (r && r.ok && r.data === true) loadRev(); else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — جرّب تاني'; } return; }
+  if (t.dataset.vox) { playVox(+t.dataset.vox, t); return; }
   if (t.dataset.rvo) { const r = await rpc('admin_review_from_order', { p_pin: PIN, p_order_id: +t.dataset.rvo, p_status: t.dataset.rvst }).catch(() => null); if (r && r.ok) loadRev(); return; }
   if (t.dataset.rvid) { const r = await rpc('admin_review_status', { p_pin: PIN, p_id: +t.dataset.rvid, p_status: t.dataset.rvst }).catch(() => null); if (r && r.ok) loadRev(); return; }
   if (t.dataset.rvdel) { if (!confirm('تمسح الرأي ده؟')) return; const r = await rpc('admin_review_del', { p_pin: PIN, p_id: +t.dataset.rvdel }).catch(() => null); if (r && r.ok) loadRev(); }
@@ -2747,6 +2778,27 @@ if ($('#savereo')) $('#savereo').onclick = async () => {
   else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — اتأكد من الرقم السري'; }
 };
 loadReorderAdmin();
+
+/* ===== هدية عيد الميلاد ===== */
+async function loadBdayAdmin() {
+  try {
+    const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=key,value&key=in.(bday_on,bday_gift)', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } });
+    const d = await r.json(); const g = {};
+    (d || []).forEach(x => { g[x.key] = x.value; });
+    if ($('#bd_on')) $('#bd_on').checked = g.bday_on === 'on';
+    if ($('#bd_gift')) $('#bd_gift').value = g.bday_gift || '';
+  } catch (e) {}
+}
+if ($('#savebd')) $('#savebd').onclick = async () => {
+  const m = $('#bdmsg'); const gift = ($('#bd_gift').value || '').trim();
+  if ($('#bd_on').checked && !gift) { m.className = 'msg err'; m.textContent = 'اكتب الهدية الأول (مثال: خصم ١٥٪)'; return; }
+  m.className = 'msg'; m.textContent = '⏳ بيتحفظ...';
+  const r1 = await rpc('admin_set_setting', { p_pin: PIN, p_key: 'bday_on', p_value: $('#bd_on').checked ? 'on' : 'off' }).catch(() => null);
+  const r2 = await rpc('admin_set_setting', { p_pin: PIN, p_key: 'bday_gift', p_value: gift }).catch(() => null);
+  if (r1 && r1.ok && r1.data === true && r2 && r2.ok && r2.data === true) { m.className = 'msg ok'; m.textContent = 'اتحفظ ✓'; }
+  else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — اتأكد من الرقم السري'; }
+};
+loadBdayAdmin();
 
 /* ===== المساعد الذكي (بوت خدمة العملاء) ===== */
 async function loadAutoReplyAdmin() {
