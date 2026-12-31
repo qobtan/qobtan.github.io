@@ -1487,7 +1487,31 @@ async function liveProducts() {
     PRODUCTS = rows.map(x => ({ id: x.id, name: x.name, detail: x.detail || '', until: x.offer_until ? +new Date(x.offer_until) : 0, price: (x.offer === true && x.offer_until && +new Date(x.offer_until) <= Date.now() && +x.old_price > 0) ? +x.old_price : (+x.price || 0), img: x.img || '', poster: (x.opts && typeof x.opts.poster === 'string' && /^https:\/\//.test(x.opts.poster)) ? x.opts.poster : '', video: (x.opts && typeof x.opts.video === 'string' && /^https:\/\//.test(x.opts.video)) ? x.opts.video : '', cat: normCat(x.cat), offer: x.offer === true, old: +x.old_price || 0, opts: (x.opts && Array.isArray(x.opts.choices) && x.opts.choices.length) ? { title: x.opts.title || 'الاختيار', choices: x.opts.choices.map(String) } : null, sizes: (x.opts && Array.isArray(x.opts.sizes) ? x.opts.sizes : []).map(z => ({ name: String((z && (z.name || z.n)) || '').trim(), price: +(z && (z.price || z.p)) || 0 })).filter(z => z.name && z.price > 0).length ? (x.opts.sizes.map(z => ({ name: String((z && (z.name || z.n)) || '').trim(), price: +(z && (z.price || z.p)) || 0 })).filter(z => z.name && z.price > 0)) : null, desc: (x.intro || (Array.isArray(x.pts) && x.pts.length)) ? { intro: x.intro || '', pts: Array.isArray(x.pts) ? x.pts : [] } : null }));
     PRODUCTS.forEach(p => { if (oldImg[p.id]) p.img = oldImg[p.id]; });
     pruneCart();
-    store.set('liveProducts', PRODUCTS); cartSync(1); loadRatings().then(() => { if (tab === 'shop') render(true); }); loadMyRatings(); loadAds();
+    
+/* ===== فيديو رأس السنة ٢٠٢٧ — من ١٢:٠٠ لـ ١٢:١٠ بالليل ===== */
+function nyVideo() {
+  try {
+    const start = new Date('2027-01-01T00:00:00+02:00').getTime();
+    const end = start + 10 * 60 * 1000;
+    const now = Date.now();
+    if (now < start || now > end) return;
+    if (sessionStorage.getItem('nyv2027') === '1') return;
+    sessionStorage.setItem('nyv2027', '1');
+    const d = document.createElement('div');
+    d.id = 'nyv';
+    d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center';
+    d.innerHTML = '<video src="ny2027.mp4" playsinline autoplay muted preload="auto" style="width:100%;height:100%;object-fit:contain;background:#000"></video>'
+      + '<button type="button" id="nyvx" aria-label="قفل" style="position:absolute;top:14px;left:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;cursor:pointer">✕</button>'
+      + '<button type="button" id="nyvs" aria-label="صوت" style="position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:11px 20px;border-radius:999px;border:1px solid rgba(245,201,69,.65);background:rgba(11,42,74,.8);color:#f5c945;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer">🔊 شغّل الصوت</button>';
+    document.body.appendChild(d);
+    const v = d.querySelector('video');
+    const sb = d.querySelector('#nyvs');
+    d.querySelector('#nyvx').addEventListener('click', () => { try { v.pause(); } catch (e) {} d.remove(); });
+    sb.addEventListener('click', () => { v.muted = false; v.volume = 1; v.play().catch(() => {}); sb.style.display = 'none'; });
+    v.addEventListener('ended', () => { sb.style.display = 'none'; });
+  } catch (e) {}
+}
+store.set('liveProducts', PRODUCTS); cartSync(1); loadRatings().then(() => { if (tab === 'shop') render(true); }); loadMyRatings(); loadAds(); nyVideo();
     applyPend();
     render(true);
     loadImgs();
