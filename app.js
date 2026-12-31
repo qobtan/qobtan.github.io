@@ -203,7 +203,7 @@ function wAutoMaybe() {
   if (document.getElementById('wlab-css')) return;
   const st = document.createElement('style');
   st.id = 'wlab-css';
-  st.textContent = '.wlab{padding-top:34px}.wlab span{max-width:84px}';
+  st.textContent = '.wlab{padding-top:46px}.wlab span{max-width:72px}';
   document.head.appendChild(st);
 })();
 function wFitName(label) {

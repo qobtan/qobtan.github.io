@@ -580,7 +580,7 @@ img.cimg{cursor:zoom-in}
 .iwheel.open{border-color:#f5c945;box-shadow:0 12px 30px rgba(245,201,69,.18)}
 .iwt{text-align:center;color:#f5c945;font-weight:900;font-size:15px;margin-bottom:10px}
 .iwwrap{margin:24px auto 12px}
-.iwveil{position:absolute;inset:0;border-radius:50%;background:rgba(6,18,32,.55);z-index:3}
+.iwveil{position:absolute;inset:0;border-radius:50%;background:rgba(6,18,32,.42);z-index:3}
 .iwlock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;z-index:4;filter:drop-shadow(0 4px 10px rgba(0,0,0,.55))}
 .iwmsg{text-align:center;color:#fff}
 .iwmsg b{display:block;font-size:16px;color:#f5c945;margin-bottom:4px}
