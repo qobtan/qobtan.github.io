@@ -116,16 +116,16 @@ async function checkPin(p) {
 
 
 function showSec(s) {
-  if (!['today', 'orders', 'products', 'profit', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'wheel'].includes(s)) s = 'today';
+  if (!['today', 'orders', 'products', 'profit', 'forecast', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'wheel'].includes(s)) s = 'today';
   document.querySelectorAll('.tabsec').forEach(e => e.classList.toggle('on', e.id === 'sec-' + s));
-  document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.sec === (['customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits'].includes(s) ? 'more' : s)));
+  document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.sec === (['customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'forecast'].includes(s) ? 'more' : s)));
   try { localStorage.setItem('admsec', s); } catch (e) {}
   if (s === 'products') { try { fillThumbs(); } catch (e) {} }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { showSec(b.dataset.sec); if (b.dataset.sec === 'today') loadToday(); if (b.dataset.sec === 'orders') loadOrders(); if (b.dataset.sec === 'profit') loadProfit(); if (b.dataset.sec === 'materials') setMS(($('#recbox') && !$('#recbox').hidden) ? 'rec' : 'mat'); if (b.dataset.sec === 'products') loadStock(); }));
-document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } } });
-function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } loadStock(); }
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } } });
+function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'forecast') loadForecast(); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } loadStock(); }
 
 // ===== الأرباح =====
 let EXP = [];
@@ -200,6 +200,7 @@ function renderProfit() {
   const top = Object.entries(done.prod).sort((x, y) => y[1] - x[1]).slice(0, 3);
   const chips = [['today', 'النهاردة'], ['yday', 'إمبارح'], ['week', 'آخر ٧ أيام'], ['month', 'الشهر ده'], ['mreport', '📊 تقرير الشهر']].map(f => `<button type="button" class="ochip ${per === f[0] ? 'on' : ''}" data-pf="${f[0]}">${f[1]}</button>`).join('');
   box.innerHTML = `<div class="pchips">${chips}</div>
+  <button class="abtn sec" type="button" data-go="forecast" style="margin:0 0 12px">🔮 توقع الأسبوع الجاي</button>
   <div class="pv ${cls}"><div class="vt">${vt}</div><div class="vp">${egp(net)}</div><div class="vs">${vs}</div>${cmp ? `<div class="vs" style="margin-top:6px">${cmp}</div>` : ''}</div>
   ${missingProducts.length ? `<div class="pwarn">⚠️ ناقص تكلفة ${missingProducts.length} منتج، فالمكسب مش دقيق. اكتب سعر الشراء لكل منتج من القسم اللي تحت.</div>` : ''}
   ${matSpent ? `<div class="pwarn" style="background:#eef3fa;border-color:#c9d6e8;color:#0b2a4a">📦 اشتريت خامات في الفترة دي بـ ${egp(matSpent)}. المبلغ ده مش متخصوم من المكسب فوق عشان التكلفة متتحسبش مرتين. لو سعر شراء المنتج مش شامل الأكياس والعبوات، ضيفها على تكلفة المنتج.</div>` : ''}
@@ -1100,7 +1101,7 @@ document.addEventListener('change', async e => {
   else { o.status = prev; renderOrders(); toast('✗ مااتحفظش، جرّب تاني', true); }
 });
 async function adminRefresh() {
-  const s = (document.querySelector('.tabsec.on') || {}).id || 'sec-orders'; const f = { 'sec-today': loadToday, 'sec-orders': loadOrders, 'sec-products': async () => { await load(); await loadStock(); }, 'sec-profit': loadProfit, 'sec-materials': loadMats, 'sec-more': loadUsage, 'sec-customers': loadCustomers, 'sec-users': loadUsers, 'sec-expenses': loadExp, 'sec-referrals': loadRef, 'sec-reviews': loadRev, 'sec-visits': () => loadVisits() }[s];
+  const s = (document.querySelector('.tabsec.on') || {}).id || 'sec-orders'; const f = { 'sec-today': loadToday, 'sec-orders': loadOrders, 'sec-products': async () => { await load(); await loadStock(); }, 'sec-profit': loadProfit, 'sec-forecast': loadForecast, 'sec-materials': loadMats, 'sec-more': loadUsage, 'sec-customers': loadCustomers, 'sec-users': loadUsers, 'sec-expenses': loadExp, 'sec-referrals': loadRef, 'sec-reviews': loadRev, 'sec-visits': () => loadVisits() }[s];
   if (f) await f();
 }
 $('#reloadord').addEventListener('click', loadOrders);
@@ -1180,6 +1181,146 @@ document.addEventListener('click', async e => {
   const b = t.closest('[data-mbuy]'); if (b) { const f = $('#matform'); f.open = true; $('#m-name').value = b.dataset.mbuy; f.scrollIntoView({ behavior: 'smooth' }); $('#m-qty').focus(); return; }
   const d = t.closest('[data-mdel]'); if (d) { if (!confirm('تمسح السطر ده؟')) return; const r = await rpc('admin_del_material', { p_pin: PIN, p_id: +d.dataset.mdel }).catch(() => null); if (r && r.ok) loadMats(); }
 });
+
+/* ===== 🔮 توقع الأسبوع الجاي ===== */
+let FC = { orders: [], mats: [], notes: [], prods: [] };
+const fcD = k => { const p = String(k).split('-'); return (+p[2]) + '/' + (+p[1]); };
+/* جمع عربي مظبوط: 0 طلب، طلب واحد، طلبين، 3 طلبات، 11 طلب */
+function fcPl(n, one, two, few, many) {
+  n = Math.abs(Math.round(n)); const r = n % 100;
+  if (n === 0) return '0 ' + many;
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (r >= 3 && r <= 10) return n + ' ' + few;
+  return n + ' ' + many;
+}
+const fcOrd = n => fcPl(n, 'طلب واحد', 'طلبين', 'طلبات', 'طلب');
+function fcNorm(s) {
+  return String(s || '').replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[^\u0621-\u064A\s]/g, ' ')
+    .replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .split(/\s+/).filter(Boolean).map(w => w.replace(/^ال/, '')).filter(w => w.length > 1);
+}
+function fcRecipe(name) {
+  const w = fcNorm(name); if (!w.length) return null;
+  let best = null, bestScore = 0;
+  (FC.notes || []).forEach(n => {
+    const t = fcNorm(n.title); if (!t.length) return;
+    const hit = t.filter(x => w.includes(x)).length;
+    if (hit === t.length && hit > bestScore) { best = n; bestScore = hit; }
+  });
+  return best;
+}
+const fcPname = it => { const p = (FC.prods || []).find(x => +x.id === +it.id); return p && p.name ? p.name : String(it.name || '').replace(/\s*\(.*$/, ''); };
+const fcStock = id => { const p = (FC.prods || []).find(x => +x.id === +id); return p && p.stock !== null && p.stock !== undefined ? +p.stock : null; };
+async function loadForecast() {
+  const box = $('#fcbox'); if (!box) return;
+  if (!box.dataset.ready) box.innerHTML = '<div class="hint2">بيحسب التوقع...</div>';
+  const [o, mm, nn] = await Promise.all([
+    rpc('admin_list_orders', { p_pin: PIN }).catch(() => null),
+    rpc('admin_get_materials', { p_pin: PIN }).catch(() => null),
+    rpc('admin_get_notes', { p_pin: PIN }).catch(() => null)
+  ]);
+  if (!o || !o.ok || !Array.isArray(o.data)) { box.innerHTML = '<div class="msg err">مشكلة في تحميل الطلبات — جرّب تاني</div>'; return; }
+  FC.orders = o.data;
+  FC.mats = (mm && mm.ok && Array.isArray(mm.data)) ? mm.data : [];
+  FC.notes = (nn && nn.ok && Array.isArray(nn.data)) ? nn.data : [];
+  try { const r = await api('/rest/v1/products?select=id,name,price,stock&order=sort.asc'); const d = await r.json(); FC.prods = Array.isArray(d) ? d : []; } catch (e) { FC.prods = []; }
+  box.dataset.ready = '1'; renderForecast();
+}
+function renderForecast() {
+  const box = $('#fcbox'); if (!box) return;
+  const today = cairoDay(new Date());
+  const all = FC.orders || [];
+  const live = all.filter(o => o.status !== 'canceled');
+  const canceled = all.length - live.length;
+  if (!live.length) {
+    box.innerHTML = '<div class="pcard"><div class="pempty">لسه مفيش طلبات كفاية أحسب منها.<br>أول ما يوصلك طلبات حقيقية هتلاقي التوقع هنا.</div></div>';
+    return;
+  }
+  const dayOf = o => cairoDay(o.created_at);
+  const W = 28, from28 = addDays(today, -(W - 1));
+  const in28 = live.filter(o => { const k = dayOf(o); return k >= from28 && k <= today; });
+  const firstK = live.map(dayOf).sort()[0];
+  let usedAll = false, days = W, win = in28;
+  if (in28.length < 5) {
+    usedAll = true; win = live;
+    days = Math.max(1, Math.round((new Date(today + 'T12:00:00Z') - new Date(firstK + 'T12:00:00Z')) / 864e5) + 1);
+  }
+  const n = win.length, perDay = n / days, exp = perDay * 7;
+  const sd = Math.sqrt(Math.max(exp, 0.4));
+  const lo = Math.max(0, Math.floor(exp - sd)), hi = Math.max(lo + 1, Math.ceil(exp + sd));
+  const expTxt = exp >= 1 ? 'حوالي ' + fcOrd(exp) : 'حوالي طلب كل ' + Math.round(7 / Math.max(exp, 0.05)) + ' يوم';
+  const basisTxt = usedAll
+    ? 'محسوب على ' + fcOrd(n) + ' من ' + fcD(firstK) + ' لـ ' + fcD(today) + ' (أقل من ٢٨ يوم)'
+    : 'محسوب على ' + fcOrd(n) + ' في آخر ٢٨ يوم' + (canceled ? '، وشلت ' + fcOrd(canceled) + ' ملغية' : '');
+  const avgTotal = win.reduce((s, o) => s + (+o.total || 0), 0) / n;
+  const cnt = (a, b) => live.filter(o => { const k = dayOf(o); return k >= a && k <= b; }).length;
+  const lastW = cnt(addDays(today, -6), today), prevW = cnt(addDays(today, -13), addDays(today, -7));
+  const bars = [];
+  for (let i = 4; i >= 0; i--) { const e = addDays(today, -7 * i), s = addDays(e, -6); bars.push([s, cnt(s, e)]); }
+  const mxBar = Math.max(1, ...bars.map(b => b[1]));
+  const dow = new Date(today + 'T12:00:00Z').getUTCDay();
+  const ns = addDays(today, (((6 - dow) + 7) % 7) || 7), ne = addDays(ns, 6);
+  const units = {}; let totalUnits = 0;
+  win.forEach(o => (o.items || []).forEach(it => { const k = String(it.id); const u = units[k] || (units[k] = { id: it.id, name: fcPname(it), qty: 0 }); u.qty += (+it.qty || 0); totalUnits += (+it.qty || 0); }));
+  const list = Object.values(units).map(u => ({ id: u.id, name: u.name, qty: u.qty, expU: u.qty / days * 7 })).sort((a, b) => b.expU - a.expU || b.qty - a.qty);
+  const top = list.slice(0, 3);
+  const prep = list.filter(u => u.expU >= 0.5).slice(0, 6);
+  const thin = n < 10;
+  const uTxt = v => v >= 1 ? fcPl(v, 'عبوة واحدة', 'عبوتين', 'عبوات', 'عبوة') : (v > 0 ? 'أقل من عبوة' : '—');
+  const matBal = {};
+  (FC.mats || []).forEach(m => { const b = matBal[m.name] || (matBal[m.name] = { buy: 0, use: 0 }); if (m.kind === 'buy') b.buy += +m.qty || 0; else b.use += +m.qty || 0; });
+  const mats = Object.keys(matBal).map(k => ({ name: k, left: matBal[k].buy - matBal[k].use }));
+  const recIds = {}, recs = [];
+  prep.forEach(t => { const r = fcRecipe(t.name); if (r && !recIds[r.id]) { recIds[r.id] = 1; recs.push(r); } });
+  const anyStock = prep.some(t => fcStock(t.id) !== null);
+  box.innerHTML = `<div class="pv none">
+    <div class="vt">🔮 توقع الأسبوع الجاي · ${fcD(ns)} – ${fcD(ne)}</div>
+    <div class="vp">${expTxt}</div>
+    <div class="vs">الرقم ممكن يطلع بين ${lo} و ${fcOrd(hi)}</div>
+    <div class="vs" style="margin-top:6px;opacity:.85;font-size:12px">${basisTxt}</div>
+  </div>
+  ${thin ? `<div class="pwarn">📉 البيانات لسه قليلة، فخد الرقم كتقدير مش وعد. كل ما تسجل طلبات أكتر التوقع يبقى أدق.</div>` : ''}
+  <div class="pgrid">
+    <div class="pst"><span>الأسبوع اللي فات</span><b>${fcOrd(lastW)}</b></div>
+    <div class="pst"><span>اللي قبله</span><b>${fcOrd(prevW)}</b></div>
+    <div class="pst"><span>متوسط الطلب</span><b>${egp(Math.round(avgTotal))}</b></div>
+    <div class="pst"><span>مبيعات متوقعة</span><b>${egp(Math.round(avgTotal * exp))}</b></div>
+  </div>
+  <div class="pcard"><b style="font-size:14px;color:#0b2a4a">الطلبات آخر ٥ أسابيع</b>
+    <div class="pbars">${bars.map(b => `<div class="pbar"><em>${b[1] || ''}</em><i style="height:${Math.max(2, b[1] / mxBar * 90)}%"></i><span>${fcD(b[0])}</span></div>`).join('')}</div>
+    <div class="hint2">كل عمود أسبوع، والرقم فوقه عدد الطلبات اللي جت فيه.</div>
+  </div>
+  <div class="pcard"><b style="font-size:15px;color:#0b2a4a">أكتر منتج متوقع</b>
+    <div class="hint2" style="margin:4px 0 6px">على نفس التوقع</div>
+    ${top.map((t, i) => `<div class="crow"><div class="cn">${i + 1}. ${esc(t.name)}<small>${totalUnits ? Math.round(t.qty / totalUnits * 100) + '% من اللي بيتباع' : ''}</small></div><b>${uTxt(t.expU)}</b></div>`).join('')}
+  </div>
+  <div class="pcard"><b style="font-size:15px;color:#0b2a4a">جهّز إيه قبل الأسبوع</b>
+    <div class="hint2" style="margin:4px 0 8px">${anyStock ? 'المتوقع تبيعه ناقص اللي عندك في المخزون' : 'الكمية اللي متوقع تبيعها. سجّل المخزون في المنتجات وأنا أخصمه وأقولك الناقص بالظبط'}</div>
+    ${prep.map(t => {
+      const st = fcStock(t.id);
+      const need = st === null ? null : Math.max(0, Math.ceil(t.expU) - st);
+      const r = fcRecipe(t.name);
+      const uq = k => fcPl(k, 'عبوة واحدة', 'عبوتين', 'عبوات', 'عبوة');
+      const line = need === null
+        ? 'اعمل ' + uq(Math.ceil(t.expU) || 1)
+        : (need > 0 ? 'اعمل ' + uq(need) + ' زيادة' : 'المخزون كفاية ✅');
+      return `<div class="crow" style="align-items:flex-start;flex-direction:column;gap:3px">
+        <div class="cn" style="width:100%">${esc(t.name)}<small>متوقع ${uTxt(t.expU)} · ${st === null ? 'المخزون مش مسجل' : 'عندك ' + st + ' في المخزون'}</small></div>
+        <div style="font-size:13.5px;font-weight:800;color:${need === null ? '#0b2a4a' : (need === 0 ? '#137a3f' : '#b3261e')}">${line}</div>
+        ${r ? `<div style="font-size:12.5px;color:#6b7a8c">التركيبة: ${esc(r.title)}</div>` : ''}
+      </div>`;
+    }).join('')}
+  </div>
+  ${recs.length ? `<div class="pcard"><b style="font-size:14px;color:#0b2a4a">هتشتغل من التركيبة دي</b>
+    ${recs.map(r => `<details class="mlog" style="margin-top:8px"><summary>${esc(r.title)}</summary><div class="hint2" style="white-space:pre-line;margin-top:8px;line-height:1.9;font-size:13px">${esc(String(r.body || '').trim())}</div></details>`).join('')}
+    <div class="hint2" style="margin-top:10px">المقادير دي مكتوبة من غير كمية إنتاج، فمش بقدر أحسب كيلو الخام. اكتب في آخر التركيبة «بتطلع كام عبوة» وأنا أحسبها على توقع الأسبوع.</div>
+  </div>` : `<div class="pwarn">🧪 مفيش تركيبة مسجلة للمنتجات اللي فوق، فمش هقدر أقولك الخام المطلوب. ضيفها من «الخامات ← التركيبات».</div>`}
+  ${mats.length ? `<div class="pcard"><b style="font-size:14px;color:#0b2a4a">الخام اللي عندك</b>
+    ${mats.map(m => `<div class="crow"><div class="cn">${esc(m.name)}</div><b style="color:${m.left <= 0 ? '#b3261e' : '#137a3f'}">فاضل ${Math.round(m.left * 10) / 10}</b></div>`).join('')}
+  </div>` : ''}
+  <div class="hint2" style="text-align:center;margin:10px 4px 0;line-height:1.7">الحساب: الطلبات اللي اتسجلت ÷ عدد الأيام × ٧. ده تقدير من تاريخ طلباتك، مش وعد.</div>`;
+}
 
 /* ===== التركيبات (ملحوظات) ===== */
 let NOTES = [];
