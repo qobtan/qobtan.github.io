@@ -465,6 +465,7 @@ img.cimg{cursor:zoom-in}
 .wovl.on .wcard{transform:none}
 .wcard h2{margin:2px 0 4px;font-size:20px;color:#f5c945}
 .wcard p{margin:0 0 12px;font-size:13px;color:#cfe0f0}
+.wcard .wwrap{margin-top:14px}
 .wx{position:absolute;top:8px;left:8px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:15px;cursor:pointer;font-family:inherit}
 .wwrap{position:relative;width:290px;height:290px;margin:4px auto 12px}
 .wptr{position:absolute;left:50%;top:-18px;width:52px;height:58px;margin-left:-26px;z-index:5;pointer-events:none;filter:drop-shadow(0 8px 7px rgba(0,0,0,.55))}
@@ -476,7 +477,7 @@ img.cimg{cursor:zoom-in}
 .wbulbs i::before{content:'';position:absolute;left:50%;top:-3px;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:#8a6410;box-shadow:inset 0 0 3px rgba(0,0,0,.55),0 0 0 2px #a97c17;animation:wblink 1.2s linear infinite;animation-delay:calc(var(--i) * -0.1s)}
 @keyframes wblink{0%,12%{background:#fff8c4;box-shadow:inset 0 0 2px rgba(255,255,255,.95),0 0 0 2px #ffe28a,0 0 13px 5px rgba(255,228,130,.8)}13%,100%{background:#8a6410;box-shadow:inset 0 0 3px rgba(0,0,0,.55),0 0 0 2px #a97c17}}
 .wface{position:absolute;inset:0;border-radius:50%;border:6px solid #f5c945;box-shadow:0 0 0 3px #0a1c31,0 14px 30px rgba(0,0,0,.5),inset 0 0 26px rgba(0,0,0,.35);transition:transform 3.05s cubic-bezier(.16,.68,.12,1)}
-.wlab{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;padding-top:16px;pointer-events:none}
+.wlab{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;padding-top:46px;pointer-events:none}
 .wlab span{font-size:15px;font-weight:900;color:#f7e7a8;text-shadow:none}
 .whub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:#fff;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.45),0 0 0 3px #f5c945,0 0 0 5px #0a1c31;z-index:2}
 .whub img{display:block;width:100%;height:100%;object-fit:cover}
@@ -488,7 +489,7 @@ img.cimg{cursor:zoom-in}
 .wbanner.locked .wbt b{color:#cfe0f0}
 .wbanner.locked .wbt small{color:#9fb3c8}
 .wcut.gift{background:rgba(120,220,150,.12);border-color:rgba(120,220,150,.5);color:#8ef0b0}
-@media (max-width:400px){.wwrap{width:min(290px,80vw);height:min(290px,80vw)}.wlab span{font-size:13px}}
+@media (max-width:400px){.wwrap{width:min(290px,80vw);height:min(290px,80vw)}.wlab span{font-size:13px}.wlab{padding-top:42px}}
 
 /* ==== اختيار الحجم بسعر لكل حجم ==== */
 .szsel{margin:14px 0 6px}.szsel .ot{text-align:right}
@@ -575,10 +576,10 @@ img.cimg{cursor:zoom-in}
 .fthx small{display:block;margin-top:8px;color:#8a6d1f;font-size:12px;font-weight:700}
 
 /* ===== العجلة في صفحة الدعوات ===== */
-.iwheel{margin:16px 0 6px;padding:14px 12px 16px;border-radius:22px;background:linear-gradient(180deg,#0b2440,#081a2e);border:1.5px solid rgba(245,201,69,.35);box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.iwheel{margin:16px 0 6px;padding:22px 12px 16px;border-radius:22px;background:linear-gradient(180deg,#0b2440,#081a2e);border:1.5px solid rgba(245,201,69,.35);box-shadow:0 10px 26px rgba(0,0,0,.35)}
 .iwheel.open{border-color:#f5c945;box-shadow:0 12px 30px rgba(245,201,69,.18)}
 .iwt{text-align:center;color:#f5c945;font-weight:900;font-size:15px;margin-bottom:10px}
-.iwwrap{margin:0 auto 12px}
+.iwwrap{margin:8px auto 12px}
 .iwveil{position:absolute;inset:0;border-radius:50%;background:rgba(6,18,32,.55);z-index:3}
 .iwlock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;z-index:4;filter:drop-shadow(0 4px 10px rgba(0,0,0,.55))}
 .iwmsg{text-align:center;color:#fff}
