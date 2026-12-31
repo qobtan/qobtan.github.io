@@ -142,7 +142,7 @@ function orderCalc(o) {
     if (c === undefined) { missing++; } else { cost += q * (+c); }
   });
   const fee = +o.delivery_fee || 0;
-  return { sales, cost, fee, dcost: PF.dcost, missing, qty, profit: sales - cost + fee - PF.dcost };
+  return { sales, cost, fee, dcost: PF.dcost, missing, qty, profit: sales - cost };
 }
 function periodRange(per) {
   const t = cairoDay(new Date());
@@ -182,7 +182,7 @@ function renderProfit() {
   const pf = addDays(from, -days), pt = addDays(from, -1);
   const prev = sumRange(pf, pt, ['delivered']);
   const expD = expSum(from, to); const net = done.profit - expD; const prevNet = prev.profit - expSum(pf, pt);
-  const margin = done.sales + done.fee > 0 ? net / (done.sales + done.fee) * 100 : 0;
+  const margin = done.sales > 0 ? net / done.sales * 100 : 0;
   const missingProducts = (rows || []).filter(p => PF.costs[String(p.id)] === undefined);
   let cls = 'none', vt = 'لسه مفيش طلبات اتسلّمت في الفترة دي', vs = 'أول ما تسلّم طلب هيظهر مكسبه هنا';
   if (done.n) {
@@ -196,7 +196,6 @@ function renderProfit() {
   const today = cairoDay(new Date()); const bars = [];
   let mx = 1; for (let i = 6; i >= 0; i--) { const k = addDays(today, -i); const s = sumRange(k, k, ['delivered']); const sp = s.profit - expSum(k, k); bars.push([k, sp]); mx = Math.max(mx, Math.abs(sp)); }
   const dn = k => new Date(k + 'T12:00:00Z').toLocaleDateString('ar-EG', { weekday: 'short', timeZone: 'UTC' });
-  const expDelivery = (EXP || []).filter(x => x.kind === 'delivery' && String(x.day) >= from && String(x.day) <= to).reduce((s, x) => s + (+x.amount || 0), 0);
   const matSpent = (PF.mats || []).filter(m => m.kind === 'buy' && String(m.day) >= from && String(m.day) <= to).reduce((s, m) => s + +m.price, 0);
   const top = Object.entries(done.prod).sort((x, y) => y[1] - x[1]).slice(0, 3);
   const chips = [['today', 'النهاردة'], ['yday', 'إمبارح'], ['week', 'آخر ٧ أيام'], ['month', 'الشهر ده'], ['mreport', '📊 تقرير الشهر']].map(f => `<button type="button" class="ochip ${per === f[0] ? 'on' : ''}" data-pf="${f[0]}">${f[1]}</button>`).join('');
@@ -208,30 +207,18 @@ function renderProfit() {
   <div class="pgrid">
     <div class="pst"><span>المبيعات</span><b>${egp(done.sales)}</b></div>
     <div class="pst"><span>تكلفة البضاعة</span><b>${egp(done.cost)}</b></div>
-    <div class="pst"><span>خدمة التوصيل (من العملاء)</span><b>${egp(done.fee)}</b></div>
-    <div class="pst"><span>تكلفة التوصيل عليك</span><b>${egp(done.dcost)}</b></div>
     <div class="pst"><span>مكسب قبل المصروفات</span><b>${egp(done.profit)}</b></div>
     <div class="pst"><span>المصروفات (إيجار ومرتبات...)</span><b>${egp(expD)}</b></div>
     <div class="pst"><span>قطع اتباعت</span><b>${done.qty}</b></div>
     <div class="pst"><span>لسه ماتسلمتش</span><b>${pend.n} طلب</b><span>مكسب متوقع ${egp(pend.profit)}</span></div>
   </div>
-  <div class="pcard"><b style="font-size:14px;color:#0b2a4a">🚚 التوصيل: دخل ومصروف</b>
-    <div class="hint2" style="margin:4px 0 8px">اللي دخل من خدمة التوصيل، واللي صرفته عليها في الفترة دي.</div>
-    <div class="pgrid" style="margin:0">
-      <div class="pst"><span>دخل التوصيل (من العملاء)</span><b>${egp(done.fee)}</b></div>
-      <div class="pst"><span>مصروف التوصيل</span><b>${egp(done.dcost + expDelivery)}</b><span>تكلفة ${egp(done.dcost)}${expDelivery ? ' + مسجل ' + egp(expDelivery) : ''}</span></div>
-      <div class="pst"><span>صافي التوصيل</span><b style="color:${(done.fee - done.dcost - expDelivery) < 0 ? '#b3261e' : '#137a3f'}">${egp(done.fee - done.dcost - expDelivery)}</b></div>
-      <div class="pst"><span>متوسط لكل طلب</span><b>${done.n ? egp((done.fee - done.dcost - expDelivery) / done.n) : '—'}</b><span>${done.n} طلب اتسلّم</span></div>
-    </div>
-    ${(done.fee - done.dcost - expDelivery) < 0 ? '<div class="pwarn" style="margin:10px 0 0;background:#fdecea;border-color:#f3b9b4;color:#8a1c14">⚠️ بتخسر في التوصيل — يا ترفع سعر الخدمة يا تقلل تكلفة المشوار.</div>' : ''}
-  </div>
+  <div class="hint2" style="margin:0 4px 12px">🚚 خدمة التوصيل بتاعة شركة التوصيل — مش دخل ولا مصروف عليك، فمش محسوبة في المكسب. الأرباح هنا من المنتجات بس.</div>
   <div class="pcard"><b style="font-size:14px;color:#0b2a4a">مكسب آخر ٧ أيام</b>
     <div class="pbars">${bars.map(b => `<div class="pbar"><em>${b[1] ? Math.round(b[1]) : ''}</em><i class="${b[1] < 0 ? 'neg' : ''}" style="height:${Math.max(2, Math.abs(b[1]) / mx * 90)}%"></i><span>${dn(b[0])}</span></div>`).join('')}</div></div>
   ${top.length ? `<div class="pcard"><b style="font-size:14px;color:#0b2a4a">الأكتر مبيعًا في الفترة</b>${top.map((t, i) => `<div class="crow"><div class="cn">${i + 1}. ${esc(t[0])}</div><b>${t[1]} قطعة</b></div>`).join('')}</div>` : ''}
   <div class="pcard"><b style="font-size:15px;color:#0b2a4a">سعر الشراء (التكلفة) لكل منتج</b>
     <div class="hint2" style="margin:4px 0 8px">اكتب كام بتشتري القطعة. بيتحفظ لوحده. الحسابات بتتحسب على التكلفة الحالية.</div>
     ${(rows || []).map(p => { const c = PF.costs[String(p.id)]; return `<div class="crow"><div class="cn">${esc(p.name)}<small>سعر البيع ${+p.price} ج.م</small></div><input type="number" inputmode="decimal" min="0" class="cin ${c === undefined ? 'miss' : ''}" data-cid="${p.id}" value="${c === undefined ? '' : +c}" placeholder="التكلفة"></div>`; }).join('')}
-    <div class="crow" style="border-top:2px solid #f5c945;margin-top:6px"><div class="cn">تكلفة التوصيل عليك للطلب<small>اللي بتدفعه للمندوب أو البنزين. صفر لو مفيش.</small></div><input type="number" inputmode="decimal" min="0" class="cin" data-cid="delivery" value="${PF.dcost}"></div>
   </div>` + calcHtml() + daySummaryHtml();
 }
 document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('[data-pf]'); if (c) { PF.per = c.dataset.pf; renderProfit(); } });
@@ -1154,7 +1141,7 @@ function renderOrders() {
     <div class="oc-ct"><button type="button" class="ob" data-oedit="${o.id}" style="flex:1;background:var(--card2);color:var(--navy);border:1px solid var(--line)">✏️ تعديل الأصناف</button><button type="button" class="ob" data-prom-order="${o.id}" style="flex:1;background:#fdf3d2;color:#0b2a4a;border:1px solid #f5c945">🤝 وعدت العميل</button></div>
     <details class="oc-it"><summary>🧺 ${qty} قطعة — ${first}${more}</summary>${items}</details>
     <div class="oc-tot"><span class="pay">${pay}</span><span class="amt">${+o.total} <small>ج.م</small></span></div>
-    ${+o.delivery_fee ? `<div class="oc-fee">منتجات ${+o.subtotal} + خدمة توصيل ${+o.delivery_fee}${PF.dcost ? ' · صافي التوصيل ' + egp(+o.delivery_fee - PF.dcost) : ''}</div>` : ''}
+    ${+o.delivery_fee ? `<div class="oc-fee">منتجات ${+o.subtotal} + خدمة توصيل ${+o.delivery_fee}</div>` : ''}
     ${o.rating ? `<div class="oc-rt"><b>${'★'.repeat(o.rating)}${'☆'.repeat(5 - o.rating)}</b>${o.rating_comment ? `<span>${esc(o.rating_comment)}</span>` : ''}</div>` : ''}
     ${nx ? `<button type="button" class="oc-next" data-to="${nx[0]}">${nx[1]}</button>` : ''}${o.status === 'shipping' ? `<button type="button" class="oc-near" data-near="${o.id}" style="width:100%;margin-top:6px;padding:10px;border:0;border-radius:12px;background:#0f3a6b;color:#f6d77b;font:inherit;font-weight:800;font-size:14px;cursor:pointer">🚚 قول للعميل «طلبك جاي»</button>` : ''}
     <div class="oc-st"><label>تغيير الحالة</label><select class="ost">${Object.keys(ST).map(k => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${ST[k]}</option>`).join('')}</select></div><div class="msg"></div></div>`;
@@ -1741,7 +1728,7 @@ function renderExp() {
     <label class="lbl">المبلغ (ج.م)</label><input type="number" inputmode="decimal" min="0" id="e-amt">
     <label class="lbl">ملاحظة — اختياري</label><input type="text" id="e-note" placeholder="مثال: إيجار المحل، مرتب أحمد">
     <label class="lbl">التاريخ</label><input type="date" id="e-day" value="${todayK()}">
-    <div class="hint2" style="margin-top:6px">لو كتبت "تكلفة التوصيل للطلب" في الأرباح، متسجلهاش هنا تاني. سجّل هنا بس أي توصيل زيادة.</div>
+    <div class="hint2" style="margin-top:6px">خدمة التوصيل بتاعة شركة التوصيل مش مصروف عليك، فمش محسوبة في الأرباح. سجّل هنا بس المصروفات اللي بتدفعها فعلاً.</div>
     <button class="abtn" type="button" id="e-save">حفظ المصروف</button><div class="msg" id="e-msg"></div></details>
   <div class="pcard">${EXP.length ? EXP.slice(0, 60).map(x => `<div class="crow"><div class="cn">${EK[x.kind][0]} ${EK[x.kind][1]} · ${egp(+x.amount)}<small>${esc(String(x.day))}${x.note ? ' · ' + esc(x.note) : ''}</small></div><button type="button" class="mdel" data-edel="${x.id}">✕</button></div>`).join('') : '<div class="pempty">لسه مسجلتش مصروفات.</div>'}</div>`;
 }
@@ -2923,17 +2910,17 @@ function renderMonthReport() {
   const net = done.profit - exp;
   const prev = sumRange(pmStart, pmEnd, ['delivered']);
   const prevNet = prev.profit - expSum(pmStart, pmEnd);
-  const avg = done.n ? (done.sales + done.fee) / done.n : 0;
+  const avg = done.n ? done.sales / done.n : 0;
   const top = Object.entries(done.prod).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const mName = new Date(mStart + 'T12:00:00Z').toLocaleDateString('ar-EG', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const diff = net - prevNet;
   const cmp = (prev.n || done.n) ? ((diff >= 0 ? '▲ أعلى من الشهر اللي فات بـ ' : '▼ أقل من الشهر اللي فات بـ ') + egp(Math.abs(diff))) : '';
   const chips = [['today', 'النهاردة'], ['yday', 'إمبارح'], ['week', 'آخر ٧ أيام'], ['month', 'الشهر ده'], ['mreport', '📊 تقرير الشهر']].map(f => '<button type="button" class="ochip ' + (f[0] === 'mreport' ? 'on' : '') + '" data-pf="' + f[0] + '">' + f[1] + '</button>').join('');
-  const share = 'تقرير ' + mName + '\nأوردرات مسلّمة: ' + done.n + '\nالإيراد: ' + egp(done.sales + done.fee) + '\nالتكلفة: ' + egp(done.cost) + '\nمصروفات: ' + egp(exp) + '\nصافي الربح: ' + egp(net) + (cmp ? '\n' + cmp : '') + (top.length ? '\nأكثر المنتجات: ' + top.map(x => x[0] + ' (' + x[1] + ')').join('، ') : '');
+  const share = 'تقرير ' + mName + '\nأوردرات مسلّمة: ' + done.n + '\nالإيراد: ' + egp(done.sales) + '\nالتكلفة: ' + egp(done.cost) + '\nمصروفات: ' + egp(exp) + '\nصافي الربح: ' + egp(net) + (cmp ? '\n' + cmp : '') + (top.length ? '\nأكثر المنتجات: ' + top.map(x => x[0] + ' (' + x[1] + ')').join('، ') : '');
   box.innerHTML = '<div class="pchips">' + chips + '</div>' +
   '<div class="pv ' + (net > 0 ? 'good' : 'bad') + '"><div class="vt">صافي ربح ' + mName + '</div><div class="vp">' + egp(net) + '</div><div class="vs">' + done.n + ' أوردر اتسلّم · متوسط الأوردر ' + egp(avg) + '</div>' + (cmp ? '<div class="vs" style="margin-top:6px">' + cmp + '</div>' : '') + '</div>' +
   '<div class="pgrid">' +
-    '<div class="pst"><span>إيراد الشهر</span><b>' + egp(done.sales + done.fee) + '</b></div>' +
+    '<div class="pst"><span>إيراد الشهر</span><b>' + egp(done.sales) + '</b></div>' +
     '<div class="pst"><span>تكلفة المنتجات</span><b>' + egp(done.cost) + '</b></div>' +
     '<div class="pst"><span>مصروفات</span><b>' + egp(exp) + '</b></div>' +
     '<div class="pst"><span>أوردرات لسه مفتوحة</span><b>' + pend.n + '</b></div>' +
@@ -2979,7 +2966,7 @@ function daySummaryText() {
   const top = Object.entries(d.prod).sort((a, b) => b[1] - a[1])[0];
   let s = 'ملخص النهاردة. ';
   s += (p.n + ' أوردر لسه شغال، و' + d.n + ' أوردر اتسلّم. ');
-  s += ('الإيراد ' + Math.round(d.sales + d.fee) + ' جنيه، وصافي المكسب ' + Math.round(net) + ' جنيه.');
+  s += ('الإيراد ' + Math.round(d.sales) + ' جنيه، وصافي المكسب ' + Math.round(net) + ' جنيه.');
   if (top) s += (' أكثر حاجة اتباعت ' + top[0] + '.');
   if (c.n) s += (' وفيه ' + c.n + ' أوردر ملغي.');
   return s;
