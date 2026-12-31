@@ -116,7 +116,7 @@ async function checkPin(p) {
 
 
 function showSec(s) {
-  if (!['today', 'orders', 'products', 'profit', 'forecast', 'pack', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'wheel', 'promises', 'occ', 'cash'].includes(s)) s = 'today';
+  if (!['today', 'orders', 'products', 'profit', 'forecast', 'pack', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'wheel', 'promises', 'occ', 'cash', 'ads'].includes(s)) s = 'today';
   document.querySelectorAll('.tabsec').forEach(e => e.classList.toggle('on', e.id === 'sec-' + s));
   document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.sec === (['customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'forecast', 'pack'].includes(s) ? 'more' : s)));
   try { localStorage.setItem('admsec', s); } catch (e) {}
@@ -124,8 +124,92 @@ function showSec(s) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { showSec(b.dataset.sec); if (b.dataset.sec === 'today') loadToday(); if (b.dataset.sec === 'orders') loadOrders(); if (b.dataset.sec === 'profit') loadProfit(); if (b.dataset.sec === 'materials') setMS(($('#recbox') && !$('#recbox').hidden) ? 'rec' : 'mat'); if (b.dataset.sec === 'products') loadStock(); }));
-document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'profit') loadProfit(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'pack') { loadPack(true).then(renderPack); } if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } if (g.dataset.go === 'promises') { promLoad(true); } if (g.dataset.go === 'occ') { occPaint(); } if (g.dataset.go === 'cash') { loadCash(); } } });
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'profit') loadProfit(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'pack') { loadPack(true).then(renderPack); } if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } if (g.dataset.go === 'promises') { promLoad(true); } if (g.dataset.go === 'occ') { occPaint(); } if (g.dataset.go === 'cash') { loadCash(); } if (g.dataset.go === 'ads') { loadAdsAdmin(); } } });
 function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'forecast') loadForecast(); if (s0 === 'pack') loadPack(true).then(renderPack); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } loadStock(); setTimeout(() => { try { promLoad(true).then(promRemind); } catch (e) {} }, 1200); }
+
+// ===== الإعلانات =====
+let ADSADM = [], ADSFORM = { id: 0, img: '' };
+async function loadAdsAdmin() {
+  const box = $('#adsbox'); if (!box) return;
+  if (!ADSADM.length) box.innerHTML = '<div class="hint2">بيحمّل...</div>';
+  const r = await rpc('admin_ads_list', { p_pin: PIN }).catch(() => null);
+  ADSADM = (r && r.ok && Array.isArray(r.data)) ? r.data : [];
+  renderAdsAdmin();
+}
+function adsState(a) {
+  const t = cashToday();
+  if (!a.active) return ['متوقف', '#8a97a8'];
+  if (a.starts_on && String(a.starts_on) > t) return ['هيبدأ ' + String(a.starts_on), '#a05b00'];
+  if (a.ends_on && String(a.ends_on) < t) return ['خلص ' + String(a.ends_on), '#8a97a8'];
+  return ['شغال دلوقتي ✓', '#0a7a3f'];
+}
+function renderAdsAdmin() {
+  const box = $('#adsbox'); if (!box) return;
+  const f = ADSFORM;
+  let h = '<div class="pcard">'
+    + '<b style="font-size:14px;color:var(--navy)">' + (f.id ? 'تعديل إعلان' : 'إعلان جديد') + '</b>'
+    + '<label class="lbl">عنوان قصير</label><input id="ad-title" type="text" value="' + esc(f.title || '') + '" placeholder="مثال: محل الورود — خصم ٢٠٪" style="width:100%;padding:10px;border-radius:12px;border:1.5px solid #dde5ef">'
+    + '<label class="lbl">سطر وصف (اختياري)</label><input id="ad-sub" type="text" value="' + esc(f.sub || '') + '" placeholder="توصيل مجاني فوق ٢٠٠ جنيه" style="width:100%;padding:10px;border-radius:12px;border:1.5px solid #dde5ef">'
+    + '<label class="lbl">رقم واتساب المحل (اختياري)</label><input id="ad-phone" type="tel" inputmode="tel" value="' + esc(f.phone || '') + '" placeholder="01xxxxxxxxx" style="width:100%;padding:10px;border-radius:12px;border:1.5px solid #dde5ef">'
+    + '<label class="lbl">لينك (اختياري — لو حطيته بيفتح بدل الواتساب)</label><input id="ad-link" type="url" dir="ltr" value="' + esc(f.link || '') + '" placeholder="https://..." style="width:100%;padding:10px;border-radius:12px;border:1.5px solid #dde5ef">'
+    + '<div style="display:flex;gap:8px"><div style="flex:1"><label class="lbl">من تاريخ</label><input id="ad-from" type="date" value="' + esc(f.starts_on || '') + '" style="width:100%;padding:9px;border-radius:12px;border:1.5px solid #dde5ef"></div>'
+    + '<div style="flex:1"><label class="lbl">لتاريخ</label><input id="ad-to" type="date" value="' + esc(f.ends_on || '') + '" style="width:100%;padding:9px;border-radius:12px;border:1.5px solid #dde5ef"></div></div>'
+    + '<label class="lbl">صورة الإعلان</label><div style="display:flex;align-items:center;gap:10px">'
+    + '<img id="ad-prev" src="' + esc(f.img || '') + '" style="width:54px;height:54px;border-radius:12px;object-fit:cover;border:1px solid #dde5ef;' + (f.img ? '' : 'display:none') + '">'
+    + '<input id="ad-img" type="file" accept="image/*" style="flex:1;font-size:13px"></div>'
+    + '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:800;color:var(--navy)"><input id="ad-active" type="checkbox" ' + ((f.id ? !!f.active : true) ? 'checked' : '') + ' style="width:18px;height:18px"> شغال</label>'
+    + '<button class="abtn" type="button" id="ad-save">' + (f.id ? 'حفظ التعديل' : 'إضافة الإعلان') + '</button>'
+    + (f.id ? '<button class="abtn ghost" type="button" id="ad-cancel">إلغاء التعديل</button>' : '')
+    + '<div id="ad-msg" style="margin-top:8px;font-weight:700"></div>'
+    + '</div>';
+  if (!ADSADM.length) h += '<div class="hint2">مفيش إعلانات لسه — أول إعلان تضيفه هيظهر في التطبيق على طول.</div>';
+  else h += ADSADM.map(a => {
+    const st = adsState(a);
+    return '<div class="pcard" style="padding:11px 12px"><div style="display:flex;gap:10px;align-items:center">'
+      + (a.img ? '<img src="' + esc(a.img) + '" style="width:46px;height:46px;border-radius:10px;object-fit:cover">' : '<div style="width:46px;height:46px;border-radius:10px;background:#eef2f8;display:flex;align-items:center;justify-content:center;font-size:20px">📣</div>')
+      + '<div style="flex:1;min-width:0"><b style="display:block;font-size:14px;color:var(--navy)">' + esc(a.title) + '</b>'
+      + '<span style="font-size:12px;color:' + st[1] + ';font-weight:800">' + st[0] + '</span></div></div>'
+      + '<div style="display:flex;gap:14px;margin-top:8px;font-size:13px;font-weight:800;color:var(--navy)"><span>👁 ' + (+a.views || 0) + ' مشاهدة</span><span>👆 ' + (+a.clicks || 0) + ' دوسة</span></div>'
+      + '<div style="display:flex;gap:8px;margin-top:9px"><button class="abtn ghost" type="button" data-adedit="' + a.id + '" style="width:auto;padding:7px 12px;font-size:13px">تعديل</button>'
+      + '<button class="abtn ghost" type="button" data-addel="' + a.id + '" style="width:auto;padding:7px 12px;font-size:13px">حذف</button></div></div>';
+  }).join('');
+  box.innerHTML = h;
+  const fileEl = document.getElementById('ad-img');
+  if (fileEl) fileEl.addEventListener('change', async e => {
+    const fl = e.target.files && e.target.files[0]; if (!fl) return;
+    const msg = document.getElementById('ad-msg'); if (msg) { msg.textContent = 'بيترفع...'; msg.style.color = '#8a6d1f'; }
+    const url = await shrinkImage(fl);
+    if (!url) { if (msg) { msg.textContent = 'الصورة مش مدعومة'; msg.style.color = '#b3261e'; } return; }
+    ADSFORM.img = url;
+    const pv = document.getElementById('ad-prev'); if (pv) { pv.src = url; pv.style.display = 'block'; }
+    if (msg) { msg.textContent = 'الصورة جاهزة ✓'; msg.style.color = '#0a7a3f'; }
+  });
+  const sv = document.getElementById('ad-save');
+  if (sv) sv.addEventListener('click', async () => {
+    const g = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
+    const title = g('ad-title');
+    const msg = document.getElementById('ad-msg');
+    if (!title) { if (msg) { msg.textContent = 'اكتب عنوان الإعلان'; msg.style.color = '#b3261e'; } return; }
+    sv.disabled = true; sv.textContent = 'بيحفظ...';
+    const payload = { p_pin: PIN, p_id: +ADSFORM.id || 0, p_title: title, p_sub: g('ad-sub') || null, p_img: ADSFORM.img || null, p_link: g('ad-link') || null, p_phone: g('ad-phone') || null, p_from: g('ad-from') || null, p_to: g('ad-to') || null, p_active: !!(document.getElementById('ad-active') || {}).checked };
+    const r = await rpc('admin_ads_save', payload).catch(() => null);
+    if (r && r.ok && r.data && r.data.ok) { ADSFORM = { id: 0, img: '' }; await loadAdsAdmin(); }
+    else { sv.disabled = false; sv.textContent = 'حفظ'; if (msg) { msg.textContent = 'مش عارف يحفظ — جرّب تاني'; msg.style.color = '#b3261e'; } }
+  });
+  const cx = document.getElementById('ad-cancel');
+  if (cx) cx.addEventListener('click', () => { ADSFORM = { id: 0, img: '' }; renderAdsAdmin(); });
+  box.querySelectorAll('[data-adedit]').forEach(b => b.addEventListener('click', () => {
+    const a = ADSADM.find(x => +x.id === +b.dataset.adedit); if (!a) return;
+    ADSFORM = { id: a.id, img: a.img || '', title: a.title, sub: a.sub, link: a.link, phone: a.phone, starts_on: a.starts_on, ends_on: a.ends_on, active: a.active };
+    renderAdsAdmin(); window.scrollTo(0, 0);
+  }));
+  box.querySelectorAll('[data-addel]').forEach(b => b.addEventListener('click', async () => {
+    if (!confirm('تحذف الإعلان ده؟')) return;
+    await rpc('admin_ads_del', { p_pin: PIN, p_id: +b.dataset.addel }).catch(() => null);
+    ADSFORM = { id: 0, img: '' };
+    loadAdsAdmin();
+  }));
+}
 
 // ===== مطابقة الكاش =====
 let CASH = { day: null, orders: [], closed: [], ready: false };
