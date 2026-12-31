@@ -1489,6 +1489,22 @@ async function liveProducts() {
     pruneCart();
     
 /* ===== فيديو رأس السنة ٢٠٢٧ — من ١٢:٠٠ لـ ١٢:٢٥ بالليل ===== */
+function nyPreload() {
+  try {
+    const start = new Date('2027-01-01T00:00:00+02:00').getTime();
+    const end = start + 25 * 60 * 1000;
+    if (Date.now() < start || Date.now() > end) return;
+    if (sessionStorage.getItem('nyv2027') === '1') return;
+    if (document.getElementById('nypre')) return;
+    const l = document.createElement('link');
+    l.id = 'nypre'; l.rel = 'preload'; l.as = 'video'; l.href = 'ny2027-v3.mp4';
+    document.head.appendChild(l);
+    const pv = document.createElement('video');
+    pv.id = 'nyprevid'; pv.src = 'ny2027-v3.mp4'; pv.preload = 'auto'; pv.muted = true; pv.playsInline = true;
+    pv.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px';
+    document.body.appendChild(pv);
+  } catch (e) {}
+}
 function nyVideo() {
   try {
     const start = new Date('2027-01-01T00:00:00+02:00').getTime();
@@ -1500,13 +1516,14 @@ function nyVideo() {
     const d = document.createElement('div');
     d.id = 'nyv';
     d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden';
-    d.innerHTML = '<video id="nyvv" src="ny2027.mp4" poster="ny2027.jpg" playsinline webkit-playsinline muted autoplay preload="auto" style="width:100%;height:100%;object-fit:contain;background:#000"></video>'
+    d.innerHTML = '<video id="nyvv" src="ny2027-v3.mp4" poster="ny2027.jpg" playsinline webkit-playsinline muted autoplay preload="auto" style="width:100%;height:100%;object-fit:contain;background:#000"></video>'
       + '<button type="button" id="nyvx" aria-label="قفل" style="position:absolute;top:14px;left:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;cursor:pointer;z-index:3">✕</button>'
       + '<button type="button" id="nyvplay" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:rgba(0,0,0,.15);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;z-index:2">'
       + '<span style="width:88px;height:88px;border-radius:50%;background:rgba(11,42,74,.82);border:2px solid rgba(245,201,69,.85);display:flex;align-items:center;justify-content:center;color:#f5c945;font-size:34px;padding-left:6px;box-shadow:0 8px 26px rgba(0,0,0,.5)">▶</span>'
       + '<span style="font-family:inherit;font-weight:900;font-size:16px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8)">دوس للتشغيل</span></button>'
       + '<button type="button" id="nyvs" style="position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:11px 20px;border-radius:999px;border:1px solid rgba(245,201,69,.65);background:rgba(11,42,74,.85);color:#f5c945;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;z-index:3;display:none">🔊 شغّل الصوت</button>';
     document.body.appendChild(d);
+    try { if (typeof BG !== 'undefined' && BG) BG.pause(); } catch (e) {}
     const v = document.getElementById('nyvv');
     const pb = document.getElementById('nyvplay');
     const sb = document.getElementById('nyvs');
@@ -1536,8 +1553,9 @@ function nyVideo() {
       }
     };
     tryPlay(true);
-    v.addEventListener('loadedmetadata', () => { if (v.paused) tryPlay(false); });
+    v.addEventListener('loadeddata', () => { if (v.paused && v.readyState >= 2) tryPlay(false); });
     v.addEventListener('canplay', () => { if (v.paused) tryPlay(false); });
+    v.addEventListener('error', () => { try { v.load(); } catch (e) {} });
     setTimeout(() => { if (v.paused) tryPlay(false); }, 900);
     setTimeout(() => { if (v.paused) tryPlay(false); }, 2200);
     const once = () => { if (v.paused) tryPlay(true); window.removeEventListener('scroll', once); document.removeEventListener('touchstart', once); };
@@ -1550,7 +1568,7 @@ function nyVideo() {
     if (x) x.addEventListener('click', (e) => { e.stopPropagation(); try { v.pause(); } catch (er) {} d.remove(); });
   } catch (e) {}
 }
-store.set('liveProducts', PRODUCTS); cartSync(1); loadRatings().then(() => { if (tab === 'shop') render(true); }); loadMyRatings(); loadAds(); nyVideo();
+store.set('liveProducts', PRODUCTS); cartSync(1); loadRatings().then(() => { if (tab === 'shop') render(true); }); loadMyRatings(); loadAds(); nyPreload(); nyVideo();
     applyPend();
     render(true);
     loadImgs();
