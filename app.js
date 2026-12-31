@@ -162,7 +162,7 @@ async function loadWheelState() {
   if (ph.length < 10) { WHEEL = null; return; }
   const r = await rp('wheel_state', { p_phone: ph, p_total: total() });
   WHEEL = (r && typeof r.on !== 'undefined') ? r : null;
-  if (det === null && (tab === 'shop' || tab === 'cart')) render(true);
+  if (det === null && (tab === 'shop' || tab === 'cart' || tab === 'invite')) render(true);
 }
 function wheelBanner() {
   if (!WHEEL || !WHEEL.on || !WHEEL.day_ok) return '';
@@ -251,6 +251,8 @@ function wFitName(label) {
   return { lines: lines, fs: fs };
 }
 function wShort(p) { return p.kind === 'pct' ? (p.value + '%') : p.kind === 'fixed' ? (p.value + ' ج') : p.kind === 'gift' ? '🎁' : 'معلش'; }
+const WCOLS = ['#ffffff', '#0e2b4d'];
+const WBLB = Array.from({ length: 12 }, (_, i) => '<i style="--i:' + i + '"></i>').join('');
 const WAUD = { spin: null, win: null, lose: null, inv: null };
 function wPreload() {
   try {
@@ -274,12 +276,12 @@ function openWheel() {
   const prizes = (WHEEL.prizes || []);
   if (prizes.length < 2) { alert('العجلة لسه مش جاهزة. جرّب بعد شوية.'); return; }
   const n = prizes.length, seg = 360 / n;
-  const cols = ['#0e2b4d', '#f5c945', '#123a63', '#e8b93b', '#0a2038', '#f7d774'];
+  const cols = WCOLS;
   const stops = prizes.map((p, i) => cols[i % cols.length] + ' ' + (i * seg) + 'deg ' + ((i + 1) * seg) + 'deg').join(',');
   const labs = prizes.map((p, i) => {
     const f = wFitName(p.label);
     const txt = f.lines.map(esc).join('<br>');
-    return '<div class="wlab" style="transform:rotate(' + (i * seg + seg / 2) + 'deg)"><span style="transform:rotate(' + (-(i * seg + seg / 2)) + 'deg);color:' + (i % 2 ? '#0b2a4a' : '#f7e7a8') + ';font-size:' + f.fs + 'px;line-height:1.08;display:inline-block;max-width:84px">' + txt + '</span></div>';
+    return '<div class="wlab" style="transform:rotate(' + (i * seg + seg / 2) + 'deg)"><span style="transform:rotate(' + (-(i * seg + seg / 2)) + 'deg);color:' + (i % 2 ? '#f7e7a8' : '#0b2a4a') + ';font-size:' + f.fs + 'px;line-height:1.08;display:inline-block;max-width:84px">' + txt + '</span></div>';
   }).join('');
   const ov = document.createElement('div');
   ov.className = 'wovl'; ov.id = 'wovl';
@@ -287,8 +289,8 @@ function openWheel() {
     + '<button type="button" class="wx" data-wclose="1" aria-label="قفل">✕</button>'
     + '<h2>' + esc(WHEEL.title || 'عجلة الحظ') + '</h2>'
     + '<p>' + esc(WHEEL.sub || '') + '</p>'
-    + '<div class="wwrap"><div class="wptr"></div><div class="wface" id="wface" style="background:conic-gradient(from 0deg,' + stops + ');transform:rotate(' + WROT + 'deg)">'
-    + '<div class="whub">🎡</div>' + labs + '</div></div>'
+    + '<div class="wwrap"><div class="wbulbs">' + WBLB + '</div><div class="wptr"><i></i></div><div class="wface" id="wface" style="background:conic-gradient(from 0deg,' + stops + ');transform:rotate(' + WROT + 'deg)">'
+    + '<div class="whub"><img src="logo.jpg" alt=""></div>' + labs + '</div></div>'
     + '<button type="button" class="wgo" id="wgo">لف العجلة</button>'
     + '<div class="wmsg" id="wmsg"></div>'
     + '<small class="wfoot">الخصم بيتحسب على إجمالي المنتجات، وبيتطبق مرة واحدة على أول طلب بعد الفوز.</small>'
@@ -1607,26 +1609,34 @@ function invLeftText(n) {
   if (n === 1) return 'فاضل دعوتين';
   return 'فاضل ٣ دعوات';
 }
+function wDayText() {
+  const d = (WHEEL && Array.isArray(WHEEL.days)) ? WHEEL.days : [];
+  const nm = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+  if (!d.length) return 'قريب';
+  return 'يوم ' + d.map(x => nm[+x] || '').filter(Boolean).join(' و');
+}
 function inviteWheel() {
-  if (!WHEEL || !WHEEL.on || !WHEEL.day_ok) return '';
-  const prizes = WHEEL.prizes || [];
+  const prizes = (WHEEL && WHEEL.prizes) || [];
   if (prizes.length < 2) return '';
   const spins = +WHEEL.invite_spins || 0;
   const open = spins > 0;
+  const canSpin = !!(WHEEL.on && WHEEL.day_ok);
   const prog = Math.max(0, Math.min(3, +(INV && INV.progress) || 0));
   const n = prizes.length, seg = 360 / n;
-  const cols = ['#0e2b4d', '#f5c945', '#123a63', '#e8b93b', '#0a2038', '#f7d774'];
+  const cols = WCOLS;
   const stops = prizes.map((p, i) => cols[i % cols.length] + ' ' + (i * seg) + 'deg ' + ((i + 1) * seg) + 'deg').join(',');
   const labs = prizes.map((p, i) => {
     const f = wFitName(p.label);
-    return '<div class="wlab" style="transform:rotate(' + (i * seg + seg / 2) + 'deg)"><span style="transform:rotate(' + (-(i * seg + seg / 2)) + 'deg);color:' + (i % 2 ? '#0b2a4a' : '#f7e7a8') + ';font-size:' + f.fs + 'px;line-height:1.08;display:inline-block;max-width:84px">' + f.lines.map(esc).join('<br>') + '</span></div>';
+    return '<div class="wlab" style="transform:rotate(' + (i * seg + seg / 2) + 'deg)"><span style="transform:rotate(' + (-(i * seg + seg / 2)) + 'deg);color:' + (i % 2 ? '#f7e7a8' : '#0b2a4a') + ';font-size:' + f.fs + 'px;line-height:1.08;display:inline-block;max-width:84px">' + f.lines.map(esc).join('<br>') + '</span></div>';
   }).join('');
-  const face = '<div class="wface" id="wface" style="background:conic-gradient(from 0deg,' + stops + ');transform:rotate(' + WROT + 'deg)"><div class="whub">🎡</div>' + labs + '</div>';
+  const face = '<div class="wface" id="wface" style="background:conic-gradient(from 0deg,' + stops + ');transform:rotate(' + WROT + 'deg)"><div class="whub"><img src="logo.jpg" alt=""></div>' + labs + '</div>';
   return '<div class="iwheel' + (open ? ' open' : '') + '">'
     + '<div class="iwt">🎡 ' + esc(WHEEL.title || 'عجلة الحظ') + '</div>'
-    + '<div class="wwrap iwwrap">' + (open ? '' : '<div class="iwveil"></div><div class="iwlock">🔒</div>') + '<div class="wptr"></div>' + face + '</div>'
+    + '<div class="wwrap iwwrap"><div class="wbulbs">' + WBLB + '</div><div class="wptr"><i></i></div>' + face + (open ? '' : '<div class="iwveil"></div><div class="iwlock">🔒</div>') + '</div>'
     + (open
-      ? '<div class="iwmsg ok"><b>العجلة فتحت — لفّها</b><small>لفة واحدة من دعواتك، والجايزة بتتسجل مع طلبك الجاي.</small></div><button type="button" class="wgo" id="wgo">لف العجلة</button><div class="wmsg" id="wmsg"></div>'
+      ? (canSpin
+        ? '<div class="iwmsg ok"><b>العجلة فتحت — لفّها</b><small>لفة واحدة من دعواتك، والجايزة بتتسجل مع طلبك الجاي.</small></div><button type="button" class="wgo" id="wgo">لف العجلة</button><div class="wmsg" id="wmsg"></div>'
+        : '<div class="iwmsg"><b>لفتك جاهزة — العجلة بتفتح ' + wDayText() + '</b><small>لفتك محفوظة وهتلاقيها هنا أول ما العجلة تفتح.</small></div>')
       : '<div class="iwmsg"><b>' + invLeftText(prog) + '</b><small>كل صاحب يطلب أول أوردر بكودك بيتحسب. أول ما توصل ٣، العجلة تفتح هنا على طول.</small></div>')
     + '</div>';
 }
