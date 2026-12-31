@@ -116,7 +116,7 @@ async function checkPin(p) {
 
 
 function showSec(s) {
-  if (!['today', 'orders', 'products', 'profit', 'forecast', 'pack', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'wheel'].includes(s)) s = 'today';
+  if (!['today', 'orders', 'products', 'profit', 'forecast', 'pack', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'wheel', 'promises', 'occ'].includes(s)) s = 'today';
   document.querySelectorAll('.tabsec').forEach(e => e.classList.toggle('on', e.id === 'sec-' + s));
   document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.sec === (['customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'forecast', 'pack'].includes(s) ? 'more' : s)));
   try { localStorage.setItem('admsec', s); } catch (e) {}
@@ -124,8 +124,8 @@ function showSec(s) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { showSec(b.dataset.sec); if (b.dataset.sec === 'today') loadToday(); if (b.dataset.sec === 'orders') loadOrders(); if (b.dataset.sec === 'profit') loadProfit(); if (b.dataset.sec === 'materials') setMS(($('#recbox') && !$('#recbox').hidden) ? 'rec' : 'mat'); if (b.dataset.sec === 'products') loadStock(); }));
-document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'profit') loadProfit(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'pack') { loadPack(true).then(renderPack); } if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } } });
-function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'forecast') loadForecast(); if (s0 === 'pack') loadPack(true).then(renderPack); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } loadStock(); }
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'profit') loadProfit(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'pack') { loadPack(true).then(renderPack); } if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } if (g.dataset.go === 'promises') { promLoad(true); } if (g.dataset.go === 'occ') { occPaint(); } } });
+function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'forecast') loadForecast(); if (s0 === 'pack') loadPack(true).then(renderPack); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } loadStock(); setTimeout(() => { try { promLoad(true).then(promRemind); } catch (e) {} }, 1200); }
 
 // ===== الأرباح =====
 let EXP = [];
@@ -196,6 +196,7 @@ function renderProfit() {
   const today = cairoDay(new Date()); const bars = [];
   let mx = 1; for (let i = 6; i >= 0; i--) { const k = addDays(today, -i); const s = sumRange(k, k, ['delivered']); const sp = s.profit - expSum(k, k); bars.push([k, sp]); mx = Math.max(mx, Math.abs(sp)); }
   const dn = k => new Date(k + 'T12:00:00Z').toLocaleDateString('ar-EG', { weekday: 'short', timeZone: 'UTC' });
+  const expDelivery = (EXP || []).filter(x => x.kind === 'delivery' && String(x.day) >= from && String(x.day) <= to).reduce((s, x) => s + (+x.amount || 0), 0);
   const matSpent = (PF.mats || []).filter(m => m.kind === 'buy' && String(m.day) >= from && String(m.day) <= to).reduce((s, m) => s + +m.price, 0);
   const top = Object.entries(done.prod).sort((x, y) => y[1] - x[1]).slice(0, 3);
   const chips = [['today', 'النهاردة'], ['yday', 'إمبارح'], ['week', 'آخر ٧ أيام'], ['month', 'الشهر ده'], ['mreport', '📊 تقرير الشهر']].map(f => `<button type="button" class="ochip ${per === f[0] ? 'on' : ''}" data-pf="${f[0]}">${f[1]}</button>`).join('');
@@ -213,6 +214,16 @@ function renderProfit() {
     <div class="pst"><span>المصروفات (إيجار ومرتبات...)</span><b>${egp(expD)}</b></div>
     <div class="pst"><span>قطع اتباعت</span><b>${done.qty}</b></div>
     <div class="pst"><span>لسه ماتسلمتش</span><b>${pend.n} طلب</b><span>مكسب متوقع ${egp(pend.profit)}</span></div>
+  </div>
+  <div class="pcard"><b style="font-size:14px;color:#0b2a4a">🚚 التوصيل: دخل ومصروف</b>
+    <div class="hint2" style="margin:4px 0 8px">اللي دخل من خدمة التوصيل، واللي صرفته عليها في الفترة دي.</div>
+    <div class="pgrid" style="margin:0">
+      <div class="pst"><span>دخل التوصيل (من العملاء)</span><b>${egp(done.fee)}</b></div>
+      <div class="pst"><span>مصروف التوصيل</span><b>${egp(done.dcost + expDelivery)}</b><span>تكلفة ${egp(done.dcost)}${expDelivery ? ' + مسجل ' + egp(expDelivery) : ''}</span></div>
+      <div class="pst"><span>صافي التوصيل</span><b style="color:${(done.fee - done.dcost - expDelivery) < 0 ? '#b3261e' : '#137a3f'}">${egp(done.fee - done.dcost - expDelivery)}</b></div>
+      <div class="pst"><span>متوسط لكل طلب</span><b>${done.n ? egp((done.fee - done.dcost - expDelivery) / done.n) : '—'}</b><span>${done.n} طلب اتسلّم</span></div>
+    </div>
+    ${(done.fee - done.dcost - expDelivery) < 0 ? '<div class="pwarn" style="margin:10px 0 0;background:#fdecea;border-color:#f3b9b4;color:#8a1c14">⚠️ بتخسر في التوصيل — يا ترفع سعر الخدمة يا تقلل تكلفة المشوار.</div>' : ''}
   </div>
   <div class="pcard"><b style="font-size:14px;color:#0b2a4a">مكسب آخر ٧ أيام</b>
     <div class="pbars">${bars.map(b => `<div class="pbar"><em>${b[1] ? Math.round(b[1]) : ''}</em><i class="${b[1] < 0 ? 'neg' : ''}" style="height:${Math.max(2, Math.abs(b[1]) / mx * 90)}%"></i><span>${dn(b[0])}</span></div>`).join('')}</div></div>
@@ -285,6 +296,7 @@ async function loadStock() {
   const c = await rpc('admin_get_costs', { p_pin: PIN }).catch(() => null);
   if (c && c.ok && c.data) { PF.costs = c.data.costs || {}; PF.dcost = +c.data.delivery_cost || 0; }
   if ($('#list')) renderList();
+  deadOrders().then(deadPaint);
 }
 /* تنبيه الأسعار: أقل من التكلفة أو قريب منها أو من غير تكلفة */
 function paintPriceWarn() {
@@ -1015,6 +1027,7 @@ function renderToday() {
   if (foot) {
     const t = new Date().toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
     const stn = staleList(all).length;
+    deadOrders().then(deadPaint);
     foot.innerHTML = 'آخر تحديث ' + t + ' · بيتحدّث لوحده كل ٣٠ ثانية<br>الفلوس = إجمالي طلبات النهاردة من غير الملغي'
       + (stn ? `<div style="margin-top:8px;color:#8a1c14;font-weight:800">⏰ ${stn} ${stn === 1 ? 'طلب واقف' : 'طلبات واقفة'} أكتر من ٢٤ ساعة — <button type="button" id="td_stale" style="background:none;border:0;color:#8a1c14;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0">دوس تشوفهم</button></div>` : '');
   }
@@ -1045,10 +1058,10 @@ document.addEventListener('visibilitychange', () => {
 });
 
 (() => {
-  if (!PIN) { try { $('#pinmsg').textContent = 'v45 | app:' + (window.AndroidFCM && AndroidFCM.getPin ? 'v3' : 'old/none'); } catch (e) {} return; }
+  if (!PIN) { try { $('#pinmsg').textContent = 'v46 | app:' + (window.AndroidFCM && AndroidFCM.getPin ? 'v3' : 'old/none'); } catch (e) {} return; }
   // ادخل على طول من غير ما تستنى السيرفر — الشاشة تفتح فورًا
   $('#pinbox').hidden = true; $('#panel').hidden = false;
-  enterPanel(); load(); loadOrders(); adminFcm(); setTimeout(adminFcm, 4000);
+  enterPanel(); load(); loadOrders(); adminFcm(); setTimeout(adminFcm, 4000); setTimeout(() => { promLoad(true).then(promRemind); }, 2500);
   // وبعدين اتأكد من الرقم في الخلفية
   checkPin(PIN).then(ok => {
     if (ok === false) {
@@ -1122,7 +1135,7 @@ function renderOrders() {
   const chips = '<div class="ochips">' + OFILS.map(f => `<button type="button" class="ochip ${OFIL === f[0] ? 'on' : ''}" data-f="${f[0]}">${f[1]}<i>${cnt(f[0])}</i></button>`).join('') + '</div>';
   const list = data.filter(ofilter);
   const stats = '';
-  box.innerHTML = staleCard(data) + chips + (list.length ? list.map(o => {
+  box.innerHTML = staleCard(data) + sameDayCard(data) + chips + (list.length ? list.map(o => {
     const its = o.items || [];
     const qty = its.reduce((s, i) => s + (+i.qty || 0), 0);
     const first = its[0] ? esc(its[0].name) : '';
@@ -1138,10 +1151,10 @@ function renderOrders() {
     ${o.slot_at ? `<div class="oc-ad" style="font-weight:800;color:#0b2a4a">🕒 التوصيل: ${esc(slotTxt(o.slot_at))}</div>` : ''}
     <div class="oc-ct"><a class="ob call" href="tel:${esc(o.phone)}">📞 ${esc(o.phone)}</a><a class="ob wa2" href="${esc(waCust(o.phone, o))}">واتساب</a></div>
     <div class="oc-ct oc-inv"><a class="ob inv" href="${esc(invUrl(o))}">🧾 فاتورة</a><a class="ob wa2" href="${esc(waInv(o))}">ابعت الفاتورة واتساب</a></div>
-    <div class="oc-ct"><button type="button" class="ob" data-oedit="${o.id}" style="flex:1;background:var(--card2);color:var(--navy);border:1px solid var(--line)">✏️ تعديل الأصناف</button></div>
+    <div class="oc-ct"><button type="button" class="ob" data-oedit="${o.id}" style="flex:1;background:var(--card2);color:var(--navy);border:1px solid var(--line)">✏️ تعديل الأصناف</button><button type="button" class="ob" data-prom-order="${o.id}" style="flex:1;background:#fdf3d2;color:#0b2a4a;border:1px solid #f5c945">🤝 وعدت العميل</button></div>
     <details class="oc-it"><summary>🧺 ${qty} قطعة — ${first}${more}</summary>${items}</details>
     <div class="oc-tot"><span class="pay">${pay}</span><span class="amt">${+o.total} <small>ج.م</small></span></div>
-    ${+o.delivery_fee ? `<div class="oc-fee">منتجات ${+o.subtotal} + خدمة توصيل ${+o.delivery_fee}</div>` : ''}
+    ${+o.delivery_fee ? `<div class="oc-fee">منتجات ${+o.subtotal} + خدمة توصيل ${+o.delivery_fee}${PF.dcost ? ' · صافي التوصيل ' + egp(+o.delivery_fee - PF.dcost) : ''}</div>` : ''}
     ${o.rating ? `<div class="oc-rt"><b>${'★'.repeat(o.rating)}${'☆'.repeat(5 - o.rating)}</b>${o.rating_comment ? `<span>${esc(o.rating_comment)}</span>` : ''}</div>` : ''}
     ${nx ? `<button type="button" class="oc-next" data-to="${nx[0]}">${nx[1]}</button>` : ''}${o.status === 'shipping' ? `<button type="button" class="oc-near" data-near="${o.id}" style="width:100%;margin-top:6px;padding:10px;border:0;border-radius:12px;background:#0f3a6b;color:#f6d77b;font:inherit;font-weight:800;font-size:14px;cursor:pointer">🚚 قول للعميل «طلبك جاي»</button>` : ''}
     <div class="oc-st"><label>تغيير الحالة</label><select class="ost">${Object.keys(ST).map(k => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${ST[k]}</option>`).join('')}</select></div><div class="msg"></div></div>`;
@@ -1703,7 +1716,7 @@ function renderCustomers() {
   const medal = i => i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '';
   const body = list.length ? list.map(c => { const i = all.indexOf(c); return `<div class="pcard cust"><div class="mh"><b>${medal(i)} ${esc(c.name)}</b><span class="mrem">${c.n} طلب</span></div>
     <div class="msub">اشترى بـ ${egp(c.spent)} · آخر طلب ${esc(fd(c.last))}${c.n > 1 ? ' · عميل راجع 🔁' : ''}</div>
-    <div class="oc-ct"><a class="ob call" href="tel:${esc(c.phone)}">📞 ${esc(c.phone)}</a><a class="ob wa2" href="${esc(waCust(c.phone, c.o))}">واتساب</a></div></div>`; }).join('') : '<div class="pempty">مفيش عملاء لسه. أول ما حد يطلب هيظهر هنا.</div>';
+    <div class="oc-ct"><a class="ob call" href="tel:${esc(c.phone)}">📞 ${esc(c.phone)}</a><a class="ob wa2" href="${esc(waCust(c.phone, c.o))}">واتساب</a><button type="button" class="ob" data-prom-cust="${esc(c.phone)}" data-nm="${esc(c.name)}" style="flex:1;background:#fdf3d2;color:#0b2a4a;border:1px solid #f5c945">🤝 وعد</button></div></div>`; }).join('') : '<div class="pempty">مفيش عملاء لسه. أول ما حد يطلب هيظهر هنا.</div>';
   if ($('#csearch') && document.activeElement && document.activeElement.id === 'csearch') { $('#clist').innerHTML = body; return; }
   $('#custbox').innerHTML = `<div class="pgrid"><div class="pst"><span>عدد العملاء</span><b>${all.length}</b></div><div class="pst"><span>رجعوا طلبوا تاني</span><b>${rep}</b></div></div>
   <div class="ptools"><input type="search" id="csearch" placeholder="🔍 دوّر باسم أو رقم" value="${esc(qv)}"></div><div id="clist">${body}</div>`;
@@ -2067,7 +2080,7 @@ function alarm(title, body, open) {
       const o = d.dataset.open || 'orders';
       hideAlarm();
       showSec(o);
-      if (o === 'chats') { CHP = null; loadChats(); } else if (o === 'orders') loadOrders();
+      if (o === 'chats') { CHP = null; loadChats(); } else if (o === 'orders') loadOrders(); else if (o === 'promises') { promLoad(true); }
     });
   }
   d.dataset.open = open || 'orders';
@@ -3010,3 +3023,290 @@ function daySummaryHtml() {
     '<div id="sumtxt" style="margin-top:10px;font-size:14px;line-height:1.8;color:#14202e"></div>';
 }
 document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#sum-speak'); if (b) { speakDaySummary(); } });
+
+/* ===== 🤝 وعود العملاء — «وعدت عميل بكذا» ===== */
+var PROM_KEY = '#وعود';
+var PROM = { list: [], noteId: null, ready: false, editing: null };
+function promId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function promParseBody(s) { try { const j = JSON.parse(String(s || '{}')); return (j && Array.isArray(j.p)) ? j.p : []; } catch (e) { return []; } }
+async function promLoad(force) {
+  if (PROM.ready && !force) return PROM.list;
+  const r = await rpc('admin_get_notes', { p_pin: PIN }).catch(() => null);
+  const list = (r && r.ok && Array.isArray(r.data)) ? r.data : [];
+  const n = list.find(x => String(x.title || '').trim() === PROM_KEY);
+  PROM.noteId = n ? n.id : null;
+  PROM.list = n ? promParseBody(n.body).filter(p => p && p.text) : [];
+  PROM.ready = true;
+  promPaint();
+  return PROM.list;
+}
+async function promSave() {
+  const r = await rpc('admin_save_note', { p_pin: PIN, p_id: PROM.noteId || null, p_title: PROM_KEY, p_body: JSON.stringify({ v: 1, p: PROM.list }) }).catch(() => null);
+  if (r && r.ok && r.data) { PROM.noteId = r.data; return true; }
+  return false;
+}
+function promOpen() { return (PROM.list || []).filter(p => !p.done); }
+function promDue() { return promOpen().filter(p => String(p.due || '') && String(p.due) <= todayK()).sort((a, b) => String(a.due).localeCompare(String(b.due))); }
+function promDateTxt(d) {
+  if (!d) return 'من غير ميعاد';
+  const t = todayK();
+  if (d === t) return 'النهاردة';
+  if (d === addDays(t, 1)) return 'بكرة';
+  try {
+    const f = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long' }).format(new Date(d + 'T12:00:00'));
+    return String(d) < t ? 'فات ميعاده · ' + f : f;
+  } catch (e) { return String(d); }
+}
+function promMineHtml(phone, name) {
+  const mine = promOpen().filter(p => (phone && String(p.phone || '') === String(phone)) || (!phone && name && String(p.name || '') === String(name)));
+  if (!mine.length) return '';
+  return `<div class="pcard"><b style="font-size:14px;color:#0b2a4a">وعود مفتوحة لنفس العميل</b>${mine.map(p => `<div class="crow"><div class="cn">${esc(p.text)}<small>${esc(promDateTxt(p.due))}</small></div><button type="button" class="mbtn" data-promdone="${esc(p.id)}">✓ تم</button></div>`).join('')}</div>`;
+}
+function promPaint() {
+  const due = promDue(), open = promOpen();
+  const bd = $('#prbadge'); if (bd) { bd.textContent = due.length || ''; bd.hidden = !due.length; }
+  const td = $('#td_promises');
+  if (td) td.innerHTML = due.length ? `<div class="pwarn" style="background:#fff8e3;border-color:#f5c945;color:#5b4300">
+      <b>🤝 عندك ${due.length} ${due.length === 1 ? 'وعد مستحق' : 'وعود مستحقة'}</b>
+      <div class="hint2" style="color:#6b5518;margin:4px 0 6px">وعدت بيهم عملاء — علّم على اللي خلص.</div>
+      ${due.slice(0, 3).map(p => `<button class="pli" type="button" data-go="promises"><span class="pn">${esc(p.name || 'عميل')}<small>${esc(String(p.text).slice(0, 70))} · ${esc(promDateTxt(p.due))}</small></span><i>‹</i></button>`).join('')}
+      <button class="abtn sec" type="button" data-go="promises" style="margin-top:8px">شوف كل الوعود</button></div>` : '';
+  const box = $('#prombox');
+  if (!box) return;
+  const soon = open.filter(p => String(p.due || '') > todayK()).sort((a, b) => String(a.due || '9999').localeCompare(String(b.due || '9999')));
+  const later = open.filter(p => !String(p.due || ''));
+  const done = (PROM.list || []).filter(p => p.done).sort((a, b) => (+b.doneAt || 0) - (+a.doneAt || 0)).slice(0, 12);
+  const row = (p, isDue) => `<div class="pcard" style="padding:12px !important;margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:15px;color:#0b2a4a">${esc(p.name || 'عميل')}</b>
+      <span class="bd" style="background:${isDue ? '#f5c945' : '#e8edf4'}">${esc(promDateTxt(p.due))}</span></div>
+      <div style="font-size:14px;line-height:1.7;color:#14202e;margin:6px 0 8px">${esc(p.text)}</div>
+      <div class="oc-ct"><button class="ob" type="button" data-promdone="${esc(p.id)}" style="flex:1.2;background:#e6f7ec;color:#137a3f;border:1px solid #a9dcbd">✓ خلص</button>${p.phone ? `<a class="ob call" style="flex:1" href="tel:${esc(p.phone)}">📞 اتصال</a>` : ''}<button class="ob" type="button" data-promdel="${esc(p.id)}" style="flex:.6;background:#fbe3e3;color:#b3261e;border:1px solid #f3b9b4">✕</button></div></div>`;
+  const doneRow = p => `<div class="crow"><div class="cn">${esc(p.name || 'عميل')} · <span style="font-weight:400;color:#667">${esc(String(p.text).slice(0, 80))}</span><small>خلص يوم ${esc(p.doneDay ? promDateTxt(p.doneDay) : '—')}</small></div><button type="button" class="mdel" data-promdel="${esc(p.id)}">✕</button></div>`;
+  box.innerHTML = `<div class="pgrid"><div class="pst"><span>مستحقة النهاردة</span><b>${due.length}</b></div><div class="pst"><span>وعود مفتوحة</span><b>${open.length}</b></div></div>
+    <button class="abtn" type="button" data-promnew style="margin-bottom:12px">+ وعد جديد</button>
+    <div style="font-size:15px;font-weight:800;color:#0b2a4a;margin:4px 2px 8px">مستحقة دلوقتي</div>
+    ${due.length ? due.map(p => row(p, 1)).join('') : '<div class="pempty">مفيش وعود مستحقة النهاردة ✅</div>'}
+    ${soon.length ? `<div style="font-size:15px;font-weight:800;color:#0b2a4a;margin:14px 2px 8px">بعد كده</div>` + soon.map(p => row(p, 0)).join('') : ''}
+    ${later.length ? `<div style="font-size:15px;font-weight:800;color:#0b2a4a;margin:14px 2px 8px">من غير ميعاد</div>` + later.map(p => row(p, 0)).join('') : ''}
+    ${done.length ? `<details class="pcard" style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;color:#0b2a4a">خلصت (${done.length})</summary>${done.map(doneRow).join('')}</details>` : ''}`;
+}
+function promOpenSheet(opts) {
+  const o0 = opts || {};
+  PROM.editing = { name: o0.name || '', phone: o0.phone || '' };
+  let o = $('#promedit');
+  if (!o) { o = document.createElement('div'); o.id = 'promedit'; document.body.appendChild(o); }
+  o.innerHTML = `<div class="phead"><button type="button" id="pr-close">‹ رجوع</button></div>
+  <div class="pcard">
+    <b style="font-size:16px;color:#0b2a4a">🤝 وعدت عميل بكذا</b>
+    <div class="hint2" style="margin:4px 0 2px">اكتب الوعد والميعاد، وهيظهرلك في «وعود العملاء» لحد ما تعلّم عليه إنه خلص.</div>
+    <label class="lbl">اسم العميل</label><input type="text" id="pr-name" value="${esc(o0.name || '')}" placeholder="مثال: أحمد مجدي">
+    <label class="lbl">وعدته بإيه؟</label><textarea id="pr-text" rows="3" placeholder="مثال: أرد عليك بكرة بالسعر الجديد"></textarea>
+    <label class="lbl">الميعاد</label><input type="date" id="pr-due" value="${todayK()}">
+    <button class="abtn" type="button" id="pr-save">حفظ الوعد</button>
+    <div class="msg" id="pr-msg"></div>
+  </div>
+  <div id="pr-mine">${promMineHtml(o0.phone, o0.name)}</div>`;
+  o.hidden = false; o.scrollTop = 0; document.body.style.overflow = 'hidden';
+  setTimeout(() => { const t = $('#pr-text'); if (t) t.focus(); }, 150);
+}
+function promCloseSheet() { const o = $('#promedit'); if (o) { o.hidden = true; document.body.style.overflow = ''; } promPaint(); }
+function promMineRepaint() { const m = $('#pr-mine'); if (m && PROM.editing) m.innerHTML = promMineHtml(PROM.editing.phone, PROM.editing.name); }
+function promRemind() {
+  const due = promDue();
+  if (!due.length) return;
+  const day = todayK();
+  let seen = null; try { seen = JSON.parse(localStorage.getItem('prom_seen') || 'null'); } catch (e) {}
+  if (!seen || seen.day !== day || !Array.isArray(seen.ids)) seen = { day: day, ids: [] };
+  const fresh = due.filter(p => seen.ids.indexOf(p.id) < 0);
+  if (!fresh.length) return;
+  alarm('🤝 عندك ' + due.length + (due.length === 1 ? ' وعد مستحق' : ' وعود مستحقة'), (fresh[0].name || 'عميل') + ': ' + String(fresh[0].text).slice(0, 60), 'promises');
+  seen.ids = due.map(p => p.id);
+  try { localStorage.setItem('prom_seen', JSON.stringify(seen)); } catch (e) {}
+}
+document.addEventListener('click', async e => {
+  const t = e.target; if (!t.closest) return;
+  const ob = t.closest('[data-prom-order]');
+  if (ob) { const o = (ORDS || []).find(x => +x.id === +ob.dataset.promOrder); await promLoad(); promOpenSheet({ name: o ? o.customer_name : '', phone: o ? o.phone : '' }); return; }
+  const cb = t.closest('[data-prom-cust]');
+  if (cb) { await promLoad(); promOpenSheet({ name: cb.dataset.nm || '', phone: cb.dataset.promCust }); return; }
+  if (t.closest('[data-promnew]')) { await promLoad(); promOpenSheet({}); return; }
+  if (t.id === 'pr-close') { promCloseSheet(); return; }
+  if (t.id === 'pr-save') {
+    const m = $('#pr-msg'), name = $('#pr-name').value.trim(), text = $('#pr-text').value.trim(), due = $('#pr-due').value || todayK();
+    if (!text) { m.className = 'msg err'; m.textContent = 'اكتب وعدت بإيه'; return; }
+    if (!name) { m.className = 'msg err'; m.textContent = 'اكتب اسم العميل'; return; }
+    m.className = 'msg'; m.textContent = 'بيحفظ...';
+    PROM.list.push({ id: promId(), name: name, phone: (PROM.editing && PROM.editing.phone) || '', text: text, due: due, done: 0, made: Date.now() });
+    const ok = await promSave();
+    if (ok) { m.className = 'msg ok'; m.textContent = '✅ الوعد اتحفظ'; $('#pr-text').value = ''; promMineRepaint(); setTimeout(promCloseSheet, 650); }
+    else { PROM.list.pop(); m.className = 'msg err'; m.textContent = 'فشل الحفظ — جرّب تاني'; }
+    return;
+  }
+  const dn = t.closest('[data-promdone]');
+  if (dn) {
+    const p = PROM.list.find(x => String(x.id) === String(dn.dataset.promdone)); if (!p) return;
+    p.done = 1; p.doneAt = Date.now(); p.doneDay = todayK();
+    const ok = await promSave();
+    if (ok) { toast('✓ اتعلّم إنه خلص'); promPaint(); promMineRepaint(); }
+    else { p.done = 0; p.doneAt = 0; toast('✗ مااتحفظش، جرّب تاني', true); }
+    return;
+  }
+  const dl = t.closest('[data-promdel]');
+  if (dl) {
+    const p = PROM.list.find(x => String(x.id) === String(dl.dataset.promdel)); if (!p) return;
+    if (!confirm('تمسح الوعد ده؟')) return;
+    const i = PROM.list.indexOf(p); PROM.list.splice(i, 1);
+    const ok = await promSave();
+    if (ok) { promPaint(); promMineRepaint(); } else { PROM.list.splice(i, 0, p); toast('✗ مااتمسحش، جرّب تاني', true); }
+    return;
+  }
+});
+setInterval(() => { if (!document.hidden && PIN) promLoad(true).then(promRemind); }, 300000);
+
+/* ===== 🧴 منتجات راكدة: بقالها شهر مش بتتطلب ===== */
+var DEAD = { orders: null, days: 30 };
+async function deadOrders() {
+  if (DEAD.orders) return DEAD.orders;
+  const r = await rpc('admin_list_orders', { p_pin: PIN }).catch(() => null);
+  DEAD.orders = (r && r.ok && Array.isArray(r.data)) ? r.data : (ORDS || []);
+  return DEAD.orders;
+}
+function deadList() {
+  const os = (DEAD.orders || (typeof TD !== 'undefined' && TD.orders) || ORDS || []).filter(o => o && o.status !== 'canceled');
+  const last = {};
+  os.forEach(o => { const d = cairoDay(o.created_at); (o.items || []).forEach(i => { if (!i || i.id == null) return; const k = String(i.id); if (!last[k] || d > last[k]) last[k] = d; }); });
+  const t0 = Date.parse(todayK() + 'T12:00:00Z');
+  return (rows || []).map(p => {
+    const d = last[String(p.id)];
+    if (!d) return { p: p, never: 1, days: 0 };
+    return { p: p, never: 0, days: Math.max(0, Math.round((t0 - Date.parse(d + 'T12:00:00Z')) / 864e5)) };
+  });
+}
+function deadPaint() {
+  const box = $('#deadwarn'), tline = $('#td_dead');
+  const all = deadList();
+  const stale = all.filter(x => !x.never && x.days >= DEAD.days).sort((a, b) => b.days - a.days);
+  const never = all.filter(x => x.never);
+  if (box) box.innerHTML = (stale.length || never.length) ? `<div class="pwarn" style="background:#fff5e3;border-color:#f0c37a;color:#6b4a10">
+      <b>🧴 ${stale.length ? stale.length + ' منتج بقالهم شهر مش بيتطلبوا' : 'منتجات لسه مطلتش ولا مرة'}</b>
+      <div class="hint2" style="color:#6b4a10;margin:4px 0 6px">مش باينين قدام العميل. جرّب بوست أو عرض أو نزّل سعرهم شوية.</div>
+      ${stale.slice(0, 10).map(x => `<button class="pli" type="button" data-open="${x.p.id}"><span class="pn">${esc(x.p.name)}<small>آخر طلب من ${x.days} يوم · ${+x.p.price || 0} ج.م</small></span><i>‹</i></button>`).join('')}
+      ${never.length ? `<div style="margin:8px 0 4px;font-weight:700">لسه مطلش ولا مرة (${never.length})</div><div class="hint2" style="color:#6b4a10">${never.slice(0, 8).map(x => esc(x.p.name)).join('، ')}${never.length > 8 ? ' وكمان' : ''}</div>` : ''}
+      <button class="abtn sec" type="button" data-go="occ" style="margin-top:8px">🎉 اعمل بوست لمنتج منهم</button>
+    </div>` : '';
+  if (tline) tline.innerHTML = stale.length ? `<div style="margin-top:8px;color:#8a6d1f;font-weight:800">🧴 ${stale.length} ${stale.length === 1 ? 'منتج بقاله' : 'منتجات بقالهم'} شهر مش بيتطلبوا — <button type="button" id="td_dead_go" style="background:none;border:0;color:#8a6d1f;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0">شوفهم</button></div>` : '';
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('#td_dead_go'); if (!t) return;
+  showSec('products'); loadStock();
+});
+
+/* ===== 📍 أكتر من طلب لنفس العنوان في نفس اليوم ===== */
+function sameDayCard(arr) {
+  const t = todayK(); const g = {};
+  (arr || []).filter(o => o && o.status !== 'canceled' && cairoDay(o.created_at) === t).forEach(o => {
+    const k = String(o.address || '').toLowerCase().replace(/[\s,،.·_\-]/g, '');
+    if (!k || k.length < 6) return;
+    (g[k] = g[k] || []).push(o);
+  });
+  const dup = Object.keys(g).map(k => g[k]).filter(x => x.length > 1);
+  if (!dup.length) return '';
+  return `<div class="pwarn" style="background:#eef3fa;border-color:#c9d6e8;color:#0b2a4a">
+    <b>📍 ${dup.length} ${dup.length === 1 ? 'عنوان' : 'عناوين'} فيها أكتر من طلب النهاردة</b>
+    <div class="hint2" style="color:#3d5063;margin:4px 0 6px">اجمعهم في توصيلة واحدة ووفّر مشوار.</div>
+    ${dup.map(list => `<button class="pli" type="button" data-sameday="${list[0].id}"><span class="pn">${esc(list[0].address)}<small>${list.map(o => '#' + esc(o.order_no || o.id) + ' ' + esc(o.customer_name)).join(' · ')}</small></span><i>‹</i></button>`).join('')}
+  </div>`;
+}
+document.addEventListener('click', e => {
+  const s = e.target.closest && e.target.closest('[data-sameday]'); if (!s) return;
+  const go = () => { const el = document.querySelector('.oc[data-oid="' + s.dataset.sameday + '"]'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.style.outline = '3px solid #f5c945'; setTimeout(() => { el.style.outline = ''; }, 2600); } };
+  if (!document.querySelector('.oc[data-oid="' + s.dataset.sameday + '"]')) { OFIL = 'all'; if (ORDS && ORDS.length) renderOrders(); setTimeout(go, 80); } else go();
+});
+
+/* ===== 🎉 كابشنات جاهزة للمناسبات ===== */
+var OCC = { sel: 'ramadan', q: '', prod: null };
+var OCCASIONS = [['ramadan', '🌙 رمضان'], ['eid', '🎉 العيد'], ['adha', '🐑 عيد الأضحى'], ['friday', '🕌 الجمعة'], ['mother', '💐 عيد الأم'], ['mawlid', '🕯️ المولد'], ['sham', '🌿 شم النسيم'], ['newyear', '🎊 سنة جديدة'], ['bday', '🎂 عيد ميلاد'], ['plain', '✨ من غير مناسبة']];
+function occHead(k) {
+  return {
+    ramadan: '🌙 رمضان كريم من منظفات القبطان!\nجهّز بيتك للشهر الكريم — نضافة تفضل معاك لآخر الشهر.',
+    eid: '🎉 عيد سعيد من منظفات القبطان!\nخلّي بيتك نضيف وريحته حلوة قبل ما تستقبل الضيوف.',
+    adha: '🐑 عيد أضحى مبارك!\nجهّز بيتك للعيد بأحسن منظفات.',
+    friday: '🕌 جمعة مباركة!\nنضّف بيتك النهاردة وارتاح بكرة.',
+    mother: '💐 كل سنة وست الحبايب طيبة!\nهدية بسيطة تخلي بيتها نضيف وريحته حلوة.',
+    mawlid: '🕯️ المولد النبوي مبارك!\nجهّز بيتك للمناسبة مع منظفات القبطان.',
+    sham: '🌿 شم النسيم!\nنضّف بيتك واستعد للخروجة.',
+    newyear: '🎊 سنة جديدة سعيدة!\nابدأها ببيت نضيف.',
+    bday: '🎂 عيد ميلاد سعيد!\nهدية من منظفات القبطان للي بتحبه.',
+    plain: '✨ منظفات القبطان — نضافة .. ثقة .. جودة'
+  }[k] || '';
+}
+function occText(k, p) {
+  const nm = p.name || 'المنتج', pr = +p.price || 0, old = +p.old_price || 0;
+  const price = (p.offer && old) ? '🔥 عرض: كان ' + old + ' ج.م — دلوقتي ' + pr + ' ج.م' : '💰 السعر: ' + pr + ' ج.م';
+  const L = [occHead(k), '', '🧴 ' + nm];
+  const d = String(p.detail || '').trim(); if (d) L.push(d.slice(0, 140));
+  L.push(price);
+  L.push('');
+  L.push('🚚 توصيل لباب البيت في الفيوم — اطلبه من تطبيق منظفات القبطان');
+  L.push('🔗 https://qobtan.github.io');
+  L.push('');
+  L.push('#منظفات_القبطان #الفيوم #تنظيف #منظفات');
+  return L.join('\n');
+}
+function occPaint() {
+  const box = $('#occbox'); if (!box) return;
+  const q = (OCC.q || '').trim().toLowerCase();
+  const list = (rows || []).filter(p => !q || String(p.name || '').toLowerCase().includes(q));
+  box.innerHTML = `<div class="ochips">${OCCASIONS.map(o => `<button type="button" class="ochip ${OCC.sel === o[0] ? 'on' : ''}" data-occ="${o[0]}">${o[1]}</button>`).join('')}</div>
+  <div class="hint2" style="margin:0 2px 8px">اختار المناسبة، وبعدين اختار المنتج — هيطلعلك كابشن جاهز تنسخه وتنشره مع صورة المنتج.</div>
+  <div class="ptools"><input type="search" id="occsearch" placeholder="🔍 دوّر على منتج" value="${esc(OCC.q || '')}"></div>
+  <div class="plist">${list.length ? list.map(p => `<button class="pli" type="button" data-occp="${p.id}"><span class="pn">${esc(p.name)}<small>${+p.price || 0} ج.م</small></span><i>‹</i></button>`).join('') : '<div class="pempty">مفيش منتج بالاسم ده</div>'}</div>`;
+}
+function occOpen(id) {
+  const p = (rows || []).find(x => +x.id === +id); if (!p) return;
+  OCC.prod = p;
+  let o = $('#occedit');
+  if (!o) { o = document.createElement('div'); o.id = 'occedit'; document.body.appendChild(o); }
+  o.innerHTML = `<div class="phead"><button type="button" id="oc-close">‹ رجوع</button></div>
+  <div class="pcard">
+    <b style="font-size:16px;color:#0b2a4a">${esc(p.name)}</b>
+    <div class="hint2" style="margin:4px 0 8px">الكابشن جاهز — عدّله زي ما تحب، وبعدين انسخه وانشر.</div>
+    <textarea id="oc-txt" rows="11" style="width:100%;box-sizing:border-box;border:1px solid #d8dee7;border-radius:10px;padding:10px;font-size:14px;line-height:1.8;font-family:inherit">${esc(occText(OCC.sel, p))}</textarea>
+    <button class="abtn" type="button" id="oc-copy">📋 انسخ الكابشن</button>
+    <button class="abtn sec" type="button" id="oc-img" style="margin-top:8px">🖼 صورة المنتج + الكابشن</button>
+    <div class="msg" id="oc-msg"></div>
+  </div>`;
+  o.hidden = false; o.scrollTop = 0; document.body.style.overflow = 'hidden';
+}
+function occClose() { const o = $('#occedit'); if (o) { o.hidden = true; document.body.style.overflow = ''; } }
+document.addEventListener('input', e => { if (e.target.id === 'occsearch') { OCC.q = e.target.value; occPaint(); const i = $('#occsearch'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } });
+document.addEventListener('click', async e => {
+  const t = e.target; if (!t.closest) return;
+  const ch = t.closest('[data-occ]');
+  if (ch) { OCC.sel = ch.dataset.occ; occPaint(); return; }
+  const op = t.closest('[data-occp]');
+  if (op) { occOpen(op.dataset.occp); return; }
+  if (t.id === 'oc-close') { occClose(); return; }
+  if (t.id === 'oc-copy') {
+    const ok = await copyTxt($('#oc-txt').value);
+    const m = $('#oc-msg'); m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = ok ? '✅ الكابشن اتنسخ — الصقه في البوست' : 'مش قادر أنسخ — حدد الكلام وانسخه بإيدك';
+    if (ok) toast('الكابشن اتنسخ ✓');
+    return;
+  }
+  if (t.id === 'oc-img') {
+    const p = OCC.prod; if (!p) return;
+    const m = $('#oc-msg'); m.className = 'msg'; m.textContent = 'بيجهّز الصورة...';
+    t.disabled = true;
+    try {
+      const src = (await fullImg(p.id).catch(() => '')) || p.img || '';
+      const pts = String(p.intro || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 2);
+      const cv = await drawPostImg({ name: p.name, price: +p.price || 0, old: +p.old_price || 0, detail: p.detail || '', pts: pts, img: src, offer: !!p.offer, logo: 'logo.jpg' });
+      const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+      if (!blob) throw new Error('no blob');
+      postModal(URL.createObjectURL(blob), p.name, blob, $('#oc-txt').value);
+      m.className = 'msg ok'; m.textContent = '✅ الصورة جاهزة';
+    } catch (err) { m.className = 'msg err'; m.textContent = 'مش قادر أجهّز الصورة — جرّب تاني'; }
+    t.disabled = false;
+    return;
+  }
+});

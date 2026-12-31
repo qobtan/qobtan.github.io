@@ -506,6 +506,8 @@ button.tdcard{cursor:pointer;margin-bottom:0}
         <div class="tdsep"></div>
         <div><b class="v"><span id="td_money">—</span></b><span class="l">الفلوس النهاردة (ج.م)</span></div>
       </div>
+      <div id="td_promises"></div>
+      <div id="td_dead"></div>
       <div class="tdgrid">
         <button class="tdcard wait" type="button" id="td_wait"><b class="v" id="td_new">—</b><span class="l">مستنية تأكيد</span><span class="h" id="td_newh">دوس تشوفهم</span></button>
         <div class="tdcard"><b class="v" id="td_cust">—</b><span class="l">عملاء جداد</span><span class="h" id="td_custh">سجّلوا النهاردة</span></div>
@@ -548,6 +550,8 @@ button.tdcard{cursor:pointer;margin-bottom:0}
       <div class="stitle">☰ المزيد</div>
       <div id="usagebox"></div>
       <button class="mlink" type="button" data-go="chats"><span>💬</span><b>المحادثات<small>رسائل العملاء وردودك</small></b><i id="chbadge" class="nbadge" hidden style="position:static"></i></button>
+      <button class="mlink" type="button" data-go="promises"><span>🤝</span><b>وعود العملاء<small>وعدت عميل بإيه، وإمتى — وتعلّم عليه لما يخلص</small></b><i id="prbadge" class="nbadge" hidden style="position:static"></i></button>
+      <button class="mlink" type="button" data-go="occ"><span>🎉</span><b>كابشنات المناسبات<small>كابشن جاهز لكل مناسبة + صورة المنتج، انسخ وانشر</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="users"><span>📝</span><b>المسجلين<small>اللي سجلوا في التطبيق (اسم ورقم)</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="customers"><span>👥</span><b>العملاء<small>مين بيشتري منك وكام مرة</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="forecast"><span>🔮</span><b>توقع الأسبوع الجاي<small>كام طلب متوقع، أكتر منتج، وقايمة التعبئة</small></b><i>‹</i></button>
@@ -558,6 +562,16 @@ button.tdcard{cursor:pointer;margin-bottom:0}
       <button class="mlink" type="button" data-go="expenses"><span>💸</span><b>المصروفات<small>إيجار، مرتبات، توصيل... وبتتخصم من المكسب</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="wheel"><span>🎡</span><b>عجلة الحظ<small>شغّلها في أيام معينة، وحدد الهدايا ونسبها</small></b><i>‹</i></button>
       <button class="mlink" type="button" data-go="settings"><span>⚙️</span><b>الإعدادات<small>خدمة التوصيل والرقم السري</small></b><i>‹</i></button>
+    </div>
+    <div class="tabsec" id="sec-occ">
+      <button class="backbar" type="button" data-go="more">‹ المزيد</button>
+      <div class="stitle">🎉 كابشنات المناسبات</div>
+      <div id="occbox"><div class="hint2">بيحمّل...</div></div>
+    </div>
+    <div class="tabsec" id="sec-promises">
+      <button class="backbar" type="button" data-go="more">‹ المزيد</button>
+      <div class="stitle">🤝 وعود العملاء</div>
+      <div id="prombox"><div class="hint2">بيحمّل...</div></div>
     </div>
     <div class="tabsec" id="sec-chats"><button class="backbar" type="button" data-go="more">‹ المزيد</button><div class="stitle">💬 المحادثات</div><div id="chatbox"></div></div>
     <div class="tabsec" id="sec-users"><button class="backbar" type="button" data-go="more">‹ المزيد</button><div class="stitle">📝 المسجلين</div><div id="usersbox"></div></div>
@@ -676,6 +690,7 @@ button.tdcard{cursor:pointer;margin-bottom:0}
     <div class="stitle">🧴 المنتجات</div>
     <div class="pwarn" id="lowwarn" hidden style="background:#fdecea;border-color:#f3b9b4;color:#8a1c14"></div>
     <div id="pricewarn"></div>
+    <div id="deadwarn"></div>
     <div class="ptools"><input type="search" id="psearch" placeholder="🔍 دوّر على منتج بالاسم"><button class="abtn sec" id="ordbtn" type="button">رتّب</button><button class="abtn sec" id="addnew" type="button">+ منتج جديد</button></div>
     <div class="pcnt" id="pcount"></div>
     <div class="pcnt" id="ordmsg" style="font-weight:700"></div><div id="list" class="plist"></div>
@@ -701,7 +716,12 @@ button.tdcard{cursor:pointer;margin-bottom:0}
 .pkrow .pk-n{flex:1;min-width:0}
 .pkrow .pk-q{width:84px;flex:none;text-align:center}
 .pkrow .pk-x{width:40px;height:40px;flex:none;border:0;border-radius:12px;background:#fbe3e3;color:#b3261e;font-size:16px;cursor:pointer}
+#promedit{position:fixed;inset:0;z-index:70;background:#f4f6fa;overflow:auto;padding:0 12px 30px}
+#promedit[hidden]{display:none}
+#occedit{position:fixed;inset:0;z-index:70;background:#f4f6fa;overflow:auto;padding:0 12px 30px}
+#occedit[hidden]{display:none}
+#promedit textarea{width:100%;box-sizing:border-box;border:1px solid #d8dee7;border-radius:10px;padding:10px;font-size:15px;font-family:inherit;margin-top:4px}
 </style>
-<script src="admin.js?v=170"></script>
+<script src="admin.js?v=171"></script>
 </body>
 </html>
