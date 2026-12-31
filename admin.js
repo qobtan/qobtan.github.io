@@ -3194,7 +3194,7 @@ function deadPaint() {
       ${never.length ? `<div style="margin:8px 0 4px;font-weight:700">لسه مطلش ولا مرة (${never.length})</div><div class="hint2" style="color:#6b4a10">${never.slice(0, 8).map(x => esc(x.p.name)).join('، ')}${never.length > 8 ? ' وكمان' : ''}</div>` : ''}
       <button class="abtn sec" type="button" data-go="occ" style="margin-top:8px">🎉 اعمل بوست لمنتج منهم</button>
     </div>` : '';
-  if (tline) tline.innerHTML = stale.length ? `<div style="margin-top:8px;color:#8a6d1f;font-weight:800">🧴 ${stale.length} ${stale.length === 1 ? 'منتج بقاله' : 'منتجات بقالهم'} شهر مش بيتطلبوا — <button type="button" id="td_dead_go" style="background:none;border:0;color:#8a6d1f;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0">شوفهم</button></div>` : '';
+  if (tline) tline.innerHTML = stale.length ? `<div class="deadline">🧴 ${stale.length} ${stale.length === 1 ? 'منتج بقاله' : 'منتجات بقالهم'} شهر مش بيتطلبوا — <button type="button" id="td_dead_go" style="background:none;border:0;color:#8a5a0a;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0">شوفهم</button></div>` : '';
 }
 document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('#td_dead_go'); if (!t) return;
