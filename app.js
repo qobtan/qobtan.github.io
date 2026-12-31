@@ -1502,7 +1502,7 @@ function nyVideo() {
     d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden';
     d.innerHTML = '<video id="nyvv" src="ny2027.mp4" poster="ny2027.jpg" playsinline webkit-playsinline muted autoplay preload="auto" style="width:100%;height:100%;object-fit:contain;background:#000"></video>'
       + '<button type="button" id="nyvx" aria-label="قفل" style="position:absolute;top:14px;left:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;cursor:pointer;z-index:3">✕</button>'
-      + '<button type="button" id="nyvplay" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:rgba(0,0,0,.15);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;z-index:2">'
+      + '<button type="button" id="nyvplay" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:rgba(0,0,0,.15);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;z-index:2">'
       + '<span style="width:88px;height:88px;border-radius:50%;background:rgba(11,42,74,.82);border:2px solid rgba(245,201,69,.85);display:flex;align-items:center;justify-content:center;color:#f5c945;font-size:34px;padding-left:6px;box-shadow:0 8px 26px rgba(0,0,0,.5)">▶</span>'
       + '<span style="font-family:inherit;font-weight:900;font-size:16px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8)">دوس للتشغيل</span></button>'
       + '<button type="button" id="nyvs" style="position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:11px 20px;border-radius:999px;border:1px solid rgba(245,201,69,.65);background:rgba(11,42,74,.85);color:#f5c945;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;z-index:3;display:none">🔊 شغّل الصوت</button>';
@@ -1518,8 +1518,22 @@ function nyVideo() {
       hidePlay();
       if (sb) sb.style.display = 'none';
     };
+    const retry = () => {
+      if (!v.paused) { hidePlay(); return; }
+      try { v.muted = true; } catch (e) {}
+      const p = v.play();
+      if (p && p.then) p.then(hidePlay).catch(() => { if (pb) pb.style.display = 'flex'; if (sb) sb.style.display = 'block'; });
+    };
     const p0 = v.play();
-    if (p0 && p0.then) { p0.then(hidePlay).catch(() => { if (sb) sb.style.display = 'block'; }); }
+    if (p0 && p0.then) { p0.then(hidePlay).catch(() => { retry(); }); }
+    v.addEventListener('loadedmetadata', retry);
+    v.addEventListener('canplay', retry);
+    v.addEventListener('canplaythrough', retry);
+    setTimeout(retry, 900);
+    setTimeout(retry, 2200);
+    const once = () => { if (v.paused) retry(); window.removeEventListener('scroll', once); document.removeEventListener('touchstart', once); };
+    window.addEventListener('scroll', once, { passive: true });
+    document.addEventListener('touchstart', once, { passive: true });
     d.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#nyvx')) return; start_(true); });
     v.addEventListener('playing', hidePlay);
     v.addEventListener('ended', () => { if (sb) sb.style.display = 'none'; hidePlay(); });
