@@ -954,7 +954,7 @@ function vSr() {
     if (t) return vSend(t);
     return vSay('مسمعتش حاجة — دوس المايك تاني أو اكتب اللي محتاجه');
   };
-  try { r.start(); vUi('listen'); V.timer = setTimeout(() => { try { if (V.rec) V.rec.stop(); } catch (e) {} }, 12000); } catch (e) { vDead(); }
+  try { r.start(); vUi('listen'); } catch (e) { vDead(); }
 }
 function vRec() {
   V.mode = 'rec'; V.text = ''; V.chunks = [];
@@ -1236,6 +1236,32 @@ async function loadImgs() {
     try { store.set('liveProducts', PRODUCTS); } catch (e) {}
   } catch (e) {} finally { IMGLOADING = false; }
 }
+function updateTimedOffers() {
+  const now = Date.now();
+  let hasActiveTimedOffer = false;
+  let changed = false;
+  for (const p of PRODUCTS) {
+    if (!p.offer || !p.until) continue;
+    if (p.until > now) {
+      hasActiveTimedOffer = true;
+      continue;
+    }
+    if (p.old > 0 && p.price !== p.old) p.price = p.old;
+    p.offer = false;
+    changed = true;
+  }
+  if (changed) {
+    try { store.set('liveProducts', PRODUCTS); } catch (e) {}
+  }
+  if (tab === 'shop' && (hasActiveTimedOffer || changed)) render(true);
+  else if (tab === 'cart' && changed) render(true);
+}
+setInterval(() => {
+  if (!document.hidden) updateTimedOffers();
+}, 60000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) updateTimedOffers();
+});
 liveProducts();
 (function () { try { let did = localStorage.getItem('did'); if (!did) { did = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12)); localStorage.setItem('did', did); } fetch(SUPA_URL + '/rest/v1/rpc/app_ping', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: did, p_ua: (navigator.userAgent || '').slice(0, 400) }) }).catch(() => {}); } catch (e) {} })();
 loadFee();
