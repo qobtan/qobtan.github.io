@@ -1198,7 +1198,9 @@ async function loadOrders() {
   fillThumbs(orderThumbIds());
   ORDS = r.data; renderOrders();
 }
-let ORDS = [], OFIL = 'active';
+let ORDS = [], OFIL = 'active', ORDM = 'cur', ORDQ = '';
+const ordMonthKey = o => cairoDay(o.created_at).slice(0, 7);
+const ordMonthName = k => new Date(k + '-01T12:00:00Z').toLocaleDateString('ar-EG', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const OFILS = [['active', 'شغّالة'], ['new', 'جديد'], ['delivered', 'اتسلّم'], ['canceled', 'ملغي'], ['all', 'الكل']];
 const NEXT = { new: ['confirmed', '✅ تأكيد الطلب'], confirmed: ['shipping', '🚚 خرج للتوصيل'], shipping: ['delivered', '📦 تم التسليم'] };
 function ofilter(o) { return OFIL === 'all' ? true : OFIL === 'active' ? ['new', 'confirmed', 'shipping'].includes(o.status) : o.status === OFIL; }
@@ -1222,14 +1224,25 @@ document.addEventListener('click', e => {
 });
 function renderOrders() {
   const box = $('#orders');
-  const data = ORDS;
+  const curM = cairoDay(new Date()).slice(0, 7);
+  const months = {};
+  ORDS.forEach(o => { const k = ordMonthKey(o); months[k] = (months[k] || 0) + 1; });
+  const mkeys = Object.keys(months).sort().reverse();
+  const selM = ORDM === 'cur' ? curM : ORDM;
+  let data = ORDS.filter(o => ORDM === 'all' ? true : ordMonthKey(o) === selM);
+  if (ORDQ.trim()) { const q = ORDQ.trim(); data = data.filter(o => String(o.order_no || o.id).indexOf(q) >= 0 || String(o.customer_name || '').indexOf(q) >= 0); }
   const cnt = k => data.filter(o => k === 'all' ? true : k === 'active' ? ['new', 'confirmed', 'shipping'].includes(o.status) : o.status === k).length;
   const newN = cnt('new'); { const nb = $('#nbnew'); if (nb) { nb.textContent = newN || ''; nb.hidden = !newN; } }
   const fmtD = s => { const d = new Date(s); return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) + ' · ' + d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }); };
+  const mchips = [['cur', 'الشهر الحالي (' + (months[curM] || 0) + ')']]
+    .concat(mkeys.filter(k => k !== curM).map(k => [k, ordMonthName(k) + ' (' + months[k] + ')']))
+    .concat([['all', 'كل الشهور (' + ORDS.length + ')']]);
+  const mbar = '<div class="obar"><input id="ordq" type="search" inputmode="search" placeholder="دور برقم الطلب أو اسم العميل" value="' + esc(ORDQ) + '">'
+    + '<div class="omons">' + mchips.map(m => '<button type="button" class="omon' + ((ORDM === m[0]) ? ' on' : '') + '" data-om="' + m[0] + '">' + m[1] + '</button>').join('') + '</div></div>';
   const chips = '<div class="ochips">' + OFILS.map(f => `<button type="button" class="ochip ${OFIL === f[0] ? 'on' : ''}" data-f="${f[0]}">${f[1]}<i>${cnt(f[0])}</i></button>`).join('') + '</div>';
   const list = data.filter(ofilter);
   const stats = '';
-  box.innerHTML = staleCard(data) + sameDayCard(data) + chips + (list.length ? list.map(o => {
+  box.innerHTML = mbar + staleCard(data) + sameDayCard(data) + chips + (list.length ? list.map(o => {
     const its = o.items || [];
     const qty = its.reduce((s, i) => s + (+i.qty || 0), 0);
     const first = its[0] ? esc(its[0].name) : '';
@@ -1254,7 +1267,18 @@ function renderOrders() {
     <div class="oc-st"><label>تغيير الحالة</label><select class="ost">${Object.keys(ST).map(k => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${ST[k]}</option>`).join('')}</select></div><div class="msg"></div></div>`;
   }).join('') : '<div class="hint2" style="padding:18px 4px;text-align:center">مفيش طلبات هنا.</div>');
 }
+document.addEventListener('input', e => {
+  if (e.target && e.target.id === 'ordq') {
+    ORDQ = e.target.value || '';
+    const pos = e.target.selectionStart;
+    renderOrders();
+    const el = document.getElementById('ordq');
+    if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (er) {} }
+  }
+});
 document.addEventListener('click', e => {
+  const om = e.target.closest && e.target.closest('[data-om]');
+  if (om) { ORDM = om.dataset.om; renderOrders(); return; }
   const c = e.target.closest && e.target.closest('.ochip');
   if (c && c.dataset.f) { OFIL = c.dataset.f; renderOrders(); return; }
   const n = e.target.closest && e.target.closest('.oc-next');
