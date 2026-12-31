@@ -1492,7 +1492,7 @@ async function liveProducts() {
 function nyPreload() {
   try {
     const start = new Date('2027-01-01T00:00:00+02:00').getTime();
-    const end = start + 25 * 60 * 1000;
+    const end = start + 30 * 60 * 1000;
     if (Date.now() < start || Date.now() > end) return;
     if (sessionStorage.getItem('nyv2027') === '1') return;
     if (document.getElementById('nypre')) return;
@@ -1508,7 +1508,7 @@ function nyPreload() {
 function nyVideo() {
   try {
     const start = new Date('2027-01-01T00:00:00+02:00').getTime();
-    const end = start + 25 * 60 * 1000;
+    const end = start + 30 * 60 * 1000;
     const now = Date.now();
     if (now < start || now > end) return;
     if (sessionStorage.getItem('nyv2027') === '1') return;
