@@ -468,7 +468,7 @@ img.cimg{cursor:zoom-in}
 .wx{position:absolute;top:8px;left:8px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:15px;cursor:pointer;font-family:inherit}
 .wwrap{position:relative;width:290px;height:290px;margin:4px auto 12px}
 .wptr{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid #f5c945;z-index:3;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
-.wface{position:absolute;inset:0;border-radius:50%;border:6px solid #f5c945;box-shadow:0 0 0 3px #0a1c31,0 14px 30px rgba(0,0,0,.5),inset 0 0 26px rgba(0,0,0,.35);transition:transform 4.2s cubic-bezier(.16,.72,.16,1)}
+.wface{position:absolute;inset:0;border-radius:50%;border:6px solid #f5c945;box-shadow:0 0 0 3px #0a1c31,0 14px 30px rgba(0,0,0,.5),inset 0 0 26px rgba(0,0,0,.35);transition:transform 3.05s cubic-bezier(.16,.68,.12,1)}
 .wlab{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;padding-top:16px;pointer-events:none}
 .wlab span{font-size:15px;font-weight:900;color:#f7e7a8;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .whub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;background:radial-gradient(circle,#f5c945,#d8a219);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:3px solid #0a1c31}

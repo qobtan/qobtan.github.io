@@ -299,17 +299,24 @@ function openWheel() {
   face.style.transform = 'rotate(' + WROT + 'deg)';
   ov.querySelector('#wgo').addEventListener('click', () => spinWheel(prizes, n, seg, face));
 }
+const WSTOP = 3050;
 async function spinWheel(prizes, n, seg, face) {
   if (WSPIN) return;
+  if (!prizes || !prizes.length) {
+    prizes = (WHEEL && WHEEL.prizes) || []; n = prizes.length; seg = 360 / n;
+    face = document.getElementById('wface');
+  }
+  if (!face || prizes.length < 2) return;
   const ph = String(info.phone || (store.get('reg', {}) || {}).phone || '').replace(/\D/g, '');
   const btn = document.getElementById('wgo'), msg = document.getElementById('wmsg');
-  WSPIN = true; btn.disabled = true; btn.textContent = 'بتلف...';
+  WSPIN = true; if (btn) { btn.disabled = true; btn.textContent = 'بتلف...'; }
   wPlay('spin');
   const r = await rp('wheel_spin', { p_phone: ph, p_total: total() });
   if (!r || !r.ok) {
-    WSPIN = false; btn.disabled = false; btn.textContent = 'لف العجلة';
+    WSPIN = false; if (btn) { btn.disabled = false; btn.textContent = 'لف العجلة'; }
+    try { if (WAUD.spin) WAUD.spin.pause(); } catch (e) {}
     const m = String((r && r.message) || '');
-    msg.textContent = /min_order/.test(m) ? 'العجلة بتفتح بعد طلب ' + (+(WHEEL && WHEEL.min) || 0) + ' ج.م أو أكتر.' : /limit/.test(m) ? 'لفيت قبل كده. الخصم اللي كسبته مستنيك على طلبك الجاي.' : /not today|off/.test(m) ? 'العجلة مقفولة دلوقتي.' : 'مش عارف ألف دلوقتي. جرّب تاني.';
+    if (msg) msg.textContent = /min_order/.test(m) ? 'العجلة بتفتح بعد طلب ' + (+(WHEEL && WHEEL.min) || 0) + ' ج.م أو أكتر.' : /limit/.test(m) ? 'لفيت قبل كده. الخصم اللي كسبته مستنيك على طلبك الجاي.' : /not today|off/.test(m) ? 'العجلة مقفولة دلوقتي.' : 'مش عارف ألف دلوقتي. جرّب تاني.';
     return;
   }
   const idx = prizes.findIndex(p => p.id === r.prize.id);
@@ -321,15 +328,21 @@ async function spinWheel(prizes, n, seg, face) {
   face.style.transform = 'rotate(' + WROT + 'deg)';
   setTimeout(async () => {
     WSPIN = false;
-    btn.disabled = false; btn.textContent = 'تمام';
+    if (btn) { btn.disabled = false; btn.textContent = 'تمام'; }
     const p = r.prize;
-    wPlay(p.kind === 'none' ? 'lose' : 'win');
-    if (p.kind === 'none') { msg.textContent = 'معلش، المرة الجاية 🍀'; }
-    else if (p.kind === 'gift') { msg.innerHTML = 'مبروك! كسبت <b>' + esc(p.label) + '</b> — هتتسجل مع طلبك الجاي 🎁';  }
-    else { msg.innerHTML = 'مبروك! كسبت <b>' + esc(p.label) + '</b> — هيتطبق على طلبك الجاي.';  }
-    btn.onclick = () => { const o = document.getElementById('wovl'); if (o) { o.classList.remove('on'); setTimeout(() => o.remove(), 250); } loadWheelState(); };
+    // جرس المكسب جوه ملف اللفة نفسه — بنقطع الصوت ونشغّل صوت الخسارة بس لو النتيجة «معلش»
+    if (p.kind === 'none') { try { if (WAUD.spin) WAUD.spin.pause(); } catch (e) {} wPlay('lose'); }
+    if (p.kind === 'none') { if (msg) msg.textContent = 'معلش، المرة الجاية 🍀'; }
+    else if (p.kind === 'gift') { if (msg) msg.innerHTML = 'مبروك! كسبت <b>' + esc(p.label) + '</b> — هتتسجل مع طلبك الجاي 🎁';  }
+    else { if (msg) msg.innerHTML = 'مبروك! كسبت <b>' + esc(p.label) + '</b> — هيتطبق على طلبك الجاي.';  }
+    const inInv = !!(btn && btn.closest('.iwheel'));
+    if (btn) btn.onclick = () => {
+      if (inInv) { INV = null; loadInvite(); loadWheelState(); return; }
+      const o = document.getElementById('wovl'); if (o) { o.classList.remove('on'); setTimeout(() => o.remove(), 250); }
+      loadWheelState();
+    };
     await loadWheelState();
-  }, 4400);
+  }, WSTOP + 60);
 }
 async function loadCredit() { const ph = (info.phone || '').replace(/\D/g, ''); if (ph.length < 10 || ph === CREDPH) return; CREDPH = ph; const r = await rp('ref_credit', { p_phone: ph }); const n = r && r.available > 0 ? 1 : 0; if (n !== CREDIT) { CREDIT = n; if (tab === 'cart' && det === null) render(true); } }
 let PAY = store.get('pay', 'cash'); if (PAY !== 'vodafone') PAY = 'cash';
@@ -1638,6 +1651,7 @@ function inviteView() {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'wgo' && b.closest('.iwheel')) { spinWheel(); return; }
   if (b.id === 'inv-go') { const v = ($('#inv-phone').value || '').replace(/\D/g, ''); if (v.length < 10) return; info.phone = v; store.set('info', info); INV = null; inviteView(); }
   else if (b.id === 'inv-retry') { INV = null; inviteView(); }
   else if (b.id === 'inv-save') { const v = ($('#inv-code').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); store.set('refcode', v); $('#inv-msg').textContent = v ? 'اتسجل الكود ✓ هيتحسب لصاحبك مع أول طلب ليك.' : 'اتمسح الكود.'; }
