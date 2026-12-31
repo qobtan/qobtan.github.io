@@ -1143,7 +1143,7 @@ function renderOrders() {
     <div class="oc-tot"><span class="pay">${pay}</span><span class="amt">${+o.total} <small>ج.م</small></span></div>
     ${+o.delivery_fee ? `<div class="oc-fee">منتجات ${+o.subtotal} + خدمة توصيل ${+o.delivery_fee}</div>` : ''}
     ${o.rating ? `<div class="oc-rt"><b>${'★'.repeat(o.rating)}${'☆'.repeat(5 - o.rating)}</b>${o.rating_comment ? `<span>${esc(o.rating_comment)}</span>` : ''}</div>` : ''}
-    ${nx ? `<button type="button" class="oc-next" data-to="${nx[0]}">${nx[1]}</button>` : ''}${o.status === 'shipping' ? `<button type="button" class="oc-coming" data-coming="${o.id}" style="width:100%;margin-top:6px;padding:10px;border:0;border-radius:12px;background:#1a7f4b;color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer">🚚 قول للعميل «طلبك جاي»</button>` : ''}${o.status === 'shipping' ? `<button type="button" class="oc-near" data-near="${o.id}" style="width:100%;margin-top:6px;padding:10px;border:0;border-radius:12px;background:#0f3a6b;color:#f6d77b;font:inherit;font-weight:800;font-size:14px;cursor:pointer">🔔 بلّغه إني قربت</button>` : ''}
+    ${nx ? `<button type="button" class="oc-next" data-to="${nx[0]}">${nx[1]}</button>` : ''}${o.status === 'shipping' ? `<button type="button" class="oc-near" data-near="${o.id}" style="width:100%;margin-top:6px;padding:10px;border:0;border-radius:12px;background:#0f3a6b;color:#f6d77b;font:inherit;font-weight:800;font-size:14px;cursor:pointer">🚚 قول للعميل «طلبك جاي»</button>` : ''}
     <div class="oc-st"><label>تغيير الحالة</label><select class="ost">${Object.keys(ST).map(k => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${ST[k]}</option>`).join('')}</select></div><div class="msg"></div></div>`;
   }).join('') : '<div class="hint2" style="padding:18px 4px;text-align:center">مفيش طلبات هنا.</div>');
 }
@@ -1152,23 +1152,14 @@ document.addEventListener('click', e => {
   if (c && c.dataset.f) { OFIL = c.dataset.f; renderOrders(); return; }
   const n = e.target.closest && e.target.closest('.oc-next');
   if (n) { const card = n.closest('.oc'); const sel = card.querySelector('.ost'); n.disabled = true; sel.value = n.dataset.to; sel.dispatchEvent(new Event('change', { bubbles: true })); }
-  const cm = e.target.closest && e.target.closest('.oc-coming');
-  if (cm) { const card = cm.closest('.oc'); const box = card.querySelector('.msg'); cm.disabled = true; cm.textContent = 'بيتبعت...';
-    rpc('admin_order_coming', { p_pin: PIN, p_id: +cm.dataset.coming }).then(r => {
-      const ok = r && r.ok && r.data && r.data.ok;
-      if (box) { box.textContent = ok ? '✅ العميل اتبعتله «طلبك جاي»' : '⚠️ مش قادر أبعت الإشعار دلوقتي'; box.style.color = ok ? '#1a7f4b' : '#b3261e'; }
-      cm.textContent = ok ? '✅ اتبعت' : '🚚 قول للعميل «طلبك جاي»'; cm.disabled = !!ok;
-      setTimeout(() => { if (!ok) cm.disabled = false; }, 1500);
-    }).catch(() => { cm.disabled = false; cm.textContent = '🚚 قول للعميل «طلبك جاي»'; });
-  }
   const nr = e.target.closest && e.target.closest('.oc-near');
   if (nr) { const card = nr.closest('.oc'); const box = card.querySelector('.msg'); nr.disabled = true; nr.textContent = 'بيتبعت...';
     rpc('admin_near_order', { p_pin: PIN, p_id: +nr.dataset.near }).then(r => {
       const ok = r && r.ok;
       if (box) { box.textContent = ok ? '✅ الإشعار اتبعت للعميل' : '⚠️ مش قادر أبعت الإشعار دلوقتي'; box.style.color = ok ? '#1a7f4b' : '#b3261e'; }
-      nr.textContent = ok ? '✅ اتبعت' : '🔔 بلّغه إني قربت'; nr.disabled = !!ok;
+      nr.textContent = ok ? '✅ اتبعت' : '🚚 قول للعميل «طلبك جاي»'; nr.disabled = !!ok;
       setTimeout(() => { if (!ok) { nr.disabled = false; } }, 1500);
-    }).catch(() => { nr.disabled = false; nr.textContent = '🔔 بلّغه إني قربت'; });
+    }).catch(() => { nr.disabled = false; nr.textContent = '🚚 قول للعميل «طلبك جاي»'; });
   }
 });
 let OPEND = 0;
