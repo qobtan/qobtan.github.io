@@ -564,7 +564,7 @@ function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); }
   const showTiles = !CATON && !q.trim() && !OFFONLY;
-  view.innerHTML = `${OFFONLY ? '<div class="sec" style="margin-top:8px"><span>🔥 العروض الشغالة</span><em>' + PRODUCTS.filter(offOn).length + ' عرض</em></div>' : ''}${showTiles ? tilesOnly() : catStrip()}<div class="askrow2"><button type="button" class="go ghost" data-ask="1" style="flex:1;margin:0"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان — إيه أنسب حاجة ليك؟</button>${vHas() ? '<button type="button" class="go micgo" data-mic="home" aria-label="اطلب بصوتك">🎤</button>' : ''}</div>
+  view.innerHTML = `${OFFONLY ? '<div class="sec" style="margin-top:8px"><span>🔥 العروض الشغالة</span><em>' + PRODUCTS.filter(offOn).length + ' عرض</em></div>' : ''}${showTiles ? tilesOnly() : catStrip()}<div class="askbar"><button type="button" class="asktxt" data-ask="1"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="flex:none"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg><span>اسأل القبطان — إيه أنسب حاجة ليك؟</span></button>${vHas() ? '<button type="button" class="askmic" data-mic="home" aria-label="اطلب بصوتك"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3.4a2.8 2.8 0 0 1 2.8 2.8v5a2.8 2.8 0 0 1-5.6 0v-5A2.8 2.8 0 0 1 12 3.4z"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0"/><path d="M12 17.8v2.8"/><path d="M8.8 20.6h6.4"/></svg></button>' : ''}</div>
   ${favBanner()}${wheelBanner()}${bdayBanner()}${loyaltyCard()}
   ${showTiles ? tilesMore() : `<div class="grid" id="grid"></div><div id="empty"></div>`}
   ${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
@@ -1067,10 +1067,14 @@ function ordersView() {
     + '.askp .go{flex:0 0 auto;padding:9px 12px;font-size:13px;border-radius:12px}'
     + '.askrow{display:flex;gap:6px;align-items:center;margin:10px 0}'
     + '.askrow2{display:flex;gap:8px;align-items:stretch;margin:6px 0 8px}'
-    + '.micbtn{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1px solid #d8d2c4;background:#fff;font-size:19px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}'
-    + '.micbtn.rec{background:#ffe9e6;border-color:#e2574c;animation:micp 1.1s infinite}'
-    + '.micbtn.busy{opacity:.75}'
-    + '.micgo{flex:0 0 auto;padding:0 16px;font-size:19px;line-height:1}'
+    + '.askbar{display:flex;align-items:center;gap:4px;margin:10px 0;background:#fff;border-radius:999px;padding:5px;box-shadow:0 4px 14px rgba(0,0,0,.13)}'
+    + '.asktxt{flex:1;min-width:0;display:flex;align-items:center;gap:7px;border:0;background:none;font:inherit;font-size:13px;font-weight:800;color:#0b2a4a;text-align:right;padding:9px 10px;cursor:pointer}'
+    + '.asktxt span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    + '.askin{flex:1;min-width:0;display:flex;align-items:center;gap:2px;background:#fff;border:1px solid #d8d2c4;border-radius:14px;padding:2px 3px 2px 2px}'
+    + '.askin #askq{flex:1;min-width:0;border:0;background:none;font-family:inherit;font-size:14px;padding:9px 8px;outline:none}'
+    + '.askmic{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:#f5c945;color:#0b2a4a;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 6px rgba(11,42,74,.18)}'
+    + '.askmic.rec{background:#e2574c;color:#fff;animation:micp 1.1s infinite}'
+    + '.askmic.busy{opacity:.7}'
     + '.vhint{margin:0 0 8px;font-size:12.5px;font-weight:800;color:#0b6b3a}'
     + '@keyframes micp{0%{box-shadow:0 0 0 0 rgba(226,87,76,.5)}70%{box-shadow:0 0 0 9px rgba(226,87,76,0)}100%{box-shadow:0 0 0 0 rgba(226,87,76,0)}}';
   document.head.appendChild(st);
@@ -1086,12 +1090,12 @@ function vParts() { return { b: document.querySelector('[data-mic]'), h: documen
 function vUi(s) {
   const p = vParts();
   V.on = (s === 'listen' || s === 'busy');
-  if (p.b) { p.b.classList.toggle('rec', s === 'listen'); p.b.classList.toggle('busy', s === 'busy'); p.b.textContent = (s === 'busy') ? '⏳' : '🎤'; }
+  if (p.b) { p.b.classList.toggle('rec', s === 'listen'); p.b.classList.toggle('busy', s === 'busy'); if (!p.b.querySelector('svg')) p.b.textContent = (s === 'busy') ? '⏳' : '🎤'; }
   if (p.h) { p.h.hidden = (s === 'idle'); p.h.textContent = s === 'listen' ? (V.mode === 'rec' ? 'بسمعك… اتكلم وبعدين دوس المايك تاني' : 'بسمعك… اتكلم') : (s === 'busy' ? 'بجيب الكلام…' : ''); }
 }
 function vSay(m) {
   const p = vParts(); V.on = false;
-  if (p.b) { p.b.classList.remove('rec', 'busy'); p.b.textContent = '🎤'; }
+  if (p.b) { p.b.classList.remove('rec', 'busy'); if (!p.b.querySelector('svg')) p.b.textContent = '🎤'; }
   if (p.h) { p.h.hidden = false; p.h.textContent = m; }
 }
 function vDead() { vSay('المايك مش شغال على جهازك، اكتب اللي محتاجه'); }
@@ -1281,7 +1285,7 @@ function askView() {
   const st = ASKT || { q: '', ans: null };
   let h = '<button class="back" data-back="1">› رجوع للمنتجات</button><div class="sec"><span><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان</span></div>';
   h += '<div class="note">اسألني عن أي حاجة في المنظفات أو العطور وأنا أرشحلك من منتجاتنا بس.' + (vHas() ? ' أو دوس 🎤 واتكلم.' : '') + '</div>';
-  h += '<div class="askrow"><input id="askq" type="text" placeholder="مثال: إيه أنسب صابون للمواعين؟" value="' + esc(st.q) + '" style="flex:1;min-width:0;padding:11px;border-radius:12px;border:1px solid #d8d2c4;font-family:inherit;font-size:14px"><button type="button" class="go" data-askgo="1">اسأل</button>' + (vHas() ? '<button type="button" class="micbtn" data-mic="ask" aria-label="اطلب بصوتك" title="اطلب بصوتك">🎤</button>' : '') + '</div>' + (vHas() ? '<div class="vhint" id="vhint" hidden></div>' : '');
+  h += '<div class="askrow"><div class="askin"><input id="askq" type="text" placeholder="مثال: إيه أنسب صابون للمواعين؟" value="' + esc(st.q) + '">' + (vHas() ? '<button type="button" class="askmic" data-mic="ask" aria-label="اطلب بصوتك" title="اطلب بصوتك"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3.4a2.8 2.8 0 0 1 2.8 2.8v5a2.8 2.8 0 0 1-5.6 0v-5A2.8 2.8 0 0 1 12 3.4z"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0"/><path d="M12 17.8v2.8"/><path d="M8.8 20.6h6.4"/></svg></button>' : '') + '</div><button type="button" class="go" data-askgo="1">اسأل</button></div>' + (vHas() ? '<div class="vhint" id="vhint" hidden></div>' : '');
   if (st.ai && !st.ans) h += '<div class="note" style="opacity:.7">⏳ بجيب أقرب حاجة ليك…</div>';
   if (st.ans) {
     if (st.ans.kind === 'ok') h += '<div class="empty" style="text-align:right">' + (st.ans.text ? esc(st.ans.text) : 'أقرب حاجة لسؤالك:') + '</div>' + st.ans.items.map(askCard).join('');
