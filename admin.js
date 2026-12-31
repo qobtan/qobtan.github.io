@@ -1894,7 +1894,7 @@ async function loadRef() {
 /* ===== آراء العملاء ===== */
 let REVSTAR = 5;
 const stH = n => '<span style="color:#d9a93a">' + '★'.repeat(n) + '</span><span style="color:#c5cfdc">' + '★'.repeat(5 - n) + '</span>';
-let VOX = {};
+let VOX = {}, FBK = [];
 async function loadVoiceList() {
   VOX = {};
   const r = await rpc('admin_voice_list', { p_pin: PIN }).catch(() => null);
@@ -1917,6 +1917,7 @@ async function playVox(id, btn) {
 async function loadRev() {
   const box = $('#revbox'); if (!$('#rv-name')) box.innerHTML = '<div class="hint2">بيحمّل...</div>';
   await loadVoiceList();
+  try { const fr = await rpc('admin_feedback_list', { p_pin: PIN }).catch(() => null); FBK = (fr && fr.ok && Array.isArray(fr.data)) ? fr.data : []; } catch (e) { FBK = []; }
   const r = await rpc('admin_reviews_list', { p_pin: PIN }).catch(() => null);
   if (!r || !r.ok || !r.data || !Array.isArray(r.data.reviews)) { box.innerHTML = '<div class="msg err">مشكلة في التحميل — جرّب تاني</div>'; return; }
   const ri = await rpc('admin_rimg_list', { p_pin: PIN }).catch(() => null); const IM = ri && ri.ok && Array.isArray(ri.data) ? ri.data : [];
@@ -1930,6 +1931,8 @@ async function loadRev() {
     <label class="lbl">التقييم</label><div class="ochips" id="rv-st">${[5, 4, 3, 2, 1].map(n => `<button type="button" class="ochip ${REVSTAR === n ? 'on' : ''}" data-rvs="${n}">${n} ★</button>`).join('')}</div>
     <label class="lbl">كلام العميل زي ما قاله</label><input type="text" id="rv-text" placeholder="الرأي الحقيقي">
     <button class="abtn" type="button" id="rv-add">إضافة ونشر</button><div class="msg" id="rv-msg"></div></details>
+  <div class="stitle" style="font-size:16px">👎 ناس قالت إنها مش مبسوطة (${(FBK || []).length})</div>
+  <div class="pcard">${(FBK || []).length ? FBK.map(x => `<div class="crow"><div class="cn">${esc(x.name || 'عميل')} <small>طلب #${x.order_id} · ${esc(x.reason || 'من غير سبب')} · ${new Date(x.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })}</small></div><a class="mbtn" href="tel:${esc(x.phone || '')}">📞 اتصل</a><a class="mbtn" href="https://wa.me/2${esc(x.phone || '')}" target="_blank" rel="noopener">واتساب</a></div>`).join('') : '<div class="hint2">مفيش شكاوى.</div>'}</div>
   <div class="stitle" style="font-size:16px">تقييمات من التطبيق مستنية قرارك (${P.length})</div>
   <div class="pcard">${P.length ? P.map(x => `<div class="crow"><div class="cn">${stH(x.rating)} · ${esc(x.name || 'عميل')} <small>طلب #${x.order_id}${x.comment ? ' · ' + esc(x.comment) : ' · من غير تعليق'}</small></div>${voxBtn(x.order_id)}<button type="button" class="mbtn" data-rvo="${x.order_id}" data-rvst="approved">نشر</button><button type="button" class="mbtn" data-rvo="${x.order_id}" data-rvst="hidden">إخفاء</button><button type="button" class="mbtn" data-rvposto="${x.order_id}">بوست من الرأي</button></div>`).join('') : '<div class="hint2">مفيش تقييمات جديدة.</div>'}</div>
   <div class="stitle" style="font-size:16px">الآراء اللي اتحفظت</div>

@@ -531,3 +531,37 @@ img.cimg{cursor:zoom-in}
 .efl{margin:10px 0 4px;font-size:13px;font-weight:800;color:#0b2a4a}
 #mn-ef input[type=date]{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cdd5e0;border-radius:12px;font:inherit;font-size:14px;background:#fff}
 .efh{margin:6px 0 10px;font-size:11.5px;color:#6b7b90;line-height:1.5}
+
+/* ===== المفضلة ===== */
+.favb{position:absolute;top:6px;left:6px;z-index:3;width:30px;height:30px;border-radius:50%;border:0;background:#ffffffe6;color:#c9a227;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px #0b2a4a26;padding:0}
+.favb.on{background:#fff0f3;color:#e0245e}
+.dtrow{display:flex;align-items:center;gap:8px;justify-content:center}
+.dtrow .dt{margin:0}
+.favd{flex:none;width:38px;height:38px;border-radius:50%;border:1.5px solid #e6c46a;background:#fffdf3;color:#c9a227;font-size:19px;line-height:1;cursor:pointer;padding:0}
+.favd.on{background:#fff0f3;color:#e0245e;border-color:#f3b6c6}
+.favdrop{display:flex;align-items:center;gap:6px;margin:8px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#e8f7ee,#d3f0df);border:1px solid #9dd8b5}
+.favgo{flex:1;border:0;background:none;text-align:right;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:0}
+.favgo b{color:#0b2a4a;font-size:14px}
+.favgo small{color:#1a7f4b;font-size:12px;font-weight:700}
+.favx{border:0;background:none;color:#5a6b80;font-size:15px;cursor:pointer;padding:4px 6px}
+
+/* ===== عجبتك المنتجات؟ ===== */
+.askfb{margin:12px 0 4px;padding:12px;border-radius:14px;background:#f7fafc;border:1px solid #e2e9f1}
+.askq{text-align:center;font-weight:800;color:#0b2a4a;font-size:15px;margin-bottom:8px}
+.askb2{display:flex;gap:8px;justify-content:center}
+.fby,.fbn{flex:1;padding:11px 8px;border-radius:12px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;border:1.5px solid #cdd5e0;background:#fff;color:#0b2a4a}
+.fby{border-color:#9dd8b5}.fby:active{background:#e8f7ee}
+.fbn{border-color:#f3b6c6}.fbn:active{background:#fff0f3}
+.fbt{text-align:center;font-weight:800;color:#1a7f4b;font-size:14px;line-height:1.6}
+.fbt.ok{color:#1a7f4b}
+.fbr{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.fbrb{padding:9px 12px;border-radius:20px;border:1.5px solid #e6c46a;background:#fffdf3;color:#0b2a4a;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+
+/* ===== شكر أول طلب ===== */
+.fthx{margin:10px 0;padding:14px;border-radius:18px;background:linear-gradient(135deg,#fff8e4,#ffeec2);border:1.5px solid #e6c46a;box-shadow:0 6px 16px #0b2a4a1a}
+.fth{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fth b{color:#0b2a4a;font-size:16px}
+.fthx2{border:0;background:none;color:#8a6d1f;font-size:15px;cursor:pointer;padding:2px 6px}
+.fthx p{margin:6px 0 8px;color:#5c4a12;font-size:13px;font-weight:700;line-height:1.6}
+.fthc{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;border:1.5px dashed #c9a227;border-radius:12px;padding:10px;font-weight:900;font-size:18px;color:#0b2a4a;letter-spacing:2px}
+.fthx small{display:block;margin-top:8px;color:#8a6d1f;font-size:12px;font-weight:700}

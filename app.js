@@ -172,6 +172,9 @@ function wheelBanner() {
     return '<div class="wbanner locked"><span class="wbi">🎡</span><span class="wbt"><b>لفيت قبل كده</b><small>الجايزة اللي كسبتها مستنياك على طلبك الجاي</small></span></div>';
   }
   const wmin = +(WHEEL.min || 0);
+  if ((+WHEEL.invite_spins || 0) > 0 && wmin > 0 && !wOkMin()) {
+    return '<button type="button" class="wbanner" data-wheel="1"><span class="wbi">🎡</span><span class="wbt"><b>عندك لفة من دعواتك</b><small>الف العجلة واكسب جايزة — من غير ما توصل ' + wmin + ' ج.م</small></span><i>‹</i></button>';
+  }
   if (wmin > 0 && !wOkMin()) {
     const t = total(), need = Math.max(0, wmin - t);
     return '<div class="wbanner locked"><span class="wbi">🔒</span><span class="wbt"><b>عجلة الحظ بتفتح لما سلة طلبك توصل ' + wmin + ' ج.م</b><small>' + (t > 0 ? 'سلتك دلوقتي ' + t + ' ج.م — فاضل ' + need + ' ج.م وتلف' : 'ضيف ' + wmin + ' ج.م للسلة، وبعدها تقدر تلف وتكسب خصم') + '</small></span></div>';
@@ -478,9 +481,59 @@ function offLeft(ms) {
 }
 function offPct(p) { return offOn(p) && p.old > p.price ? Math.round((1 - p.price / p.old) * 100) : 0; }
 function pname(s){ try { return String(s).replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}\u{FE0F}\u{2600}-\u{27BF}]/gu,'').replace(/\s+/g,' ').trim(); } catch(e){ return String(s); } }
+let FAV = store.get('fav', []) || [];
+if (!Array.isArray(FAV)) FAV = [];
+let FAVDROP = null;
+const isFav = id => FAV.indexOf(+id) > -1;
+function favPaint() { try { document.querySelectorAll('[data-fav]').forEach(b => { const on = isFav(b.dataset.fav); b.classList.toggle('on', on); b.textContent = on ? '♥' : '♡'; }); } catch (e) {} }
+function toggleFav(id) {
+  id = +id;
+  const i = FAV.indexOf(id);
+  if (i > -1) FAV.splice(i, 1); else FAV.push(id);
+  store.set('fav', FAV);
+  favPaint();
+  if (tab === 'fav') render(true);
+}
+function favCheck() {
+  try {
+    if (!FAV.length) return;
+    const seen = store.get('favp', {}) || {};
+    const next = Object.assign({}, seen);
+    let drop = null;
+    FAV.forEach(id => {
+      const p = PRODUCTS.find(x => x.id === id);
+      if (!p || !sellable(p)) return;
+      const cur = hasSz(p) ? minPrice(p) : (+p.price || 0);
+      if (!(cur > 0)) return;
+      const old = +seen[id] || 0;
+      if (old > 0 && cur < old && !drop) drop = { p: p, old: old, cur: cur };
+      next[id] = cur;
+    });
+    store.set('favp', next);
+    if (!drop) return;
+    FAVDROP = drop;
+    render(true);
+    try {
+      if (window.Notification && Notification.permission === 'granted') new Notification('سعر نزل في المفضلة ❤️', { body: pname(drop.p.name) + ' بقى ' + drop.cur + ' ج.م بدل ' + drop.old, icon: 'icon-192.png', dir: 'rtl', tag: 'fav' + drop.p.id });
+    } catch (e) {}
+  } catch (e) {}
+}
+function favBanner() {
+  if (!FAVDROP) return '';
+  const d = FAVDROP;
+  return '<div class="favdrop"><button type="button" class="favgo" data-open="' + d.p.id + '"><b>🎉 سعر ' + esc(pname(d.p.name)) + ' نزل</b><small>' + money(d.cur) + ' بدل ' + money(d.old) + ' — من المفضلة</small></button><button type="button" class="favx" data-favx="1" aria-label="قفل">✕</button></div>';
+}
+function favView() {
+  const list = PRODUCTS.filter(p => isFav(p.id));
+  let h = '<div class="sec"><span>❤️ المفضلة</span><em>' + (list.length ? list.length + ' منتج' : '') + '</em></div>';
+  if (!list.length) h += '<div class="empty">لسه مفيش حاجة في المفضلة.<br>دوس على القلب ♡ في أي منتج وهتلاقيه هنا.<br><button class="go" data-tab="shop">اتفرج على المنتجات</button></div>';
+  else h += '<div class="grid" id="grid">' + list.map(cardHtml).join('') + '</div>';
+  view.innerHTML = h;
+  favPaint();
+}
 function cardHtml(p) {
   const off = offOn(p), pct = offPct(p);
-  return `<div class="card${pq(p) > 0 ? ' in' : ''}${off ? ' off' : ''}" data-open="${p.id}"><div class="pw">${off ? `<span class="offb">عرض${pct > 0 ? ' −' + pct + '%' : ''}</span>` : ''}${p.video ? `<img class="pimg ph" data-pimg="${p.id}"${(p.img || p.poster) ? ` src="${esc(p.img || p.poster)}" alt="${esc(pname(p.name))}"` : ' alt=""'}><video class="pvid" data-pvid="${p.id}" data-vsrc="${esc(p.video)}" muted loop playsinline preload="none"></video><span class="vplay">▶</span>` : `<img class="pimg ph" data-pimg="${p.id}"${p.img ? ` src="${p.img}" alt="${esc(pname(p.name))}"` : ' alt=""'}>`}</div>
+  return `<div class="card${pq(p) > 0 ? ' in' : ''}${off ? ' off' : ''}" data-open="${p.id}"><div class="pw"><button type="button" class="favb${isFav(p.id) ? ' on' : ''}" data-fav="${p.id}" aria-label="المفضلة">${isFav(p.id) ? '♥' : '♡'}</button>${off ? `<span class="offb">عرض${pct > 0 ? ' −' + pct + '%' : ''}</span>` : ''}${p.video ? `<img class="pimg ph" data-pimg="${p.id}"${(p.img || p.poster) ? ` src="${esc(p.img || p.poster)}" alt="${esc(pname(p.name))}"` : ' alt=""'}><video class="pvid" data-pvid="${p.id}" data-vsrc="${esc(p.video)}" muted loop playsinline preload="none"></video><span class="vplay">▶</span>` : `<img class="pimg ph" data-pimg="${p.id}"${p.img ? ` src="${p.img}" alt="${esc(pname(p.name))}"` : ' alt=""'}>`}</div>
   <div class="t">${esc(pname(p.name))}</div>${ratLine(p)}${(()=>{const l=p.desc?String(p.desc.intro||'').split('\n').map(s=>s.trim()).filter(Boolean)[0]||'':'';return l?`<div class="ds">${esc(l.replace(/^[✓•]\s*/,''))}</div>`:''})()}${p.detail && p.price > 0 ? `<div class="sz">${esc(p.detail)}</div>` : ''}<div class="more">التفاصيل ‹</div><div class="pr">${sellable(p) ? `${hasSz(p) ? 'من ' : ''}<b>${minPrice(p)}</b> ج.م${off && p.old > p.price && !hasSz(p) ? `<s>${p.old}</s>` : ''}` : '<span class="soon">غير متاح</span>'}</div>${off && p.until ? `<div class="cd2">⏳ ${offLeft(p.until - Date.now())}</div>` : ''}${ctl(p)}</div>`;
 }
 const TILE_ICONS = {
@@ -512,7 +565,7 @@ function shop() {
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); }
   const showTiles = !CATON && !q.trim() && !OFFONLY;
   view.innerHTML = `${OFFONLY ? '<div class="sec" style="margin-top:8px"><span>🔥 العروض الشغالة</span><em>' + PRODUCTS.filter(offOn).length + ' عرض</em></div>' : ''}${showTiles ? tilesOnly() : catStrip()}<div class="askrow2"><button type="button" class="go ghost" data-ask="1" style="flex:1;margin:0"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان — إيه أنسب حاجة ليك؟</button>${vHas() ? '<button type="button" class="go micgo" data-mic="home" aria-label="اطلب بصوتك">🎤</button>' : ''}</div>
-  ${wheelBanner()}${bdayBanner()}${loyaltyCard()}
+  ${favBanner()}${wheelBanner()}${bdayBanner()}${loyaltyCard()}
   ${showTiles ? tilesMore() : `<div class="grid" id="grid"></div><div id="empty"></div>`}
   ${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
   const qi = $('#q');
@@ -720,7 +773,7 @@ function detailView(p) {
   if (p.detail) rows.push(['تفاصيل', p.detail]);
   view.innerHTML = `<button class="back" data-back="1">› رجوع للمنتجات</button>
   <div class="dimg">${offOn(p) ? `<span class="offb offb2">عرض${offPct(p) > 0 ? ' −' + offPct(p) + '%' : ''}</span>` : ''}${p.video ? `<video class="dvid" data-dvid="1" src="${esc(p.video)}"${(p.img || p.poster) ? ` poster="${esc(p.img || p.poster)}"` : ''} playsinline loop preload="auto"></video><button type="button" class="vsnd" data-vsnd="1">🔇 الصوت مقفول</button>` : (p.img ? `<img src="${p.img}" alt="${esc(pname(p.name))}">` : '<div class="ph"></div>')}</div>
-  <h2 class="dt">${esc(pname(p.name))}</h2>${ratLine(p)}${rateWidget(p)}<div class="dp">${shown > 0 ? `${hasSz(p) && !szSel ? 'من ' : ''}<b>${shown}</b> ج.م${offOn(p) && p.old > p.price && !hasSz(p) ? `<s>${p.old}</s>` : ''}` : '<span class="soon">غير متاح</span>'}</div>${hasSz(p) ? `<div class="opts szsel"><div class="ot">اختار الحجم <i>(السعر بيتغير على حسب الحجم)</i></div><div class="och">${p.sizes.map(z => `<button type="button" class="optc${SEL === z.name ? ' on' : ''}" data-sel="${esc(z.name)}"><span>${esc(z.name)}</span><b>${money(z.price)}</b></button>`).join('')}</div></div>` : ''}${offOn(p) && p.until ? `<div class="cdown">⏳ ${offLeft(p.until - Date.now())} وينتهي العرض</div>` : ''}
+  <div class="dtrow"><h2 class="dt">${esc(pname(p.name))}</h2><button type="button" class="favd${isFav(p.id) ? ' on' : ''}" data-fav="${p.id}" aria-label="المفضلة">${isFav(p.id) ? '♥' : '♡'}</button></div>${ratLine(p)}${rateWidget(p)}<div class="dp">${shown > 0 ? `${hasSz(p) && !szSel ? 'من ' : ''}<b>${shown}</b> ج.م${offOn(p) && p.old > p.price && !hasSz(p) ? `<s>${p.old}</s>` : ''}` : '<span class="soon">غير متاح</span>'}</div>${hasSz(p) ? `<div class="opts szsel"><div class="ot">اختار الحجم <i>(السعر بيتغير على حسب الحجم)</i></div><div class="och">${p.sizes.map(z => `<button type="button" class="optc${SEL === z.name ? ' on' : ''}" data-sel="${esc(z.name)}"><span>${esc(z.name)}</span><b>${money(z.price)}</b></button>`).join('')}</div></div>` : ''}${offOn(p) && p.until ? `<div class="cdown">⏳ ${offLeft(p.until - Date.now())} وينتهي العرض</div>` : ''}
   ${p.desc ? `<div class="dd">${String(p.desc.intro || '').split('\n').map(s => s.trim()).filter(Boolean).map(s => /^[✓•]/.test(s) ? `<p class="ck"><i>✓</i>${esc(s.replace(/^[✓•]\s*/, ''))}</p>` : `<p>${esc(s)}</p>`).join('')}${p.desc.pts.map(t => `<p class="ck"><i>✓</i>${esc(t)}</p>`).join('')}</div>` : ''}
   <div class="sum">${rows.map(r => `<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div>
   <div class="dctl">${ctl(p, true)}</div><button class="shr" data-share="${p.id}">مشاركة المنتج</button>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
@@ -873,6 +926,15 @@ async function loadMyOrders() {
     const d = await r.json();
     if (!r.ok || !Array.isArray(d)) throw new Error('x');
     MYDATA = d; MYERR = false;
+    if (!FIRSTTHX) {
+      const fd = d.filter(o => o.status === 'delivered')[0];
+      if (fd) {
+        FIRSTTHX = String(fd.id); store.set('firstthx', FIRSTTHX);
+        const ph = String((info.phone || (store.get('reg', {}) || {}).phone || '')).replace(/\D/g, '');
+        if (ph.length >= 10) rp('ref_get_code', { p_phone: ph }).then(c => { if (c && c.code) { THXCODE = c.code; store.set('firstthxcode', c.code); if (tab === 'orders') render(true); } }).catch(() => {});
+        try { if (window.Notification && Notification.permission === 'granted') new Notification('شكرًا ليك 🌹', { body: 'أول طلب ليك وصل — كود دعوتك مستنيك في طلباتي', icon: 'icon-192.png', dir: 'rtl', tag: 'firstthx' }); } catch (e) {}
+      }
+    }
     const alive = new Set(d.map(o => o.id));
     const keep = MYO.filter(o => alive.has(o.id));
     if (keep.length !== MYO.length) { MYO = keep; store.set('myorders', MYO); }
@@ -933,15 +995,53 @@ function invBtn(o) {
   if (!tk) return '';
   return '<a class="go ghost" href="invoice.html?id=' + o.id + '&t=' + tk + '" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;width:100%;margin-top:8px">🧾 فاتورة PDF</a>';
 }
+let FIRSTTHX = store.get('firstthx', '') || '';
+let THXCODE = store.get('firstthxcode', '') || '';
+function firstThxCard() {
+  if (!FIRSTTHX) return '';
+  const nm = String(((store.get('reg', {}) || {}).name) || '').split(' ')[0];
+  return '<div class="fthx"><div class="fth"><b>شكرًا' + (nm ? ' يا ' + esc(nm) : '') + ' 🌹</b><button type="button" class="fthx2" data-fthx="1" aria-label="قفل">✕</button></div>'
+    + '<p>أول طلب ليك وصل — نورت القبطان. ده كود دعوتك، ابعته لأصحابك:</p>'
+    + '<div class="fthc" dir="ltr">' + esc(THXCODE || '…') + (THXCODE ? '<button type="button" class="vfcopy" data-copy="' + esc(THXCODE) + '">نسخ</button>' : '') + '</div>'
+    + '<small>كل ٣ أصحاب يطلبوا بكودك = لفة على عجلة الحظ 🎡</small></div>';
+}
+function fbHtml(id) {
+  return '<div class="askfb" id="fb-' + id + '"><div class="askq">عجبتك المنتجات؟</div><div class="askb2"><button type="button" class="fby" data-fb="1" data-oid="' + id + '">👍 أيوه</button><button type="button" class="fbn" data-fb="0" data-oid="' + id + '">👎 لأ</button></div></div>';
+}
+const FBREASONS = ['اتأخر', 'حاجة ناقصة', 'مش زي المتوقع'];
+async function fbSend(id, like, reason) {
+  const ref = MYO.find(o => o.id === id);
+  if (!ref) return false;
+  try {
+    const r = await fetch(SUPA_URL + '/rest/v1/rpc/order_feedback', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id, p_token: ref.token, p_like: like, p_reason: reason || null }) });
+    return r.ok;
+  } catch (e) { return false; }
+}
+function fbPick(id, like) {
+  const box = $('#fb-' + id);
+  if (!box) return;
+  if (like) {
+    box.innerHTML = '<div class="fbt ok">🙏 شكرًا ليك! لو حابب، قيّمنا بالنجوم تحت ⭐</div>';
+    fbSend(id, true);
+  } else {
+    box.innerHTML = '<div class="askq">آسفين — إيه اللي مش عاجبك؟</div><div class="fbr">' + FBREASONS.map(r => '<button type="button" class="fbrb" data-fbr="' + r + '" data-oid="' + id + '">' + r + '</button>').join('') + '</div>';
+  }
+}
+async function fbReason(id, reason) {
+  const box = $('#fb-' + id);
+  if (box) box.innerHTML = '<div class="fbt">بنعتذر — هنكلمك على رقمك بسرعة 🙏</div>';
+  await fbSend(id, false, reason);
+}
 function ordersView() {
   let h = loyaltyCard();
+  h += firstThxCard();
   h += (JUST ? '<div class="empty" style="padding:14px 0 4px"><b style="font-size:20px">✅ الطلب اتبعت</b><br>رقم طلبك #' + JUST.id + '<br>الإجمالي ' + money(JUST.gt) + ' (شامل التوصيل)<br>' + (JUST.gift ? '<div style="margin:12px 0;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#f5c945,#dfa62a);color:#0b2a4a;font-weight:800;font-size:15px;line-height:1.6">🎉 مبروك! كسبت ' + esc(JUST.gift) + ' — اتحطت في طلبك</div>' : '') + THX + '<br>' + (JUST.pay === 'vodafone' ? (VF ? '<div class="vfnote" style="margin:10px 0">' + vfLine() + '</div>' : '') : 'هنكلمك على رقمك لتأكيد الطلب والتوصيل.') + (JUST.askPush ? '<div class="pushc"><b>🔔 عايز تعرف حالة طلبك أول بأول؟</b><span>فعّل الإشعارات وهنبعتلك رسالة لما الطلب يتأكد، يخرج للتوصيل، ويوصل.</span><button type="button" class="go" data-push="1">فعّل الإشعارات</button></div>' : '') + '</div>' : '') + '<div class="sec"><span>طلباتي</span><em>' + (MYDATA ? MYDATA.length + ' طلب' : '') + '</em></div>';
   if (MYDATA === null) h += '<div class="empty">بنحمّل طلباتك...</div>';
   else if (!MYDATA.length) h += '<div class="empty">' + (MYERR ? 'مفيش اتصال دلوقتي. جرّب تاني بعد شوية.' : 'مفيش طلبات شغالة دلوقتي.') + '<br><button class="go" data-tab="shop">ابدأ اطلب</button></div>';
   else {
     if (MYERR) h += '<div class="note">مفيش اتصال دلوقتي، الحالة ممكن تكون مش آخر تحديث.</div>';
     h += MYDATA.map(o => {
-      if (o.status === 'delivered') return '<div class="mo rate" data-rate="' + o.id + '"><div class="mh"><b>طلب #' + (o.order_no || o.id) + '</b><span class="mst s-delivered">اتسلّم ✓</span></div><div class="rt">وصلك طلبك. قيّم خدمتنا</div><div class="stars" data-for="' + o.id + '">' + [1,2,3,4,5].map(n => '<button type="button" class="star" data-star="' + n + '" data-oid="' + o.id + '" aria-label="' + n + '">★</button>').join('') + '</div><input type="text" class="rc" id="rc-' + o.id + '" maxlength="300" placeholder="تعليق قصير (اختياري)"><div class="vrt" id="vrt-' + o.id + '">' + vrateHtml(o.id) + '</div><div class="rmsg" id="rm-' + o.id + '"></div><div class="rbtns"><button type="button" class="go" data-sendrate="' + o.id + '">ابعت التقييم</button><button type="button" class="go ghost" data-skiprate="' + o.id + '">مش دلوقتي</button></div></div>';
+      if (o.status === 'delivered') return '<div class="mo rate" data-rate="' + o.id + '"><div class="mh"><b>طلب #' + (o.order_no || o.id) + '</b><span class="mst s-delivered">اتسلّم ✓</span></div>' + fbHtml(o.id) + '<div class="rt" style="font-size:13px;opacity:.85">ولو حابب قيّمنا بالنجوم:</div><div class="stars" data-for="' + o.id + '">' + [1,2,3,4,5].map(n => '<button type="button" class="star" data-star="' + n + '" data-oid="' + o.id + '" aria-label="' + n + '">★</button>').join('') + '</div><input type="text" class="rc" id="rc-' + o.id + '" maxlength="300" placeholder="تعليق قصير (اختياري)"><div class="vrt" id="vrt-' + o.id + '">' + vrateHtml(o.id) + '</div><div class="rmsg" id="rm-' + o.id + '"></div><div class="rbtns"><button type="button" class="go" data-sendrate="' + o.id + '">ابعت التقييم</button><button type="button" class="go ghost" data-skiprate="' + o.id + '">مش دلوقتي</button></div></div>';
       const idx = Math.max(0, MYSTEPS.indexOf(o.status));
       const SI = [['✅', 'اتأكد'], ['📦', 'بيتجهز'], ['🚚', 'في الطريق'], ['🎁', 'اتسلم']];
       const GOLD = '#c9a227', GREY = '#9aa6b6';
@@ -1213,7 +1313,7 @@ function askSubmit(q) {
     show(ans);
   });
 }
-function render(keepScroll) { badge(); syncRevTab(); document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); const y = scrollY; if (det !== null && tab === 'shop') detailView(PRODUCTS.find(p => p.id === det)); else tab === 'shop' ? shop() : tab === 'ask' ? askView() : tab === 'reviews' ? reviewsView() : tab === 'orders' ? ordersView() : tab === 'invite' ? inviteView() : (cartView(), loadCredit()); if (keepScroll) scrollTo(0, y); try { vidObserve(); } catch (e) {} }
+function render(keepScroll) { badge(); syncRevTab(); document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); const y = scrollY; if (det !== null && tab === 'shop') detailView(PRODUCTS.find(p => p.id === det)); else tab === 'shop' ? shop() : tab === 'ask' ? askView() : tab === 'reviews' ? reviewsView() : tab === 'orders' ? ordersView() : tab === 'invite' ? inviteView() : tab === 'fav' ? favView() : (cartView(), loadCredit()); if (keepScroll) scrollTo(0, y); try { vidObserve(); } catch (e) {} }
 async function placeOrder(btn) {
   if (!ready()) return;
   const L = lines();
@@ -1262,6 +1362,11 @@ document.addEventListener('click', e => {
   else if (t.dataset.skiprate) { const id = +t.dataset.skiprate; MYO = MYO.filter(o => o.id !== id); store.set('myorders', MYO); MYDATA = (MYDATA || []).filter(o => o.id !== id); render(true); }
   else if (t.dataset.push) { enablePush(t); }
   else if (t.dataset.sendrate) { sendRate(+t.dataset.sendrate, t); }
+  else if (t.dataset.fav) { toggleFav(+t.dataset.fav); }
+  else if (t.dataset.fb) { fbPick(+t.dataset.oid, t.dataset.fb === '1'); }
+  else if (t.dataset.fthx) { FIRSTTHX = ''; store.set('firstthx', ''); render(true); }
+  else if (t.dataset.fbr) { fbReason(+t.dataset.oid, t.dataset.fbr); }
+  else if (t.dataset.favx) { FAVDROP = null; render(true); }
   else if (t.dataset.vrate) { vRecStart(+t.dataset.vrate); }
   else if (t.dataset.vstop) { if (RC) { RC.stop(); RC = null; } }
   else if (t.dataset.vcancel) { if (RC) { RC.cancel(); RC = null; } const id = +t.dataset.vcancel; delete RV[id]; const b2 = $('#vrt-' + id); if (b2) b2.innerHTML = vrateHtml(id); }
@@ -1310,6 +1415,7 @@ async function liveProducts() {
     applyPend();
     render(true);
     loadImgs();
+    favCheck();
   } catch (e) {}
 }
 function patchImgs(ids) {
@@ -1476,16 +1582,16 @@ function inviteView() {
   const ph = (info.phone || '').replace(/\D/g, '');
   const link = location.origin + location.pathname + '?ref=' + (INV && INV.code || '');
   const txt = 'جرّب تطبيق منظفات القبطان، توصيل لحد البيت في الفيوم 🧴\nاستخدم كود الدعوة ' + (INV && INV.code || '') + ' عند أول طلب.\n' + link;
-  let h = '<div class="invh"><div class="invi">🎁</div><h2>ادعو 3 أصحاب واكسب توصيل مجاني</h2><p>كل 3 أصحاب يطلبوا أول أوردر بكودك ويستلموه، توصيلك الجاي ببلاش (' + money(0) + ' بدل ' + money(feeNow()) + ').</p></div>';
+  let h = '<div class="invh"><div class="invi">🎁</div><h2>ادعو 3 أصحاب واكسب لفة على عجلة الحظ</h2><p>كل 3 أصحاب يطلبوا أول أوردر بكودك ويستلموه، تاخد لفة على عجلة الحظ من غير شرط الـ٤٠٠ جنيه.</p></div>';
   if (ph.length < 10) h += '<label class="f"><span>اكتب رقم تليفونك عشان نطلعلك كودك</span><input type="tel" id="inv-phone" placeholder="01xxxxxxxxx"></label><button class="go" id="inv-go" type="button" style="width:100%">هات كودي</button>';
   else if (INV === null) { h += '<div class="hint">بنحضّر كودك...</div>'; loadInvite(); }
   else if (INV === false) h += '<div class="hint">مفيش اتصال دلوقتي. جرّب تاني.</div><button class="go" id="inv-retry" type="button">إعادة المحاولة</button>';
   else {
     h += '<div class="invc"><small>كودك</small><b dir="ltr">' + esc(INV.code) + '</b><button type="button" class="vfcopy" data-copy="' + esc(INV.code) + '">نسخ</button></div>'
       + '<a class="wa" id="inv-wa" href="https://wa.me/?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">ابعت الدعوة على واتساب</a>'
-      + '<div class="invp"><div class="invpt">تقدّمك للتوصيل المجاني: <b>' + (INV.progress || 0) + ' من 3</b></div><div class="invbar"><i style="width:' + Math.round((INV.progress || 0) / 3 * 100) + '%"></i></div>' + (INV.available > 0 ? '<div class="invok">🎉 عندك ' + INV.available + ' توصيل مجاني، هيتطبق تلقائي على طلبك الجاي</div>' : '') + '</div>'
-      + '<div class="invs"><div><b>' + INV.invited + '</b><span>صحاب طلبوا بكودك</span></div><div><b>' + INV.delivered + '</b><span>طلباتهم اتسلمت</span></div><div><b>' + INV.available + '</b><span>توصيل مجاني متاح</span></div><div><b>' + INV.used + '</b><span>توصيل مجاني اتستخدم</span></div></div>'
-      + '<div class="note">كل صديق بيتحسب لما أول أوردر ليه يتسلم. كل 3 أصحاب = توصيل مجاني على طلبك الجاي، بيتطبق تلقائي. مينفعش تستخدم كودك لنفسك، وكل صديق ليه مرة واحدة بس.</div>';
+      + '<div class="invp"><div class="invpt">تقدّمك للفة الجاية: <b>' + (INV.progress || 0) + ' من 3</b></div><div class="invbar"><i style="width:' + Math.round((INV.progress || 0) / 3 * 100) + '%"></i></div>' + ((+INV.spins || 0) > 0 ? '<div class="invok">🎡 عندك ' + INV.spins + ' لفة مستنية — الف العجلة دلوقتي</div><button type="button" class="go" data-wheel="1" style="width:100%;margin-top:8px">🎡 الف لفتك</button>' : '') + '</div>'
+      + '<div class="invs"><div><b>' + INV.invited + '</b><span>صحاب طلبوا بكودك</span></div><div><b>' + INV.delivered + '</b><span>طلباتهم اتسلمت</span></div><div><b>' + (+INV.spins || 0) + '</b><span>لفة متاحة</span></div></div>'
+      + '<div class="note">كل صديق بيتحسب لما أول أوردر ليه يتسلم. كل 3 أصحاب = لفة على عجلة الحظ، من غير شرط الـ٤٠٠ جنيه. مينفعش تستخدم كودك لنفسك، وكل صديق ليه مرة واحدة بس.</div>';
   }
   if (!MYO.length) h += '<div class="sec" style="display:block;margin-top:22px"><span style="display:block;font-size:17px;color:#fff;font-weight:700">عندك كود من صديق؟</span></div><div style="display:flex;gap:8px"><input type="text" id="inv-code" dir="ltr" placeholder="مثال: QA1B2C3" value="' + esc(store.get('refcode', '')) + '" style="flex:1;padding:14px;border-radius:14px;border:1.5px solid #e1e8f2;font-size:16px;text-transform:uppercase"><button class="go" id="inv-save" type="button">حفظ</button></div><div class="note" id="inv-msg"></div>';
   view.innerHTML = h;
@@ -1605,7 +1711,7 @@ function loadRevData() {
     const rows = [['📞', r.phone], ].filter(x => x[1]).map(x => '<div>' + x[0] + ' <b>' + esc(String(x[1])) + '</b></div>').join('');
     const rv = document.querySelector('#m-rev-flag'); const hasRev = !!((REVS && REVS.count) || (IMGS && IMGS.length));
     mn.innerHTML = '<div class="mn-bg" data-mclose="1"></div><div class="mn-p"><div class="mn-acc"><label class="mn-av" id="mn-avl">' + av + '<em>📷</em><input type="file" id="mn-ph" accept="image/*" hidden></label><div class="mn-nm">' + esc(r.name || 'حسابي') + '</div><div class="mn-inf">' + rows + '</div></div>'
-      + '<button type="button" id="mn-chat">🎧 خدمة العملاء<b id="mn-cu" hidden></b></button>' + '<button type="button" id="mn-edit">✏️ تعديل بياناتي</button><div id="mn-ef" hidden></div><button type="button" data-tab="invite" data-mclose="1">🎁 دعوة صحابك</button>' + (hasRev ? '<button type="button" id="m-rev" data-tab="reviews" data-mclose="1">⭐ آراء العملاء</button>' : '')
+      + '<button type="button" id="mn-chat">🎧 خدمة العملاء<b id="mn-cu" hidden></b></button>' + '<button type="button" id="mn-edit">✏️ تعديل بياناتي</button><div id="mn-ef" hidden></div><button type="button" data-tab="fav" data-mclose="1">❤️ المفضلة</button><button type="button" data-tab="invite" data-mclose="1">🎁 دعوة صحابك</button>' + (hasRev ? '<button type="button" id="m-rev" data-tab="reviews" data-mclose="1">⭐ آراء العملاء</button>' : '')
       + '<button type="button" class="mn-x" data-mclose="1">إغلاق</button></div>';
     mn.hidden = false;
   };
