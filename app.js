@@ -954,7 +954,7 @@ function vSr() {
     if (t) return vSend(t);
     return vSay('مسمعتش حاجة — دوس المايك تاني أو اكتب اللي محتاجه');
   };
-  try { r.start(); vUi('listen'); } catch (e) { vDead(); }
+  try { r.start(); vUi('listen'); V.timer = setTimeout(() => { try { if (V.rec) V.rec.stop(); } catch (e) {} }, 12000); } catch (e) { vDead(); }
 }
 function vRec() {
   V.mode = 'rec'; V.text = ''; V.chunks = [];
