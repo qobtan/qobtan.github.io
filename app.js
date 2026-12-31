@@ -402,6 +402,39 @@ function cartReport() {
 function cartSync(now) {
   try { clearTimeout(CTMR); if (now) { cartReport(); return; } CTMR = setTimeout(cartReport, 4000); } catch (e) {}
 }
+let ADS = [], ADI = 0, ADTIMER = null, ADSEEN = {};
+async function loadAds() {
+  try {
+    const r = await fetch(SUPA_URL + '/rest/v1/rpc/ads_active', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: '{}' });
+    const d = await r.json();
+    ADS = Array.isArray(d) ? d : [];
+  } catch (e) { ADS = []; }
+  if (tab === 'shop' && det === null) { try { paintAds(); } catch (e) {} }
+}
+function adHref(a) { return a.link ? String(a.link) : (a.phone ? 'https://wa.me/' + String(a.phone).replace(/[^0-9]/g, '') : ''); }
+function adHit(id, kind) {
+  try { fetch(SUPA_URL + '/rest/v1/rpc/ad_hit', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: +id, p_kind: kind }) }).catch(() => {}); } catch (e) {}
+}
+function paintAds() {
+  const box = document.getElementById('adstrip');
+  if (ADTIMER) { clearInterval(ADTIMER); ADTIMER = null; }
+  if (!box) return;
+  if (!ADS.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = 'block';
+  const show = () => {
+    const el = document.getElementById('adstrip');
+    if (!el) { if (ADTIMER) { clearInterval(ADTIMER); ADTIMER = null; } return; }
+    const a = ADS[ADI % ADS.length]; ADI++;
+    const href = adHref(a);
+    el.innerHTML = '<a class="adc" ' + (href ? 'href="' + esc(href) + '" target="_blank" rel="noopener" ' : '') + 'data-adclick="' + a.id + '">'
+      + (a.img ? '<img src="' + esc(a.img) + '" alt="">' : '<span class="adico">📣</span>')
+      + '<span class="adt"><b>' + esc(a.title || '') + '</b>' + (a.sub ? '<small>' + esc(a.sub) + '</small>' : '') + '<span class="adlbl">إعلان</span></span>'
+      + '<i class="adgo">‹</i></a>';
+    if (!ADSEEN[a.id]) { ADSEEN[a.id] = 1; adHit(a.id, 'view'); }
+  };
+  show();
+  if (ADS.length > 1) ADTIMER = setInterval(show, 6000);
+}
 let PRAT = {}, PBOUGHT = [], PRATED = {};
 function ratLine(p, big) {
   const r = PRAT[p.id]; if (!r || !r.n) return '';
@@ -597,7 +630,7 @@ function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); }
   const showTiles = !CATON && !q.trim() && !OFFONLY;
-  view.innerHTML = `${OFFONLY ? '<div class="sec" style="margin-top:8px"><span>🔥 العروض الشغالة</span><em>' + PRODUCTS.filter(offOn).length + ' عرض</em></div>' : ''}${showTiles ? tilesOnly() : catStrip()}<div class="askbar"><button type="button" class="asktxt" data-ask="1"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="flex:none"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg><span>اسأل القبطان — إيه أنسب حاجة ليك؟</span></button>${vHas() ? '<button type="button" class="askmic" data-mic="home" aria-label="اطلب بصوتك"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3.4a2.8 2.8 0 0 1 2.8 2.8v5a2.8 2.8 0 0 1-5.6 0v-5A2.8 2.8 0 0 1 12 3.4z"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0"/><path d="M12 17.8v2.8"/><path d="M8.8 20.6h6.4"/></svg></button>' : ''}</div>
+  view.innerHTML = `${OFFONLY ? '<div class="sec" style="margin-top:8px"><span>🔥 العروض الشغالة</span><em>' + PRODUCTS.filter(offOn).length + ' عرض</em></div>' : ''}${showTiles ? tilesOnly() : catStrip()}<div id="adstrip" style="display:none"></div><div class="askbar"><button type="button" class="asktxt" data-ask="1"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="flex:none"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg><span>اسأل القبطان — إيه أنسب حاجة ليك؟</span></button>${vHas() ? '<button type="button" class="askmic" data-mic="home" aria-label="اطلب بصوتك"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3.4a2.8 2.8 0 0 1 2.8 2.8v5a2.8 2.8 0 0 1-5.6 0v-5A2.8 2.8 0 0 1 12 3.4z"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0"/><path d="M12 17.8v2.8"/><path d="M8.8 20.6h6.4"/></svg></button>' : ''}</div>
   ${favBanner()}${wheelBanner()}${bdayBanner()}${loyaltyCard()}
   ${showTiles ? tilesMore() : `<div class="grid" id="grid"></div><div id="empty"></div>`}
   ${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
@@ -607,6 +640,7 @@ function shop() {
   const bk = view.querySelector('[data-back]'); if (bk) bk.addEventListener('click', () => { CATON = false; OFFONLY = false; shop(); });
   if (showTiles) { const g = $('#grid'); if (g) { const list = PRODUCTS.filter(p => normCat(p.cat) === 'منظفات'); g.innerHTML = list.map(cardHtml).join(''); const em = $('#empty'); if (em) em.innerHTML = list.length ? '' : '<div class="empty">مفيش منتجات في القسم ده لسه</div>'; } }
   else shopGrid();
+  try { paintAds(); } catch (e) {}
   try { vidObserve(); } catch (e) {}
 }
 function shopGrid() {
@@ -1414,6 +1448,7 @@ document.addEventListener('click', e => {
   else if (t.dataset.vplay) { vPlay(+t.dataset.vplay); }
   else if (t.dataset.vdel) { const id = +t.dataset.vdel; delete RV[id]; const b2 = $('#vrt-' + id); if (b2) b2.innerHTML = vrateHtml(id); }
   else if (t.dataset.pay) { PAY = t.dataset.pay; store.set('pay', PAY); render(true); }
+  else if (t.dataset.adclick) { adHit(t.dataset.adclick, 'click'); }
   else if (t.dataset.ratep) { rateProduct(+t.dataset.ratep, +t.dataset.stars); }
   else if (t.dataset.reorder) { reorder(+t.dataset.reorder); }
   else if (t.dataset.recv) { confirmReceived(+t.dataset.recv, t); }
@@ -1452,7 +1487,7 @@ async function liveProducts() {
     PRODUCTS = rows.map(x => ({ id: x.id, name: x.name, detail: x.detail || '', until: x.offer_until ? +new Date(x.offer_until) : 0, price: (x.offer === true && x.offer_until && +new Date(x.offer_until) <= Date.now() && +x.old_price > 0) ? +x.old_price : (+x.price || 0), img: x.img || '', poster: (x.opts && typeof x.opts.poster === 'string' && /^https:\/\//.test(x.opts.poster)) ? x.opts.poster : '', video: (x.opts && typeof x.opts.video === 'string' && /^https:\/\//.test(x.opts.video)) ? x.opts.video : '', cat: normCat(x.cat), offer: x.offer === true, old: +x.old_price || 0, opts: (x.opts && Array.isArray(x.opts.choices) && x.opts.choices.length) ? { title: x.opts.title || 'الاختيار', choices: x.opts.choices.map(String) } : null, sizes: (x.opts && Array.isArray(x.opts.sizes) ? x.opts.sizes : []).map(z => ({ name: String((z && (z.name || z.n)) || '').trim(), price: +(z && (z.price || z.p)) || 0 })).filter(z => z.name && z.price > 0).length ? (x.opts.sizes.map(z => ({ name: String((z && (z.name || z.n)) || '').trim(), price: +(z && (z.price || z.p)) || 0 })).filter(z => z.name && z.price > 0)) : null, desc: (x.intro || (Array.isArray(x.pts) && x.pts.length)) ? { intro: x.intro || '', pts: Array.isArray(x.pts) ? x.pts : [] } : null }));
     PRODUCTS.forEach(p => { if (oldImg[p.id]) p.img = oldImg[p.id]; });
     pruneCart();
-    store.set('liveProducts', PRODUCTS); cartSync(1); loadRatings().then(() => { if (tab === 'shop') render(true); }); loadMyRatings();
+    store.set('liveProducts', PRODUCTS); cartSync(1); loadRatings().then(() => { if (tab === 'shop') render(true); }); loadMyRatings(); loadAds();
     applyPend();
     render(true);
     loadImgs();
