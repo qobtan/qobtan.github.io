@@ -633,7 +633,25 @@ async function drawPostImg(o) {
   c.fillText((o.line2 || 'توصيل داخل الفيوم — واتساب') + ' ' + (o.phone || '01028540358'), W / 2, fy + 104);
   return cv;
 }
-function postModal(url, name, blob) {
+function postText(o) {
+  const L = [];
+  L.push('🧴 ' + (o.name || ''));
+  if (o.detail) L.push(o.detail);
+  if (o.offer && o.old) L.push('🔥 عرض: كان ' + o.old + ' ج.م — دلوقتي ' + o.price + ' ج.م');
+  else if (o.price) L.push('💰 السعر: ' + o.price + ' ج.م');
+  (o.pts || []).forEach(p => L.push('✅ ' + p));
+  L.push('');
+  L.push('📞 اطلبه من تطبيق منظفات القبطان — توصيل لباب البيت في الفيوم');
+  L.push('🔗 https://qobtan.github.io');
+  L.push('');
+  L.push('#منظفات_القبطان #الفيوم #تنظيف #منظفات');
+  return L.join('\n');
+}
+function copyTxt(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(() => true).catch(() => false);
+  try { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return Promise.resolve(ok); } catch (e) { return Promise.resolve(false); }
+}
+function postModal(url, name, blob, text) {
   let m = document.getElementById('postmod');
   if (m) m.remove();
   m = document.createElement('div');
@@ -644,6 +662,15 @@ function postModal(url, name, blob) {
     + '<button type="button" id="postdl" style="background:#f5c945;color:#071b31;border:0;border-radius:14px;padding:14px 22px;font:800 16px inherit;font-family:inherit;cursor:pointer">نزّل الصورة</button>'
     + '<button type="button" id="postsh" style="background:#0b2a4a;color:#fff;border:2px solid #f5c945;border-radius:14px;padding:14px 22px;font:800 16px inherit;font-family:inherit;cursor:pointer">مشاركة</button>'
     + '<button type="button" id="postx" style="background:transparent;color:#c9d6e6;border:1px solid #4a5f75;border-radius:14px;padding:14px 22px;font:700 15px inherit;font-family:inherit;cursor:pointer">إغلاق</button>'
+    + '</div>'
+    + '<div style="width:96vw;max-width:560px;background:#0d2136;border:1px solid #2b4257;border-radius:16px;padding:12px">'
+    + '<div style="color:#f5c945;font-weight:800;font-size:14px;margin-bottom:6px">الكلام الجاهز للبوست — عدّله زي ما تحب</div>'
+    + '<textarea id="posttxt" rows="9" style="width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #2b4257;background:#08192a;color:#e8eef5;padding:10px;font:14px/1.7 inherit;font-family:inherit;resize:vertical">' + esc(text || '') + '</textarea>'
+    + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">'
+    + '<button type="button" id="postcopy" style="flex:1;background:#f5c945;color:#071b31;border:0;border-radius:12px;padding:12px;font:800 15px inherit;font-family:inherit;cursor:pointer">انسخ الكلام</button>'
+    + '<button type="button" id="postboth" style="flex:1;background:#0b2a4a;color:#fff;border:2px solid #f5c945;border-radius:12px;padding:12px;font:800 15px inherit;font-family:inherit;cursor:pointer">انسخ وانزل الصورة</button>'
+    + '</div>'
+    + '<div style="color:#8fa3b6;font-size:12px;margin-top:8px;line-height:1.7">فيسبوك بياخد الصورة لوحدها وقت المشاركة، فانسخ الكلام والصقه في البوست بعد ما تختار الصورة.</div>'
     + '</div>';
   document.body.appendChild(m);
   const close = () => { m.remove(); setTimeout(() => URL.revokeObjectURL(url), 500); };
@@ -659,6 +686,9 @@ function postModal(url, name, blob) {
       else dl();
     } catch (e) { if (e && e.name !== 'AbortError') dl(); }
   };
+  const txtEl = m.querySelector('#posttxt');
+  m.querySelector('#postcopy').onclick = async () => { const ok = await copyTxt(txtEl.value); toast(ok ? 'الكلام اتنسخ ✓ الصقه في البوست' : 'مش قادر أنسخ — حدد الكلام وانسخه بإيدك', !ok); };
+  m.querySelector('#postboth').onclick = async () => { const ok = await copyTxt(txtEl.value); if (!ok) { toast('مش قادر أنسخ الكلام', true); return; } dl(); };
   m.querySelector('#postx').onclick = close;
   m.addEventListener('click', e => { if (e.target === m) close(); });
 }
@@ -678,7 +708,7 @@ async function makePost(el) {
     const cv = await drawPostImg({ name: nm, price: pr, old: oldP, detail: dt, pts, img: src, offer: off, logo: 'logo.jpg' });
     const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
     if (!blob) throw new Error('no blob');
-    postModal(URL.createObjectURL(blob), nm, blob);
+    postModal(URL.createObjectURL(blob), nm, blob, postText({ name: nm, price: pr, old: oldP, detail: dt, pts, offer: off }));
   } catch (e) {
     toast('مش قادر أجهّز الصورة: ' + ((e && e.message) || ''), true);
   } finally {
@@ -984,13 +1014,16 @@ function renderToday() {
   const foot = document.getElementById('td_foot');
   if (foot) {
     const t = new Date().toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
-    foot.innerHTML = 'آخر تحديث ' + t + ' · بيتحدّث لوحده كل ٣٠ ثانية<br>الفلوس = إجمالي طلبات النهاردة من غير الملغي';
+    const stn = staleList(all).length;
+    foot.innerHTML = 'آخر تحديث ' + t + ' · بيتحدّث لوحده كل ٣٠ ثانية<br>الفلوس = إجمالي طلبات النهاردة من غير الملغي'
+      + (stn ? `<div style="margin-top:8px;color:#8a1c14;font-weight:800">⏰ ${stn} ${stn === 1 ? 'طلب واقف' : 'طلبات واقفة'} أكتر من ٢٤ ساعة — <button type="button" id="td_stale" style="background:none;border:0;color:#8a1c14;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0">دوس تشوفهم</button></div>` : '');
   }
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest && e.target.closest('#td_wait, #td_manual, #td_prods');
+  const t = e.target.closest && e.target.closest('#td_wait, #td_manual, #td_prods, #td_stale');
   if (!t) return;
+  if (t.id === 'td_stale') { OFIL = 'active'; showSec('orders'); if (ORDS && ORDS.length) renderOrders(); loadOrders(); return; }
   if (t.id === 'td_wait') {
     OFIL = 'new';
     showSec('orders');
@@ -1062,6 +1095,24 @@ let ORDS = [], OFIL = 'active';
 const OFILS = [['active', 'شغّالة'], ['new', 'جديد'], ['delivered', 'اتسلّم'], ['canceled', 'ملغي'], ['all', 'الكل']];
 const NEXT = { new: ['confirmed', '✅ تأكيد الطلب'], confirmed: ['shipping', '🚚 خرج للتوصيل'], shipping: ['delivered', '📦 تم التسليم'] };
 function ofilter(o) { return OFIL === 'all' ? true : OFIL === 'active' ? ['new', 'confirmed', 'shipping'].includes(o.status) : o.status === OFIL; }
+/* ===== ⏰ طلبات واقفة أكتر من ٢٤ ساعة ===== */
+const STALE_H = 24;
+const staleList = arr => (arr || []).filter(o => ['new', 'confirmed', 'shipping'].includes(o.status) && (Date.now() - new Date(o.created_at).getTime()) > STALE_H * 3600e3).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+const staleAge = o => { const h = Math.max(1, Math.floor((Date.now() - new Date(o.created_at).getTime()) / 3600e3)); return h >= 48 ? Math.floor(h / 24) + ' يوم' : h + ' ساعة'; };
+function staleCard(arr) {
+  const st = staleList(arr);
+  if (!st.length) return '';
+  return `<div class="pwarn" style="background:#fdecea;border-color:#f3b9b4;color:#8a1c14">
+    <b>⏰ ${st.length} ${st.length === 1 ? 'طلب واقف' : 'طلبات واقفة'} أكتر من ٢٤ ساعة</b>
+    <div class="hint2" style="color:#8a1c14;margin:4px 0 6px">محتاجين حركة منك. التنبيه بيقعد هنا لحد ما تتحرك فيهم — من غير إشعارات متكررة.</div>
+    ${st.map(o => `<button class="pli" type="button" data-stale="${o.id}"><span class="pn">#${esc(o.order_no || o.id)} · ${esc(o.customer_name)}<small>${esc(ST[o.status] || o.status)} · واقف من ${staleAge(o)} · ${+o.total} ج.م</small></span><i>‹</i></button>`).join('')}
+  </div>`;
+}
+document.addEventListener('click', e => {
+  const s = e.target.closest && e.target.closest('[data-stale]'); if (!s) return;
+  const go = () => { const el = document.querySelector('.oc[data-oid="' + s.dataset.stale + '"]'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.style.outline = '3px solid #f5c945'; setTimeout(() => { el.style.outline = ''; }, 2600); } };
+  if (!document.querySelector('.oc[data-oid="' + s.dataset.stale + '"]')) { OFIL = 'active'; if (ORDS && ORDS.length) renderOrders(); setTimeout(go, 60); } else go();
+});
 function renderOrders() {
   const box = $('#orders');
   const data = ORDS;
@@ -1071,7 +1122,7 @@ function renderOrders() {
   const chips = '<div class="ochips">' + OFILS.map(f => `<button type="button" class="ochip ${OFIL === f[0] ? 'on' : ''}" data-f="${f[0]}">${f[1]}<i>${cnt(f[0])}</i></button>`).join('') + '</div>';
   const list = data.filter(ofilter);
   const stats = '';
-  box.innerHTML = chips + (list.length ? list.map(o => {
+  box.innerHTML = staleCard(data) + chips + (list.length ? list.map(o => {
     const its = o.items || [];
     const qty = its.reduce((s, i) => s + (+i.qty || 0), 0);
     const first = its[0] ? esc(its[0].name) : '';
@@ -1354,7 +1405,7 @@ function packPlan(prods) {
   const need = {}, missing = [];
   (prods || []).forEach(t => {
     const items = packOf(t.id);
-    if (!items.length) { missing.push(t.name); return; }
+    if (!items.length) { if (t.expU >= 1) missing.push(t.name); return; }
     items.forEach(it => { const k = String(it.n || '').trim(); if (!k || !(+it.q > 0)) return; const u = need[k] || (need[k] = { n: k, q: 0 }); u.q += (+it.q) * t.expU; });
   });
   return { need: Object.values(need).sort((a, b) => b.q - a.q), missing };
@@ -1364,7 +1415,7 @@ function packCard(prods, matBal) {
   const balN = Object.keys(matBal || {}).map(k => ({ key: k, norm: fcNorm(k).join(' '), bal: matBal[k].buy - matBal[k].use }));
   const haveOf = n => { const nn = fcNorm(n).join(' '); const f = balN.find(x => x.norm === nn); return f ? f.bal : 0; };
   const rows = plan.need.map(it => {
-    const q = Math.ceil(it.q * 10) / 10, have = Math.round(haveOf(it.n) * 10) / 10, short = Math.max(0, Math.ceil(q - have));
+    const q = Math.ceil(it.q), have = Math.round(haveOf(it.n) * 10) / 10, short = Math.max(0, Math.ceil(q - have));
     return `<div class="crow" style="flex-wrap:wrap;gap:6px">
       <div class="cn" style="min-width:120px">${esc(it.n)}<small>محتاج ${q} · عندك ${have}</small></div>
       ${short > 0 ? `<button class="mbtn" type="button" data-pkbuy="${esc(it.n)}" data-q="${short}">اشتريت ${short}</button>` : '<b style="color:#137a3f">كفاية ✅</b>'}
@@ -1373,7 +1424,7 @@ function packCard(prods, matBal) {
   return `<div class="pcard"><b style="font-size:15px;color:#0b2a4a">🧾 قايمة التعبئة للأسبوع</b>
     <div class="hint2" style="margin:4px 0 8px">الزجاجات والاستيكرات والأكياس اللي هتحتاجها على التوقع — من غير السائل.</div>
     ${rows || '<div class="pempty" style="padding:10px 0">مفيش تعبئة مسجلة لمنتجات الأسبوع.</div>'}
-    ${plan.missing.length ? `<div class="pwarn" style="margin-top:10px">⚠️ ${plan.missing.length} منتج مش مسجل تعبئته: ${plan.missing.slice(0, 4).map(esc).join('، ')}${plan.missing.length > 4 ? ' وكمان' : ''}. القايمة فوق ناقصة لحد ما تسجله.</div>` : ''}
+    ${plan.missing.length ? `<div class="pwarn" style="margin-top:10px">⚠️ ${plan.missing.length} منتج متوقع أكتر من عبوة الأسبوع ده ومش مسجل تعبئته: ${plan.missing.slice(0, 4).map(esc).join('، ')}${plan.missing.length > 4 ? ' وكمان' : ''}. القايمة فوق ناقصة لحد ما تسجله.</div>` : ''}
     <button class="abtn sec" type="button" data-go="pack" style="margin-top:10px">📦 سجّل تعبئة المنتجات</button>
   </div>`;
 }
