@@ -511,7 +511,7 @@ function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); }
   const showTiles = !CATON && !q.trim() && !OFFONLY;
-  view.innerHTML = `${OFFONLY ? '<div class="sec" style="margin-top:8px"><span>🔥 العروض الشغالة</span><em>' + PRODUCTS.filter(offOn).length + ' عرض</em></div>' : ''}${showTiles ? tilesOnly() : catStrip()}<button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان — إيه أنسب حاجة ليك؟</button>
+  view.innerHTML = `${OFFONLY ? '<div class="sec" style="margin-top:8px"><span>🔥 العروض الشغالة</span><em>' + PRODUCTS.filter(offOn).length + ' عرض</em></div>' : ''}${showTiles ? tilesOnly() : catStrip()}<div class="askrow2"><button type="button" class="go ghost" data-ask="1" style="flex:1;margin:0"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان — إيه أنسب حاجة ليك؟</button>${vHas() ? '<button type="button" class="go micgo" data-mic="home" aria-label="اطلب بصوتك">🎤</button>' : ''}</div>
   ${wheelBanner()}${loyaltyCard()}
   ${showTiles ? tilesMore() : `<div class="grid" id="grid"></div><div id="empty"></div>`}
   ${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
@@ -874,10 +874,121 @@ function ordersView() {
     + '.askb b{color:#fff;font-size:13px;font-weight:800;line-height:1.35}'
     + '.askb span{color:#cfe0f0;font-size:12px}'
     + '.askb span b{color:#f5c945;font-size:14px}'
-    + '.askp .go{flex:0 0 auto;padding:9px 12px;font-size:13px;border-radius:12px}';
+    + '.askp .go{flex:0 0 auto;padding:9px 12px;font-size:13px;border-radius:12px}'
+    + '.askrow{display:flex;gap:6px;align-items:center;margin:10px 0}'
+    + '.askrow2{display:flex;gap:8px;align-items:stretch;margin:6px 0 8px}'
+    + '.micbtn{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1px solid #d8d2c4;background:#fff;font-size:19px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}'
+    + '.micbtn.rec{background:#ffe9e6;border-color:#e2574c;animation:micp 1.1s infinite}'
+    + '.micbtn.busy{opacity:.75}'
+    + '.micgo{flex:0 0 auto;padding:0 16px;font-size:19px;line-height:1}'
+    + '.vhint{margin:0 0 8px;font-size:12.5px;font-weight:800;color:#0b6b3a}'
+    + '@keyframes micp{0%{box-shadow:0 0 0 0 rgba(226,87,76,.5)}70%{box-shadow:0 0 0 9px rgba(226,87,76,0)}100%{box-shadow:0 0 0 0 rgba(226,87,76,0)}}';
   document.head.appendChild(st);
 })();
 
+/* ===== اطلب بصوتك (مايك) ===== */
+const VSR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const VREC = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+const VURL = SUPA_URL + '/functions/v1/voice-ask';
+let V = { rec: null, stream: null, chunks: [], mode: '', mime: '', on: false, text: '', timer: 0, tried: '' };
+function vHas() { return !!(VSR || VREC); }
+function vParts() { return { b: document.querySelector('[data-mic]'), h: document.getElementById('vhint'), i: document.getElementById('askq') }; }
+function vUi(s) {
+  const p = vParts();
+  V.on = (s === 'listen' || s === 'busy');
+  if (p.b) { p.b.classList.toggle('rec', s === 'listen'); p.b.classList.toggle('busy', s === 'busy'); p.b.textContent = (s === 'busy') ? '⏳' : '🎤'; }
+  if (p.h) { p.h.hidden = (s === 'idle'); p.h.textContent = s === 'listen' ? (V.mode === 'rec' ? 'بسمعك… اتكلم وبعدين دوس المايك تاني' : 'بسمعك… اتكلم') : (s === 'busy' ? 'بجيب الكلام…' : ''); }
+}
+function vSay(m) {
+  const p = vParts(); V.on = false;
+  if (p.b) { p.b.classList.remove('rec', 'busy'); p.b.textContent = '🎤'; }
+  if (p.h) { p.h.hidden = false; p.h.textContent = m; }
+}
+function vDead() { vSay('المايك مش شغال على جهازك، اكتب اللي محتاجه'); }
+function vStopStream() { try { if (V.stream) V.stream.getTracks().forEach(x => x.stop()); } catch (e) {} V.stream = null; }
+function vCancel() {
+  clearTimeout(V.timer); V.on = false;
+  try { if (V.rec && V.rec.state && V.rec.state !== 'inactive') { if (V.rec.abort) V.rec.abort(); else V.rec.stop(); } } catch (e) {}
+  vStopStream(); V.rec = null; V.chunks = []; V.mode = ''; V.text = '';
+}
+function vStop() {
+  clearTimeout(V.timer);
+  try { if (V.rec && V.rec.state !== 'inactive') V.rec.stop(); } catch (e) {}
+}
+function vGo() {
+  if (VSR) return vSr();
+  if (VREC) return vRec();
+  return vDead();
+}
+function vSend(t) {
+  const q = String(t || '').replace(/\s+/g, ' ').trim();
+  const p = vParts(); if (p.i) p.i.value = q;
+  V.rec = null; V.on = false;
+  if (!q) return vSay('مسمعتش حاجة — دوس المايك تاني أو اكتب اللي محتاجه');
+  askSubmit(q);
+}
+function vSr() {
+  let r;
+  try { r = new VSR(); } catch (e) { return vDead(); }
+  V.mode = 'sr'; V.text = ''; V.rec = r;
+  r.lang = 'ar-EG'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  let done = false;
+  r.onstart = () => vUi('listen');
+  r.onresult = e => {
+    let it = '', f = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) f += t; else it += t; }
+    if (f) V.text = (V.text + ' ' + f).trim();
+    const p = vParts(); if (p.i) p.i.value = (V.text + ' ' + it).trim();
+  };
+  r.onerror = e => {
+    done = true; V.rec = null;
+    const er = (e && e.error) || '';
+    if ((er === 'not-allowed' || er === 'service-not-allowed' || er === 'network') && VREC && V.tried !== 'rec') { V.tried = 'rec'; return vRec(); }
+    if (er === 'no-speech') return vSay('مسمعتش حاجة — دوس المايك تاني أو اكتب اللي محتاجه');
+    if (er === 'aborted') { vUi('idle'); return; }
+    return vDead();
+  };
+  r.onend = () => {
+    V.rec = null; if (done) return; done = true;
+    const t = (V.text || '').trim();
+    if (t) return vSend(t);
+    return vSay('مسمعتش حاجة — دوس المايك تاني أو اكتب اللي محتاجه');
+  };
+  try { r.start(); vUi('listen'); } catch (e) { vDead(); }
+}
+function vRec() {
+  V.mode = 'rec'; V.text = ''; V.chunks = [];
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(st => {
+    V.stream = st;
+    let mime = '';
+    const cands = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'];
+    for (const m of cands) { try { if (window.MediaRecorder.isTypeSupported(m)) { mime = m; break; } } catch (e) {} }
+    V.mime = mime;
+    let rec = null;
+    try { rec = mime ? new MediaRecorder(st, { mimeType: mime, audioBitsPerSecond: 32000 }) : new MediaRecorder(st); } catch (e) { rec = null; }
+    if (!rec) { vStopStream(); return vDead(); }
+    V.rec = rec;
+    rec.ondataavailable = e => { if (e.data && e.data.size) V.chunks.push(e.data); };
+    rec.onstop = () => { vStopStream(); vUp(); };
+    try { rec.start(); } catch (e) { vStopStream(); return vDead(); }
+    vUi('listen');
+    V.timer = setTimeout(() => { try { if (V.rec && V.rec.state !== 'inactive') V.rec.stop(); } catch (e) {} }, 20000);
+  }).catch(() => vDead());
+}
+async function vUp() {
+  vUi('busy');
+  try {
+    const blob = new Blob(V.chunks, { type: V.mime || 'audio/webm' });
+    if (!blob.size) return vSay('مسمعتش حاجة — دوس المايك تاني أو اكتب اللي محتاجه');
+    const b64 = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result || '').split(',')[1] || ''); fr.onerror = () => res(''); fr.readAsDataURL(blob); });
+    if (!b64) return vDead();
+    const r = await fetch(VURL, { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ audio: b64, mime: V.mime || 'audio/webm' }) });
+    const d = await r.json().catch(() => null);
+    const t = d && d.text ? String(d.text).trim() : '';
+    if (!r.ok || !t) return vSay('مقدرتش أسمعك — اكتب اللي محتاجه');
+    return vSend(t);
+  } catch (e) { return vSay('مقدرتش أسمعك — اكتب اللي محتاجه'); }
+}
 let ASKT = null;
 const ARN = t => String(t || '')
   .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
@@ -976,8 +1087,8 @@ function askCard(p) {
 function askView() {
   const st = ASKT || { q: '', ans: null };
   let h = '<button class="back" data-back="1">› رجوع للمنتجات</button><div class="sec"><span><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان</span></div>';
-  h += '<div class="note">اسألني عن أي حاجة في المنظفات أو العطور وأنا أرشحلك من منتجاتنا بس.</div>';
-  h += '<div style="display:flex;gap:6px;margin:10px 0"><input id="askq" type="text" placeholder="مثال: إيه أنسب صابون للمواعين؟" value="' + esc(st.q) + '" style="flex:1;padding:11px;border-radius:12px;border:1px solid #d8d2c4;font-family:inherit;font-size:14px"><button type="button" class="go" data-askgo="1">اسأل</button></div>';
+  h += '<div class="note">اسألني عن أي حاجة في المنظفات أو العطور وأنا أرشحلك من منتجاتنا بس.' + (vHas() ? ' أو دوس 🎤 واتكلم.' : '') + '</div>';
+  h += '<div class="askrow"><input id="askq" type="text" placeholder="مثال: إيه أنسب صابون للمواعين؟" value="' + esc(st.q) + '" style="flex:1;min-width:0;padding:11px;border-radius:12px;border:1px solid #d8d2c4;font-family:inherit;font-size:14px"><button type="button" class="go" data-askgo="1">اسأل</button>' + (vHas() ? '<button type="button" class="micbtn" data-mic="ask" aria-label="اطلب بصوتك" title="اطلب بصوتك">🎤</button>' : '') + '</div>' + (vHas() ? '<div class="vhint" id="vhint" hidden></div>' : '');
   if (st.ai) h += '<div class="note" style="opacity:.65">⏳ بيفكر شوية…</div>';
   if (st.ans) {
     if (st.ans.kind === 'ok') h += '<div class="empty" style="text-align:right">' + (st.ans.text ? esc(st.ans.text) : 'أقرب حاجة لسؤالك:') + '</div>' + st.ans.items.map(askCard).join('');
@@ -985,6 +1096,22 @@ function askView() {
     else h += '<div class="empty">' + esc(st.ans.text) + '</div>';
   }
   view.innerHTML = h;
+}
+function askSubmit(q) {
+  q = String(q || '');
+  if (!q.trim()) { ASKT = { q: '', ans: { kind: 'ask', text: 'اكتب سؤالك وأنا أرشحلك من منتجاتنا.' } }; if (tab === 'ask') render(true); return; }
+  ASKT = { q: q, ans: askAnswer(q), ai: 1 }; render(true);
+  const my = ++AIB;
+  aiAsk(q).then(d => {
+    if (my !== AIB || !d) { if (ASKT && ASKT.ai) { ASKT.ai = 0; if (tab === 'ask') render(true); } return; }
+    let ans;
+    if (/^HANDOFF/i.test(String(d.answer).trim())) ans = { kind: 'wa', text: 'الحالة دي محتاجة القبطان بنفسه — اضغط واتساب وأنا أجهزلك الرسالة.' };
+    else {
+      const items = (d.ids || []).map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean).slice(0, 2);
+      ans = items.length ? { kind: 'ok', items: items, text: d.answer } : { kind: 'text', text: d.answer };
+    }
+    ASKT = { q: q, ans: ans }; if (tab === 'ask') render(true);
+  });
 }
 function render(keepScroll) { badge(); syncRevTab(); document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); const y = scrollY; if (det !== null && tab === 'shop') detailView(PRODUCTS.find(p => p.id === det)); else tab === 'shop' ? shop() : tab === 'ask' ? askView() : tab === 'reviews' ? reviewsView() : tab === 'orders' ? ordersView() : tab === 'invite' ? inviteView() : (cartView(), loadCredit()); if (keepScroll) scrollTo(0, y); try { vidObserve(); } catch (e) {} }
 async function placeOrder(btn) {
@@ -1028,7 +1155,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button');
   if (!t) { const vd = e.target.closest('video[data-dvid]'); if (vd) { if (vd.paused) { const q = vd.play(); if (q && q.catch) q.catch(() => {}); } else vd.pause(); return; } const c = e.target.closest('[data-open]'); if (c) openP(+c.dataset.open); return; }
   if (t.dataset.vsnd) { toggleVidSound(t); return; }
-  if (t.dataset.back) { if (history.state && history.state.d) history.back(); else closeP(); }
+  if (t.dataset.back) { vCancel(); if (history.state && history.state.d) history.back(); else closeP(); }
   else if (t.dataset.offjump) { const p = PRODUCTS.filter(offOn)[0]; if (!p) return; const oc = normCat(p.cat); if (oc !== CAT) { CAT = oc; document.querySelectorAll('#cats .cat').forEach(x => x.classList.toggle('on', x.dataset.cat === CAT)); } if (q) { q = ''; const qi = $('#q'); if (qi) qi.value = ''; } openP(p.id); }
   else if (t.dataset.share) { shareProduct(PRODUCTS.find(x => x.id === +t.dataset.share)); }
   else if (t.dataset.star) { const id = +t.dataset.oid, n = +t.dataset.star; RATE[id] = n; document.querySelectorAll('.star[data-oid="' + id + '"]').forEach(b => b.classList.toggle('on', +b.dataset.star <= n)); }
@@ -1039,25 +1166,17 @@ document.addEventListener('click', e => {
   else if (t.dataset.ratep) { rateProduct(+t.dataset.ratep, +t.dataset.stars); }
   else if (t.dataset.reorder) { reorder(+t.dataset.reorder); }
   else if (t.dataset.recv) { confirmReceived(+t.dataset.recv, t); }
-  else if (t.dataset.ask) { ASKT = { q: '', ans: null }; tab = 'ask'; render(); scrollTo(0, 0); }
-  else if (t.dataset.askgo) {
-    const q = ($('#askq') || {}).value || '';
-    ASKT = { q: q, ans: askAnswer(q), ai: 1 }; render(true);
-    const my = ++AIB;
-    aiAsk(q).then(d => {
-      if (my !== AIB || !d) { if (ASKT && ASKT.ai) { ASKT.ai = 0; if (tab === 'ask') render(true); } return; }
-      let ans;
-      if (/^HANDOFF/i.test(String(d.answer).trim())) ans = { kind: 'wa', text: 'الحالة دي محتاجة القبطان بنفسه — اضغط واتساب وأنا أجهزلك الرسالة.' };
-      else {
-        const items = (d.ids || []).map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean).slice(0, 2);
-        ans = items.length ? { kind: 'ok', items: items, text: d.answer } : { kind: 'text', text: d.answer };
-      }
-      ASKT = { q: q, ans: ans }; if (tab === 'ask') render(true);
-    });
+  else if (t.dataset.ask) { vCancel(); ASKT = { q: '', ans: null }; tab = 'ask'; render(); scrollTo(0, 0); }
+  else if (t.dataset.askgo) { askSubmit(($('#askq') || {}).value || ''); }
+  else if (t.dataset.mic) {
+    if (V.on) { vStop(); return; }
+    if (t.dataset.mic === 'home') { vCancel(); ASKT = { q: '', ans: null }; tab = 'ask'; render(); scrollTo(0, 0); vGo(); return; }
+    vGo();
+    return;
   }
   else if (t.dataset.askadd) { const p = PRODUCTS.find(x => x.id === +t.dataset.askadd); if (p) { if (!sellable(p)) { note('المنتج ده غير متاح حاليًا'); } else if (hasSz(p) || p.opts) { note('اختار ' + (hasSz(p) ? 'الحجم' : p.opts.title) + ' الأول'); openP(p.id); } else { change('' + p.id, 1); t.textContent = 'اتضاف ✓'; } } }
   else if (t.dataset.copy) { try { navigator.clipboard.writeText(t.dataset.copy); t.textContent = 'اتنسخ ✓'; } catch (e) { t.textContent = t.dataset.copy; } }
-  else if (t.dataset.tab) { det = null; JUST = null; tab = t.dataset.tab; render(); scrollTo(0, 0); if (tab === 'orders') loadMyOrders(); }
+  else if (t.dataset.tab) { vCancel(); det = null; JUST = null; tab = t.dataset.tab; render(); scrollTo(0, 0); if (tab === 'orders') loadMyOrders(); }
   else if (t.dataset.open) openP(+t.dataset.open);
   else if (t.dataset.sel) { SEL = t.dataset.sel; render(true); }
   else if (t.dataset.add) change(t.dataset.add, 1);
