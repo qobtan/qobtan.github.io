@@ -1626,9 +1626,10 @@ function inviteView() {
   else if (INV === null) { h += '<div class="hint">بنحضّر كودك...</div>'; loadInvite(); }
   else if (INV === false) h += '<div class="hint">مفيش اتصال دلوقتي. جرّب تاني.</div><button class="go" id="inv-retry" type="button">إعادة المحاولة</button>';
   else {
+    const INVPRG = (+INV.spins || 0) > 0 ? 3 : Math.max(0, Math.min(3, +(INV.progress) || 0));
     h += '<div class="invc"><small>كودك</small><b dir="ltr">' + esc(INV.code) + '</b><button type="button" class="vfcopy" data-copy="' + esc(INV.code) + '">نسخ</button></div>'
       + '<a class="wa" id="inv-wa" href="https://wa.me/?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">ابعت الدعوة على واتساب</a>'
-      + '<div class="invp"><div class="invpt">تقدّمك للفة الجاية: <b>' + (INV.progress || 0) + ' من 3</b></div><div class="invbar"><i style="width:' + Math.round((INV.progress || 0) / 3 * 100) + '%"></i></div><div class="invleft' + ((+INV.spins || 0) > 0 ? ' ok' : '') + '">' + invLeftText((+INV.spins || 0) > 0 ? 3 : (INV.progress || 0)) + '</div></div>' + inviteWheel()
+      + '<div class="invp"><div class="invpt">تقدّمك للفة الجاية: <b>' + INVPRG + ' من 3</b></div><div class="invbar"><i style="width:' + Math.round(INVPRG / 3 * 100) + '%"></i></div><div class="invleft' + ((+INV.spins || 0) > 0 ? ' ok' : '') + '">' + invLeftText(INVPRG) + '</div></div>' + inviteWheel()
       + '<div class="invs"><div><b>' + INV.invited + '</b><span>صحاب طلبوا بكودك</span></div><div><b>' + INV.delivered + '</b><span>طلباتهم اتسلمت</span></div><div><b>' + (+INV.spins || 0) + '</b><span>لفة متاحة</span></div></div>'
       + '<div class="note">كل صديق بيتحسب لما أول أوردر ليه يتسلم. مينفعش تستخدم كودك لنفسك، وكل صديق ليه مرة واحدة بس.</div>';
   }
