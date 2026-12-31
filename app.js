@@ -14,6 +14,7 @@ let CAT = 'منظفات';
 const CATS = [['منظفات', 'منظفات 🧴'], ['عطور', 'عطور وبخور 🪔'], ['شخصية', 'العناية الشخصية 🧼']];
 const normCat = v => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return s === 'عطور' ? 'عطور' : s === 'شخصية' ? 'شخصية' : 'منظفات'; };
 let tab = /tab=orders/.test(location.search) ? 'orders' : 'shop', q = '', det = null;
+let OFFONLY = /[?&]offers=1/.test(location.search);
 let PEND = (function () { const m = /[?&]p=(\d+)/.exec(location.search); return m ? +m[1] : 0; })();
 if (PEND) { try { history.replaceState({ root: 1 }, '', location.pathname); } catch (e) {} }
 function applyPend() { if (!PEND) return false; if (!PRODUCTS.some(p => p.id === PEND)) return false; det = PEND; PEND = 0; return true; }
@@ -509,21 +510,21 @@ function catStrip(){
 function shop() {
   if (!WHEELLOADED) { WHEELLOADED = true; loadWheelState(); }
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); }
-  const showTiles = !CATON && !q.trim();
-  view.innerHTML = `${showTiles ? tilesOnly() : catStrip()}<button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان — إيه أنسب حاجة ليك؟</button>
+  const showTiles = !CATON && !q.trim() && !OFFONLY;
+  view.innerHTML = `${OFFONLY ? '<div class="sec" style="margin-top:8px"><span>🔥 العروض الشغالة</span><em>' + PRODUCTS.filter(offOn).length + ' عرض</em></div>' : ''}${showTiles ? tilesOnly() : catStrip()}<button type="button" class="go ghost" data-ask="1" style="width:100%;margin:6px 0 8px"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg> اسأل القبطان — إيه أنسب حاجة ليك؟</button>
   ${wheelBanner()}${loyaltyCard()}
   ${showTiles ? tilesMore() : `<div class="grid" id="grid"></div><div id="empty"></div>`}
   ${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
   const qi = $('#q');
   if (qi) qi.addEventListener('input', e => { q = e.target.value; shop(); const n = $('#q'); if (n) { n.focus(); n.setSelectionRange(q.length, q.length); } });
-  view.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => { const was = CATON; CAT = b.dataset.cat; CATON = true; q = ''; try { if (was) history.replaceState({ c: CAT }, ''); else history.pushState({ c: CAT }, ''); } catch (e) {} shop(); }));
-  const bk = view.querySelector('[data-back]'); if (bk) bk.addEventListener('click', () => { CATON = false; shop(); });
+  view.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => { OFFONLY = false; const was = CATON; CAT = b.dataset.cat; CATON = true; q = ''; try { if (was) history.replaceState({ c: CAT }, ''); else history.pushState({ c: CAT }, ''); } catch (e) {} shop(); }));
+  const bk = view.querySelector('[data-back]'); if (bk) bk.addEventListener('click', () => { CATON = false; OFFONLY = false; shop(); });
   if (showTiles) { const g = $('#grid'); if (g) { const list = PRODUCTS.filter(p => normCat(p.cat) === 'منظفات'); g.innerHTML = list.map(cardHtml).join(''); const em = $('#empty'); if (em) em.innerHTML = list.length ? '' : '<div class="empty">مفيش منتجات في القسم ده لسه</div>'; } }
   else shopGrid();
   try { vidObserve(); } catch (e) {}
 }
 function shopGrid() {
-  const list = PRODUCTS.filter(p => (CAT === 'الكل' || normCat(p.cat) === CAT) && (!q.trim() || p.name.includes(q.trim())));
+  const list = PRODUCTS.filter(p => (OFFONLY ? offOn(p) : (CAT === 'الكل' || normCat(p.cat) === CAT)) && (!q.trim() || p.name.includes(q.trim())));
   $('#grid').innerHTML = list.map(cardHtml).join('');
   const ce = $('#cnt'); if (ce) ce.textContent = list.length + ' منتج';
   const em = $('#empty'); if (em) em.innerHTML = list.length ? '' : '<div class="empty">' + (q.trim() ? 'مفيش منتج بالاسم ده' : 'مفيش منتجات في القسم ده لسه') + '</div>';
@@ -840,7 +841,7 @@ function invBtn(o) {
   const ref = (MYO || []).filter(x => x.id === o.id)[0];
   const tk = ref && ref.token ? ref.token : '';
   if (!tk) return '';
-  return '<a class="go ghost" href="invoice.html?id=' + o.id + '&t=' + tk + '" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;width:100%;margin-top:8px">🧾 تحميل الفاتورة</a>';
+  return '<a class="go ghost" href="invoice.html?id=' + o.id + '&t=' + tk + '" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;width:100%;margin-top:8px">🧾 فاتورة PDF</a>';
 }
 function ordersView() {
   let h = loyaltyCard();
@@ -1393,8 +1394,18 @@ const VREC = {
   const rpcC = async (fn, b) => { const r = await fetch(SUPA_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ p_phone: (store.get('reg', {}) || {}).phone, p_did: localStorage.getItem('did') || '' }, b)) }); let d = null; try { d = await r.json(); } catch (e) {} if (!r.ok) throw new Error((d && d.message) || 'x'); return d; };
   let box = null, timer = null, last = '';
   const hm = s => new Date(s).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
-  const draw = L => { const key = JSON.stringify(L.map(x => x.id)); if (key === last) return; last = key; const m = box.querySelector('#ch-list'); const atEnd = m.scrollHeight - m.scrollTop - m.clientHeight < 80; const prevTop = m.scrollTop; m.innerHTML = L.length ? L.map(x => '<div class="cm ' + (x.s === 'c' ? 'me' : 'ad') + '">' + (VREC.btn(x) || IMGF(x) || '<span>' + esc(x.b) + '</span>') + '<i>' + hm(x.t) + (x.s === 'c' ? '<b class="tk">✓✓</b>' : '') + '</i></div>').join('') : '<div class="cm0">ابعتلنا رسالتك وهنرد عليك هنا 🎧</div>'; if (atEnd || m.dataset.f !== '1') { m.scrollTop = m.scrollHeight; m.dataset.f = '1'; } else { m.scrollTop = prevTop; } };
+  const draw = L => { const key = JSON.stringify(L.map(x => x.id)); if (key === last) return; last = key; const m = box.querySelector('#ch-list'); const atEnd = m.scrollHeight - m.scrollTop - m.clientHeight < 80; const prevTop = m.scrollTop; m.innerHTML = L.length ? L.map(x => '<div class="cm ' + (x.s === 'c' ? 'me' : 'ad') + '">' + (x.a ? '<b style="display:block;font-size:10.5px;color:#8aa4bd;font-weight:700;margin-bottom:2px">🤖 مساعد القبطان</b>' : '') + (VREC.btn(x) || IMGF(x) || '<span>' + esc(x.b) + '</span>') + '<i>' + hm(x.t) + (x.s === 'c' ? '<b class="tk">✓✓</b>' : '') + '</i></div>').join('') : '<div class="cm0">ابعتلنا رسالتك وهنرد عليك هنا 🎧<br><small style="opacity:.65;font-size:11.5px">مساعد القبطان بيرد على الأسئلة السريعة، والقبطان بنفسه بيرد على أي حاجة تانية.</small></div>'; if (atEnd || m.dataset.f !== '1') { m.scrollTop = m.scrollHeight; m.dataset.f = '1'; } else { m.scrollTop = prevTop; } };
   const pull = async () => { try { draw(await rpcC('chat_get', {})); } catch (e) { if (/not allowed/.test(e.message)) box.querySelector('#ch-list').innerHTML = '<div class="cm0">مش قادر أفتح المحادثة من الجهاز ده. كلم خدمة العملاء على واتساب.</div>'; } };
+  const pingSoon = () => {
+    try {
+      const l = box && box.querySelector('#ch-list');
+      if (l) { const ty = document.createElement('div'); ty.className = 'cm ad'; ty.id = 'ch-typ'; ty.innerHTML = '<span style="opacity:.7">مساعد القبطان بيكتب…</span>'; l.appendChild(ty); l.scrollTop = l.scrollHeight; setTimeout(() => { const t2 = document.getElementById('ch-typ'); if (t2) t2.remove(); }, 75000); }
+      const reg = store.get('reg', {}) || {};
+      if (!reg.phone) return;
+      const go = () => { try { fetch(SUPA_URL + '/functions/v1/cs-bot', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'ping', phone: reg.phone, did: localStorage.getItem('did') || '' }) }).then(() => setTimeout(pull, 1500)).catch(() => {}); } catch (e) {} };
+      setTimeout(go, 14000);
+    } catch (e) {}
+  };
   window.openChat = () => {
     if (!(store.get('reg', null))) return; last = '';
     box = document.createElement('div'); box.id = 'chat';
@@ -1402,7 +1413,7 @@ const VREC = {
     document.body.appendChild(box); document.body.style.overflow = 'hidden';
     const close = () => { clearInterval(timer); if (typeof rc !== 'undefined' && rc) rc.cancel(); box.querySelectorAll('.vp').forEach(b => { if (b._a) b._a.pause(); }); box.remove(); document.body.style.overflow = ''; box = null; };
     box.querySelector('#ch-x').onclick = close;
-    const send = async () => { const t = box.querySelector('#ch-t'), v = t.value.trim(); if (!v) return; const b = box.querySelector('#ch-s'); b.disabled = true; try { await rpcC('chat_send', { p_body: v }); t.value = ''; await pull(); } catch (e) { alert(/too many/.test(e.message) ? 'رسايل كتير. استنى شوية.' : /not allowed/.test(e.message) ? 'مش قادر أبعت من الجهاز ده.' : 'مفيش اتصال، جرّب تاني'); } b.disabled = false; };
+    const send = async () => { const t = box.querySelector('#ch-t'), v = t.value.trim(); if (!v) return; const b = box.querySelector('#ch-s'); b.disabled = true; try { await rpcC('chat_send', { p_body: v }); t.value = ''; await pull(); pingSoon(); } catch (e) { alert(/too many/.test(e.message) ? 'رسايل كتير. استنى شوية.' : /not allowed/.test(e.message) ? 'مش قادر أبعت من الجهاز ده.' : 'مفيش اتصال، جرّب تاني'); } b.disabled = false; };
     box.querySelector('#ch-s').onclick = send;
     box.querySelector('#ch-t').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
 

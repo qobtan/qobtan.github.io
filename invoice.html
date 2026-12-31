@@ -73,7 +73,8 @@ const q=new URLSearchParams(location.search);const DEMO=q.get('demo')==='1';
     <div class="low"><div class="qr"><img src="qr.svg" alt="">واتساب<br>القبطان</div><div class="tot"><div><span>إجمالي المنتجات</span><b>${money(sub)}</b></div><div><span>خدمة التوصيل</span><b>${money(fee)}</b></div><div class="g"><span>الإجمالي المطلوب</span><span>${money(+o.total)}</span></div></div></div>
     ${slotTxt?`<div class="pay"><span>ميعاد التوصيل</span><b>${esc(slotTxt)}</b></div>`:""}<div class="pay"><span>طريقة الدفع</span><b>${pay}</b></div>
     </div><div class="ft">شكراً لثقتك بنا<b>منظفات القبطان</b><div class="c">WhatsApp: 01028540358</div><small>نظافة .. ثقة .. جودة</small></div></div>
-    <div class="btns"><button type="button" id="bk" style="background:#071c35;color:#f5c945;flex:.6">← رجوع</button><button type="button" id="pr">🖨️ طباعة / PDF</button><button type="button" id="im">🖼️ حفظ كصورة</button></div>`;
+    <div class="btns"><button type="button" id="pdf" style="background:#0f7b3f;color:#fff;flex:1.15">⬇️ تحميل PDF</button><button type="button" id="pr">🖨️ طباعة</button><button type="button" id="im">🖼️ حفظ كصورة</button></div>
+    <div class="btns"><button type="button" id="bk" style="background:#071c35;color:#f5c945;flex:1">← رجوع</button></div>`;
     document.title=NO+' - منظفات القبطان';
     document.getElementById('im').onclick=async()=>{const b=document.getElementById('im');b.textContent='بيجهّز...';try{if(!window.html2canvas){await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s);});}
       const cv=await html2canvas(document.querySelector('.inv'),{scale:3,backgroundColor:'#ffffff',useCORS:true});const data=cv.toDataURL('image/png');const fn=NO+'.png';
@@ -83,6 +84,48 @@ const q=new URLSearchParams(location.search);const DEMO=q.get('demo')==='1';
       const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(7,28,53,.96);z-index:99;overflow:auto;padding:14px;text-align:center;color:#f5c945;font-family:inherit';
       ov.innerHTML='<p style="margin:6px 0 10px;font-weight:700">اضغط مطولاً على الصورة واختار "حفظ الصورة" أو خد سكرين شوت</p><img src="'+data+'" style="width:100%;max-width:560px;border-radius:8px"><br><a href="'+data+'" download="'+fn+'" style="display:inline-block;margin:12px 6px;background:#f5c945;color:#0b2a4a;padding:12px 20px;border-radius:12px;font-weight:800;text-decoration:none">⬇️ تحميل</a><button style="background:#fff;border:0;border-radius:12px;padding:12px 20px;font-weight:800;font-family:inherit" id="cl">إغلاق</button>';
       document.body.appendChild(ov);ov.querySelector('#cl').onclick=()=>ov.remove();b.textContent='🖼️ حفظ كصورة';}catch(e){b.textContent='مش اشتغلت، استخدم طباعة / PDF';}};
+    var PDFN=NO;
+    function ld(src){return new Promise(function(ok,no){var s2=document.createElement('script');s2.src=src;s2.onload=ok;s2.onerror=no;document.head.appendChild(s2);});}
+    async function buildPdf(){
+      if(!window.html2canvas) await ld('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
+      if(!(window.jspdf&&window.jspdf.jsPDF)) await ld('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+      var el=document.querySelector('.inv');
+      var cv=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true});
+      var jsPDF=window.jspdf.jsPDF;
+      var pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
+      var pw=210,ph=297,m=6,iw=pw-m*2,ih=cv.height*(iw/cv.width);
+      var pxPerMm=cv.width/iw, sy=0, rest=ih, first=true;
+      while(rest>0.5){
+        var sliceH=Math.min(rest,ph-m*2);
+        var c2=document.createElement('canvas');
+        c2.width=cv.width; c2.height=Math.max(1,Math.round(sliceH*pxPerMm));
+        var cx=c2.getContext('2d'); cx.fillStyle='#ffffff'; cx.fillRect(0,0,c2.width,c2.height);
+        cx.drawImage(cv,0,Math.round(sy),cv.width,c2.height,0,0,cv.width,c2.height);
+        if(!first) pdf.addPage();
+        pdf.addImage(c2.toDataURL('image/jpeg',0.92),'JPEG',m,m,iw,sliceH);
+        first=false; rest-=sliceH; sy+=c2.height;
+      }
+      return pdf.output('blob');
+    }
+    window.__pdfb64=async function(){ var b=await buildPdf(); return await new Promise(function(ok){var fr=new FileReader();fr.onload=function(){ok(String(fr.result).split(',')[1]);};fr.readAsDataURL(b);}); };
+    document.getElementById('pdf').onclick=async function(){
+      var b=document.getElementById('pdf'), t0=b.textContent;
+      b.disabled=true; b.textContent='بيجهّز الـPDF...';
+      try{
+        var blob=await buildPdf();
+        var fn=PDFN+'.pdf';
+        try{ if(window.AndroidFCM&&AndroidFCM.savePdf){ var b64=await new Promise(function(ok){var fr=new FileReader();fr.onload=function(){ok(String(fr.result).split(',')[1]);};fr.readAsDataURL(blob);}); if(AndroidFCM.savePdf(b64,fn)){ b.textContent='✅ اتحفظت في التنزيلات'; setTimeout(function(){b.textContent=t0;b.disabled=false;},3500); return; } } }catch(e){}
+        try{ var f=new File([blob],fn,{type:'application/pdf'});
+          if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:PDFN}); b.textContent='✅ تم'; setTimeout(function(){b.textContent=t0;b.disabled=false;},2500); return; }
+        }catch(e){ if(e&&e.name==='AbortError'){ b.textContent=t0; b.disabled=false; return; } }
+        var u=URL.createObjectURL(blob);
+        var a=document.createElement('a'); a.href=u; a.download=fn; a.rel='noopener';
+        document.body.appendChild(a); a.click(); a.remove();
+        b.textContent='✅ اتنزّلت';
+        setTimeout(function(){ b.textContent=t0; b.disabled=false; },3000);
+        setTimeout(function(){ try{ URL.revokeObjectURL(u); }catch(e){} },60000);
+      }catch(e){ b.textContent='مش اشتغلت، جرّب طباعة'; b.disabled=false; }
+    };
     document.getElementById('bk').onclick=function(){history.length>1?history.back():(location.href='admin.html')};
     document.getElementById('pr').onclick=()=>{try{if(window.AndroidFCM&&AndroidFCM.print){AndroidFCM.print();return;}}catch(e){}window.print();};
   }catch(e){app.innerHTML='<div class="msg">مشكلة في الاتصال — جرّب تاني.</div>';}

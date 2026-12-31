@@ -558,12 +558,36 @@ html,body{overscroll-behavior-y:contain}
       <b style="font-size:14px;color:inherit">🤖 المساعد الذكي (Gemini)</b>
       <div class="hint2">المفتاح محفوظ على السيرفر ومش بيظهر هنا خالص. دوس «اختبار» عشان تتأكد إنه شغال.</div>
       <label style="display:flex;align-items:center;gap:8px;margin:10px 0"><input type="checkbox" id="ar_on" style="width:20px;height:20px"><span>الرد التلقائي في شات خدمة العملاء شغال</span></label>
-      <div class="hint2">بيرد لوحده بعد ٣ دقايق، مرة واحدة لكل محادثة، مش بيرد على رسايلك، ومش بيرد من ١٢ بالليل لـ ٨ الصبح.</div>
+      <div class="hint2">البوت بيرد على أسئلة العميل من بيانات المتجر الحقيقية (منتجات وأسعار وتوصيل ومواعيد وحالة طلبه)، وبيسيب الحاجات اللي محتاجة تدخل منك. بيقف على طول لما ترد انت أو تفتح المحادثة، وبيرد ٣ مرات كتير في اليوم لنفس العميل.</div>
+      <div class="hint2">البوت يستنى كام ثانية قبل ما يرد؟ (١٠–٣٠٠)</div>
+      <input type="number" id="ar_delay" inputmode="numeric" min="10" max="300" style="width:100%;margin:6px 0 10px;font-size:16px">
       <button class="abtn" id="savear" type="button">حفظ إعداد الرد التلقائي</button>
       <div class="msg" id="armsg"></div>
-      <button class="abtn" id="aitest" type="button">اختبار المساعد</button>
+      <div class="hint2" id="ar_status"></div>
+      <div class="hint2">جرّب البوت على أي سؤال قبل ما تسيبه للعملاء:</div>
+      <input type="text" id="aiq" placeholder="مثال: التوصيل بكام لحد السلخانة؟" style="width:100%;margin:6px 0 8px;font-size:16px">
+      <button class="abtn" id="aitest2" type="button">🤖 جرّب رد البوت</button>
       <div class="msg" id="aimsg"></div>
-      <div class="hint2">لو المفتاح مش موجود أو الحد اليومي خلص، المساعد بيرجع للنسخة البسيطة أوتوماتيك من غير أي خطأ للعميل.</div>
+      <button class="abtn" id="aitest" type="button">اختبار الاتصال بالمساعد</button>
+      <div class="msg" id="aimsg2"></div>
+      <div class="hint2">لو المفتاح مش موجود أو الحد اليومي خلص، المساعد بيرجع لرد بسيط أوتوماتيك من غير أي خطأ للعميل.</div>
+    </div>
+    <div class="pcard">
+      <b style="font-size:14px;color:inherit">📣 إشعار جماعي لكل العملاء</b>
+      <div class="hint2">اكتب عنوان ورسالة قصيرة، اختار الإشعار يفتح على إيه، وابعت. الإشعار بيوصل لكل جهاز عليه التطبيق، وبيتحسبلك عدد اللي وصلهم.</div>
+      <input type="text" id="bc_title" maxlength="80" placeholder="عنوان الإشعار" style="width:100%;margin:10px 0 8px;font-size:16px">
+      <textarea id="bc_body" maxlength="160" rows="3" placeholder="نص الإشعار (١٦٠ حرف بالكتير)" style="width:100%;margin:0 0 8px;font-size:16px;font-family:inherit"></textarea>
+      <div class="hint2">الإشعار يفتح على إيه؟</div>
+      <select id="bc_target" style="width:100%;margin:6px 0 8px;font-size:16px">
+        <option value="offers">🔥 صفحة العروض</option>
+        <option value="product">🧴 منتج معين</option>
+        <option value="none">📱 التطبيق بس (من غير فتح حاجة)</option>
+      </select>
+      <select id="bc_prod" style="width:100%;margin:0 0 8px;font-size:16px" hidden></select>
+      <button class="abtn" id="bc_test" type="button">🧪 ابعتلي نسخة تجريبية (على موبايلي بس)</button>
+      <button class="abtn" id="bc_send" type="button" style="margin-top:8px">📣 ابعت لكل العملاء</button>
+      <div class="msg" id="bcmsg"></div>
+      <div class="hint2" id="bc_hist"></div>
     </div>
     <div class="pcard">
       <b style="font-size:14px;color:inherit">رقم فودافون كاش</b>
@@ -606,6 +630,6 @@ html,body{overscroll-behavior-y:contain}
 .photobtn.vrm{background:#fdecea!important;border-color:#f3b9b4!important;color:#8a1c14!important;flex:0 0 auto!important}
 .vidstat{display:block;line-height:1.5}
 </style>
-<script src="admin.js?v=158"></script>
+<script src="admin.js?v=159"></script>
 </body>
 </html>

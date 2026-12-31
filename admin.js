@@ -1585,7 +1585,7 @@ async function openChatThread(phone, name, quiet) {
   }
   const r = await rpc('admin_chat_get', { p_pin: PIN, p_phone: phone }).catch(() => null); if (!r || !r.ok || !Array.isArray(r.data) || !CHP) return;
   const cl = box.querySelector('.cl'); if (!cl) return; const key = r.data.map(x => x.id).join(','); if (cl.dataset.k === key) return; cl.dataset.k = key; const end = cl.scrollHeight - cl.scrollTop - cl.clientHeight < 80 || !cl.dataset.f; const prevTop = cl.scrollTop;
-  cl.innerHTML = r.data.map(x => `<div class="cm ${x.s}">${VREC.btn(x) || IMGF(x) || `<span>${esc(x.b)}</span>`}<i>${esc(chT(x.t))}${x.s === 'a' ? '<b class="tk">✓✓</b>' : ''}</i></div>`).join(''); if (end) { cl.scrollTop = cl.scrollHeight; cl.dataset.f = '1'; } else { cl.scrollTop = prevTop; } chatBadge();
+  cl.innerHTML = r.data.map(x => `<div class="cm ${x.s}">${x.a ? '<b style="display:block;font-size:10.5px;color:#8aa4bd;font-weight:700;margin-bottom:2px">🤖 رد البوت</b>' : ''}${VREC.btn(x) || IMGF(x) || `<span>${esc(x.b)}</span>`}<i>${esc(chT(x.t))}${x.s === 'a' ? '<b class="tk">✓✓</b>' : ''}</i></div>`).join(''); if (end) { cl.scrollTop = cl.scrollHeight; cl.dataset.f = '1'; } else { cl.scrollTop = prevTop; } chatBadge();
 }
 document.addEventListener('click', async e => {
   const c = e.target.closest && e.target.closest('[data-chat]'); if (c) { openChatThread(c.dataset.chat, c.dataset.nm); return; }
@@ -2223,24 +2223,50 @@ if ($('#savereo')) $('#savereo').onclick = async () => {
 };
 loadReorderAdmin();
 
-/* ===== المساعد الذكي ===== */
+/* ===== المساعد الذكي (بوت خدمة العملاء) ===== */
 async function loadAutoReplyAdmin() {
   try {
-    const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=value&key=eq.autoreply_on', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } });
-    const d = await r.json();
-    if ($('#ar_on')) $('#ar_on').checked = ((d && d[0] && d[0].value) || 'on') === 'on';
+    const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=key,value&key=in.(autoreply_on,autoreply_delay)', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } });
+    const d = await r.json(); const g = {};
+    (d || []).forEach(x => { g[x.key] = x.value; });
+    if ($('#ar_on')) $('#ar_on').checked = (g.autoreply_on || 'on') === 'on';
+    if ($('#ar_delay')) $('#ar_delay').value = g.autoreply_delay || 20;
   } catch (e) {}
+  botStatus();
+}
+async function botStatus() {
+  const el = $('#ar_status'); if (!el) return;
+  const r = await rpc('admin_bot_status', { p_pin: PIN }).catch(() => null);
+  if (!r || !r.ok || !r.data) { el.textContent = ''; return; }
+  const d = r.data;
+  el.textContent = (d.on ? '🟢 البوت شغال' : '🔴 البوت واقف') + ' · رد النهاردة: ' + d.replies_today + ' · استخدم ' + d.quota_used + ' من ' + d.quota_cap + ' سؤال للذكاء الاصطناعي النهاردة · ' + d.chats_total + ' محادثة';
 }
 if ($('#savear')) $('#savear').onclick = async () => {
   const m = $('#armsg');
+  const dl = parseInt(($('#ar_delay') || {}).value, 10);
+  if (!(dl >= 10 && dl <= 300)) { m.className = 'msg err'; m.textContent = 'اكتب وقت انتظار بين ١٠ و٣٠٠ ثانية'; return; }
   const r = await rpc('admin_set_setting', { p_pin: PIN, p_key: 'autoreply_on', p_value: $('#ar_on').checked ? 'on' : 'off' }).catch(() => null);
-  if (r && r.ok && r.data === true) { m.className = 'msg ok'; m.textContent = 'اتحفظ ✓'; }
+  const r2 = await rpc('admin_set_setting', { p_pin: PIN, p_key: 'autoreply_delay', p_value: String(dl) }).catch(() => null);
+  if (r && r.ok && r.data === true && r2 && r2.ok && r2.data === true) { m.className = 'msg ok'; m.textContent = 'اتحفظ ✓'; botStatus(); }
   else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — اتأكد من الرقم السري'; }
 };
 loadAutoReplyAdmin();
 
+if ($('#aitest2')) $('#aitest2').onclick = async () => {
+  const m = $('#aimsg'); const q = ($('#aiq').value || '').trim();
+  if (!q) { m.className = 'msg err'; m.textContent = 'اكتب سؤال الأول'; return; }
+  m.className = 'msg'; m.textContent = 'البوت بيفكر...';
+  try {
+    const r = await fetch(SUPA_URL + '/functions/v1/cs-bot', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'test', q: q, phone: '' }) });
+    const d = await r.json();
+    if (d && d.ok && d.answer) { m.className = 'msg ok'; m.textContent = 'رد البوت: ' + d.answer; }
+    else if (d && d.error === 'no_key') { m.className = 'msg err'; m.textContent = 'مفيش مفتاح محفوظ على السيرفر'; }
+    else { m.className = 'msg err'; m.textContent = 'البوت مش قادر يرد دلوقتي — جرّب تاني'; }
+  } catch (e) { m.className = 'msg err'; m.textContent = 'مفيش اتصال — جرّب تاني'; }
+};
+
 if ($('#aitest')) $('#aitest').onclick = async () => {
-  const m = $('#aimsg'); m.className = 'msg'; m.textContent = 'بختبر...';
+  const m = $('#aimsg2'); m.className = 'msg'; m.textContent = 'بختبر...';
   try {
     const r = await fetch(SUPA_URL + '/functions/v1/ai-ask', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ test: true }) });
     const d = await r.json();
@@ -2249,6 +2275,59 @@ if ($('#aitest')) $('#aitest').onclick = async () => {
     else { m.className = 'msg err'; m.textContent = 'المفتاح مش شغال — اتأكد منه أو غيّره'; }
   } catch (e) { m.className = 'msg err'; m.textContent = 'مفيش اتصال — جرّب تاني'; }
 };
+
+/* ===== إشعار جماعي ===== */
+async function bcFillProducts() {
+  const sel = $('#bc_prod'); if (!sel || sel.dataset.f) return;
+  try {
+    const r = await fetch(SUPA_URL + '/rest/v1/products?select=id,name,price,opts&order=sort', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } });
+    const list = (await r.json()) || [];
+    sel.innerHTML = list.filter(p => +p.price > 0 || (p.opts && p.opts.sizes && p.opts.sizes.length)).map(p => '<option value="' + p.id + '">' + esc(p.name) + '</option>').join('');
+    sel.dataset.f = '1';
+  } catch (e) {}
+}
+if ($('#bc_target')) $('#bc_target').onchange = () => { const t = $('#bc_target').value; bcFillProducts(); $('#bc_prod').hidden = t !== 'product'; };
+async function bcLog() {
+  const el = $('#bc_hist'); if (!el) return;
+  const r = await rpc('admin_broadcast_log', { p_pin: PIN }).catch(() => null);
+  if (!r || !r.ok || !Array.isArray(r.data) || !r.data.length) { el.innerHTML = ''; return; }
+  el.innerHTML = '<b style="display:block;margin:10px 0 4px">آخر الإشعارات</b>' + r.data.map(x => {
+    const when = new Date(x.at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    const st = x.dry ? 'تجربة (متبعتش)' : (x.test ? 'تجريبي' : 'اتوصل لـ ' + (x.sent || 0) + ' من ' + (x.total || 0));
+    return '<div style="padding:6px 0;border-bottom:1px solid #eee"><b>' + esc(x.title) + '</b> — ' + st + '<br><small style="color:#889">' + when + ' · ' + esc(String(x.body || '').slice(0, 60)) + '</small></div>';
+  }).join('');
+}
+bcLog();
+async function bcSend(isTest) {
+  const m = $('#bcmsg');
+  const title = ($('#bc_title').value || '').trim();
+  const body = ($('#bc_body').value || '').trim();
+  if (title.length < 2) { m.className = 'msg err'; m.textContent = 'اكتب عنوان للإشعار'; return; }
+  if (body.length < 2) { m.className = 'msg err'; m.textContent = 'اكتب نص الإشعار'; return; }
+  const tgt = $('#bc_target').value;
+  let url = '';
+  if (tgt === 'offers') url = 'https://qobtan.github.io/?offers=1';
+  else if (tgt === 'product') { await bcFillProducts(); const id = $('#bc_prod').value; if (!id) { m.className = 'msg err'; m.textContent = 'اختار المنتج'; return; } url = 'https://qobtan.github.io/?p=' + id; }
+  if (!isTest) {
+    if (!confirm('هيتبعت إشعار لكل العملاء اللي عندهم التطبيق:\n\n' + title + '\n' + body + '\n\nنكمل؟')) return;
+  }
+  m.className = 'msg'; m.textContent = isTest ? 'بيبعت النسخة التجريبية...' : 'بيبعت لكل العملاء...';
+  const r = await rpc('admin_broadcast_send', { p_pin: PIN, p_title: title, p_body: body, p_url: url || null, p_dry: false, p_test: !!isTest }).catch(() => null);
+  if (!r || !r.ok || !r.data || !r.data.ok) { m.className = 'msg err'; m.textContent = 'مابعتناش — اتأكد من الرقم السري'; return; }
+  const n = r.data.devices || 0;
+  m.className = 'msg ok'; m.textContent = isTest ? ('اتبعته ليك على ' + n + ' جهاز. استنى الإشعار على موبايلك.') : ('بيتبعت لـ ' + n + ' جهاز...');
+  let tries = 0;
+  const poll = setInterval(async () => {
+    tries++;
+    await bcLog();
+    const lg = await rpc('admin_broadcast_log', { p_pin: PIN }).catch(() => null);
+    const top = lg && lg.ok && lg.data && lg.data[0];
+    if (top && !top.dry) { m.className = 'msg ok'; m.textContent = 'اتوصل لـ ' + (top.sent || 0) + ' من ' + (top.total || 0) + ' جهاز' + (top.invalid ? ' · ' + top.invalid + ' جهاز قديم اتشال' : '') + (top.errors ? ' · ' + top.errors + ' فشلوا' : ''); }
+    if (tries >= 6) clearInterval(poll);
+  }, 3000);
+}
+if ($('#bc_test')) $('#bc_test').onclick = () => bcSend(true);
+if ($('#bc_send')) $('#bc_send').onclick = () => bcSend(false);
 
 /* ===== تقرير آخر الشهر ===== */
 function renderMonthReport() {
