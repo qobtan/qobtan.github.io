@@ -94,17 +94,10 @@ const q=new URLSearchParams(location.search);const DEMO=q.get('demo')==='1';
       var jsPDF=window.jspdf.jsPDF;
       var pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
       var pw=210,ph=297,m=6,iw=pw-m*2,ih=cv.height*(iw/cv.width);
-      var pxPerMm=cv.width/iw, sy=0, rest=ih, first=true;
-      while(rest>0.5){
-        var sliceH=Math.min(rest,ph-m*2);
-        var c2=document.createElement('canvas');
-        c2.width=cv.width; c2.height=Math.max(1,Math.round(sliceH*pxPerMm));
-        var cx=c2.getContext('2d'); cx.fillStyle='#ffffff'; cx.fillRect(0,0,c2.width,c2.height);
-        cx.drawImage(cv,0,Math.round(sy),cv.width,c2.height,0,0,cv.width,c2.height);
-        if(!first) pdf.addPage();
-        pdf.addImage(c2.toDataURL('image/jpeg',0.92),'JPEG',m,m,iw,sliceH);
-        first=false; rest-=sliceH; sy+=c2.height;
-      }
+      var maxH=ph-m*2;
+      if(ih>maxH){ var k=maxH/ih; iw=iw*k; ih=maxH; }
+      var x=(pw-iw)/2;
+      pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',x,m,iw,ih);
       return pdf.output('blob');
     }
     window.__pdfb64=async function(){ var b=await buildPdf(); return await new Promise(function(ok){var fr=new FileReader();fr.onload=function(){ok(String(fr.result).split(',')[1]);};fr.readAsDataURL(b);}); };
