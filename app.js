@@ -1293,6 +1293,10 @@ function askView() {
     else h += '<div class="empty">' + esc(st.ans.text) + '</div>';
   }
   view.innerHTML = h;
+  try {
+    const sp = +((WHEEL && WHEEL.invite_spins) || 0);
+    if (sp > 0) { const k = 'invwsnd' + sp; if (store.get(k, '') !== '1') { store.set(k, '1'); setTimeout(() => wPlay('win'), 450); } }
+  } catch (e) {}
 }
 function askSubmit(q) {
   q = String(q || '');
@@ -1390,7 +1394,7 @@ document.addEventListener('click', e => {
   }
   else if (t.dataset.askadd) { const p = PRODUCTS.find(x => x.id === +t.dataset.askadd); if (p) { if (!sellable(p)) { note('المنتج ده غير متاح حاليًا'); } else if (hasSz(p) || p.opts) { note('اختار ' + (hasSz(p) ? 'الحجم' : p.opts.title) + ' الأول'); openP(p.id); } else { change('' + p.id, 1); t.textContent = 'اتضاف ✓'; } } }
   else if (t.dataset.copy) { try { navigator.clipboard.writeText(t.dataset.copy); t.textContent = 'اتنسخ ✓'; } catch (e) { t.textContent = t.dataset.copy; } }
-  else if (t.dataset.tab) { vCancel(); det = null; JUST = null; tab = t.dataset.tab; render(); scrollTo(0, 0); if (tab === 'orders') loadMyOrders(); }
+  else if (t.dataset.tab) { vCancel(); det = null; JUST = null; tab = t.dataset.tab; render(); scrollTo(0, 0); if (tab === 'orders') loadMyOrders(); if (tab === 'invite') loadWheelState(); }
   else if (t.dataset.open) openP(+t.dataset.open);
   else if (t.dataset.sel) { SEL = t.dataset.sel; render(true); }
   else if (t.dataset.add) change(t.dataset.add, 1);
@@ -1582,6 +1586,36 @@ async function loadInvite() {
   const ph = (info.phone || '').replace(/\D/g, ''); if (ph.length < 10 || INVBUSY) return; INVBUSY = true;
   const r = await rp('ref_get_code', { p_phone: ph }); INVBUSY = false; INV = r && r.code ? r : false; if (tab === 'invite') inviteView();
 }
+function invLeftText(n) {
+  n = Math.max(0, Math.min(3, +n || 0));
+  if (n >= 3) return 'العجلة فتحت — لفّها';
+  if (n === 2) return 'فاضلة دعوة واحدة';
+  if (n === 1) return 'فاضل دعوتين';
+  return 'فاضل ٣ دعوات';
+}
+function inviteWheel() {
+  if (!WHEEL || !WHEEL.on || !WHEEL.day_ok) return '';
+  const prizes = WHEEL.prizes || [];
+  if (prizes.length < 2) return '';
+  const spins = +WHEEL.invite_spins || 0;
+  const open = spins > 0;
+  const prog = Math.max(0, Math.min(3, +(INV && INV.progress) || 0));
+  const n = prizes.length, seg = 360 / n;
+  const cols = ['#0e2b4d', '#f5c945', '#123a63', '#e8b93b', '#0a2038', '#f7d774'];
+  const stops = prizes.map((p, i) => cols[i % cols.length] + ' ' + (i * seg) + 'deg ' + ((i + 1) * seg) + 'deg').join(',');
+  const labs = prizes.map((p, i) => {
+    const f = wFitName(p.label);
+    return '<div class="wlab" style="transform:rotate(' + (i * seg + seg / 2) + 'deg)"><span style="transform:rotate(' + (-(i * seg + seg / 2)) + 'deg);color:' + (i % 2 ? '#0b2a4a' : '#f7e7a8') + ';font-size:' + f.fs + 'px;line-height:1.08;display:inline-block;max-width:84px">' + f.lines.map(esc).join('<br>') + '</span></div>';
+  }).join('');
+  const face = '<div class="wface" id="wface" style="background:conic-gradient(from 0deg,' + stops + ');transform:rotate(' + WROT + 'deg)"><div class="whub">🎡</div>' + labs + '</div>';
+  return '<div class="iwheel' + (open ? ' open' : '') + '">'
+    + '<div class="iwt">🎡 ' + esc(WHEEL.title || 'عجلة الحظ') + '</div>'
+    + '<div class="wwrap iwwrap">' + (open ? '' : '<div class="iwveil"></div><div class="iwlock">🔒</div>') + '<div class="wptr"></div>' + face + '</div>'
+    + (open
+      ? '<div class="iwmsg ok"><b>العجلة فتحت — لفّها</b><small>لفة واحدة من دعواتك، والجايزة بتتسجل مع طلبك الجاي.</small></div><button type="button" class="wgo" id="wgo">لف العجلة</button><div class="wmsg" id="wmsg"></div>'
+      : '<div class="iwmsg"><b>' + invLeftText(prog) + '</b><small>كل صاحب يطلب أول أوردر بكودك بيتحسب. أول ما توصل ٣، العجلة تفتح هنا على طول.</small></div>')
+    + '</div>';
+}
 function inviteView() {
   const ph = (info.phone || '').replace(/\D/g, '');
   const link = location.origin + location.pathname + '?ref=' + (INV && INV.code || '');
@@ -1593,7 +1627,7 @@ function inviteView() {
   else {
     h += '<div class="invc"><small>كودك</small><b dir="ltr">' + esc(INV.code) + '</b><button type="button" class="vfcopy" data-copy="' + esc(INV.code) + '">نسخ</button></div>'
       + '<a class="wa" id="inv-wa" href="https://wa.me/?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">ابعت الدعوة على واتساب</a>'
-      + '<div class="invp"><div class="invpt">تقدّمك للفة الجاية: <b>' + (INV.progress || 0) + ' من 3</b></div><div class="invbar"><i style="width:' + Math.round((INV.progress || 0) / 3 * 100) + '%"></i></div>' + ((+INV.spins || 0) > 0 ? '<div class="invok">🎡 عندك ' + INV.spins + ' لفة مستنية — الف العجلة دلوقتي</div><button type="button" class="go" data-wheel="1" style="width:100%;margin-top:8px">🎡 الف لفتك</button>' : '') + '</div>'
+      + '<div class="invp"><div class="invpt">تقدّمك للفة الجاية: <b>' + (INV.progress || 0) + ' من 3</b></div><div class="invbar"><i style="width:' + Math.round((INV.progress || 0) / 3 * 100) + '%"></i></div><div class="invleft' + ((+INV.spins || 0) > 0 ? ' ok' : '') + '">' + invLeftText((+INV.spins || 0) > 0 ? 3 : (INV.progress || 0)) + '</div></div>' + inviteWheel()
       + '<div class="invs"><div><b>' + INV.invited + '</b><span>صحاب طلبوا بكودك</span></div><div><b>' + INV.delivered + '</b><span>طلباتهم اتسلمت</span></div><div><b>' + (+INV.spins || 0) + '</b><span>لفة متاحة</span></div></div>'
       + '<div class="note">كل صديق بيتحسب لما أول أوردر ليه يتسلم. كل 3 أصحاب = لفة على عجلة الحظ، من غير شرط الـ٤٠٠ جنيه. مينفعش تستخدم كودك لنفسك، وكل صديق ليه مرة واحدة بس.</div>';
   }
