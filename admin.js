@@ -116,16 +116,16 @@ async function checkPin(p) {
 
 
 function showSec(s) {
-  if (!['orders', 'products', 'profit', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'wheel'].includes(s)) s = 'orders';
+  if (!['today', 'orders', 'products', 'profit', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'wheel'].includes(s)) s = 'today';
   document.querySelectorAll('.tabsec').forEach(e => e.classList.toggle('on', e.id === 'sec-' + s));
   document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.sec === (['customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits'].includes(s) ? 'more' : s)));
   try { localStorage.setItem('admsec', s); } catch (e) {}
   if (s === 'products') { try { fillThumbs(); } catch (e) {} }
   window.scrollTo(0, 0);
 }
-document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { showSec(b.dataset.sec); if (b.dataset.sec === 'orders') loadOrders(); if (b.dataset.sec === 'profit') loadProfit(); if (b.dataset.sec === 'materials') setMS(($('#recbox') && !$('#recbox').hidden) ? 'rec' : 'mat'); if (b.dataset.sec === 'products') loadStock(); }));
+document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { showSec(b.dataset.sec); if (b.dataset.sec === 'today') loadToday(); if (b.dataset.sec === 'orders') loadOrders(); if (b.dataset.sec === 'profit') loadProfit(); if (b.dataset.sec === 'materials') setMS(($('#recbox') && !$('#recbox').hidden) ? 'rec' : 'mat'); if (b.dataset.sec === 'products') loadStock(); }));
 document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } } });
-function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'orders'; showSec(s0); if (s0 === 'profit') loadProfit(); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } loadStock(); }
+function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } loadStock(); }
 
 // ===== الأرباح =====
 let EXP = [];
@@ -1019,7 +1019,7 @@ document.addEventListener('change', async e => {
   else { o.status = prev; renderOrders(); toast('✗ مااتحفظش، جرّب تاني', true); }
 });
 async function adminRefresh() {
-  const s = (document.querySelector('.tabsec.on') || {}).id || 'sec-orders'; const f = { 'sec-orders': loadOrders, 'sec-products': async () => { await load(); await loadStock(); }, 'sec-profit': loadProfit, 'sec-materials': loadMats, 'sec-more': loadUsage, 'sec-customers': loadCustomers, 'sec-users': loadUsers, 'sec-expenses': loadExp, 'sec-referrals': loadRef, 'sec-reviews': loadRev, 'sec-visits': () => loadVisits() }[s];
+  const s = (document.querySelector('.tabsec.on') || {}).id || 'sec-orders'; const f = { 'sec-today': loadToday, 'sec-orders': loadOrders, 'sec-products': async () => { await load(); await loadStock(); }, 'sec-profit': loadProfit, 'sec-materials': loadMats, 'sec-more': loadUsage, 'sec-customers': loadCustomers, 'sec-users': loadUsers, 'sec-expenses': loadExp, 'sec-referrals': loadRef, 'sec-reviews': loadRev, 'sec-visits': () => loadVisits() }[s];
   if (f) await f();
 }
 $('#reloadord').addEventListener('click', loadOrders);
@@ -2442,3 +2442,84 @@ function daySummaryHtml() {
     '<div id="sumtxt" style="margin-top:10px;font-size:14px;line-height:1.8;color:#14202e"></div>';
 }
 document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#sum-speak'); if (b) { speakDaySummary(); } });
+
+/* ===== شاشة «النهاردة» ===== */
+const TD = { orders: [], users: [], loaded: false };
+const tdDayOf = s => { try { return new Date(s).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); } catch (e) { return ''; } };
+const tdNum = n => (+n || 0).toLocaleString('en-US');
+function tdSet(id, v) { const e = document.getElementById(id); if (e) e.textContent = v; }
+function tdSetMoney(v) { const e = document.getElementById('td_money'); if (e) e.innerHTML = tdNum(v) + '<small> ج.م</small>'; }
+
+async function loadToday(quiet) {
+  const foot = document.getElementById('td_foot');
+  if (foot && !TD.loaded) foot.textContent = 'بيحمّل...';
+  const [o, u] = await Promise.all([
+    rpc('admin_list_orders', { p_pin: PIN }).catch(() => null),
+    rpc('admin_list_users', { p_pin: PIN }).catch(() => null)
+  ]);
+  if (!o || !o.ok || !Array.isArray(o.data)) {
+    if (foot) foot.textContent = 'مش عارف أجيب الطلبات دلوقتي — اسحب لتحديث';
+    return;
+  }
+  TD.orders = o.data;
+  if (u && u.ok && Array.isArray(u.data)) TD.users = u.data;
+  TD.loaded = true;
+  renderToday();
+}
+
+function renderToday() {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  const all = TD.orders || [];
+  const tOrd = all.filter(o => o.status !== 'canceled' && tdDayOf(o.created_at) === today);
+  const money = tOrd.reduce((s, o) => s + (+o.total || 0), 0);
+  const waiting = all.filter(o => o.status === 'new');
+  const newCust = (TD.users || []).filter(x => tdDayOf(x.created_at) === today).length;
+
+  const qty = {};
+  tOrd.forEach(o => (o.items || []).forEach(i => { if (i && i.name) qty[i.name] = (qty[i.name] || 0) + (+i.qty || 0); }));
+  const top = Object.keys(qty).sort((a, b) => qty[b] - qty[a])[0];
+
+  const dEl = document.getElementById('td_date');
+  if (dEl) { try { dEl.textContent = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date()); } catch (e) { dEl.textContent = today; } }
+
+  tdSet('td_ord', tdNum(tOrd.length));
+  tdSetMoney(money);
+  tdSet('td_new', tdNum(waiting.length));
+  tdSet('td_newh', waiting.length ? 'دوس تشوفهم' : 'كله متأكد ✓');
+  tdSet('td_cust', tdNum(newCust));
+  tdSet('td_custh', newCust ? 'سجّلوا في التطبيق النهاردة' : 'لسه محدش سجّل النهاردة');
+  tdSet('td_top', top ? tdNum(qty[top]) + ' قطعة' : '—');
+  tdSet('td_toph', top ? top : 'لسه مفيش مبيعات النهاردة');
+
+  const nb = document.getElementById('nbwait');
+  if (nb) { nb.textContent = waiting.length || ''; nb.hidden = !waiting.length; }
+
+  const foot = document.getElementById('td_foot');
+  if (foot) {
+    const t = new Date().toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+    foot.innerHTML = 'آخر تحديث ' + t + ' · بيتحدّث لوحده كل ٣٠ ثانية<br>الفلوس = إجمالي طلبات النهاردة من غير الملغي';
+  }
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('#td_wait, #td_manual, #td_prods');
+  if (!t) return;
+  if (t.id === 'td_wait') {
+    OFIL = 'new';
+    showSec('orders');
+    if (ORDS && ORDS.length) renderOrders();
+    loadOrders();
+    return;
+  }
+  if (t.id === 'td_manual') { showSec('orders'); loadOrders(); openMO(); return; }
+  if (t.id === 'td_prods') { showSec('products'); loadStock(); return; }
+});
+
+setInterval(() => {
+  const sec = document.getElementById('sec-today');
+  if (sec && sec.classList.contains('on') && !document.hidden && PIN) loadToday(true);
+}, 30000);
+document.addEventListener('visibilitychange', () => {
+  const sec = document.getElementById('sec-today');
+  if (!document.hidden && sec && sec.classList.contains('on') && PIN) loadToday(true);
+});

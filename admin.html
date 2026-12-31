@@ -455,6 +455,34 @@ html,body{overscroll-behavior-y:contain}
 .wrow2.open .chev{transform:rotate(-90deg)}
 .wredit{padding:4px 12px 14px;border-top:1px solid #f0ead9}
 </style>
+<style>
+/* ===== شاشة النهاردة ===== */
+.tdh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 2px 12px}
+.tdh b{font-size:23px;font-weight:900;color:var(--navy)}
+.tdh span{font-size:12.5px;font-weight:800;color:#8a7b52}
+.tdhero{background:linear-gradient(135deg,#0b2a4a,#154674);border-radius:22px;padding:18px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 10px 26px rgba(11,42,74,.22);border-bottom:3px solid var(--gold2);margin-bottom:12px}
+.tdhero>div{flex:1;text-align:center;min-width:0}
+.tdhero .v{display:block;font-size:38px;font-weight:900;color:var(--gold2);line-height:1.15;letter-spacing:-.5px;white-space:nowrap}
+.tdhero .v small{font-size:15px;font-weight:800;color:#f6d77b}
+.tdhero .l{display:block;font-size:12.5px;font-weight:800;color:#cfd8e6;margin-top:5px}
+.tdsep{flex:0 0 1px!important;align-self:stretch;background:rgba(245,201,69,.4);border-radius:2px}
+.tdgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.tdcard{display:block;width:100%;box-sizing:border-box;text-align:center;background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px 10px;box-shadow:0 2px 10px rgba(11,42,74,.07);font-family:inherit;color:var(--navy);margin-bottom:10px}
+button.tdcard{cursor:pointer;margin-bottom:0}
+.tdcard.wide{margin-bottom:10px}
+.tdcard .v{display:block;font-size:38px;font-weight:900;color:var(--navy);line-height:1.1}
+.tdcard .l{display:block;font-size:13px;font-weight:800;color:var(--navy);margin-top:4px}
+.tdcard .h{display:block;font-size:11.5px;font-weight:700;color:#8a7b52;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tdcard.wait{border-color:#f0d27a;background:#fffaf0}
+.tdcard.wait .v{color:#a1741b}
+.tdacts{display:flex;gap:10px;margin:2px 0 12px}
+.tdact{flex:1;border:0;border-radius:16px;padding:15px 8px;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
+.tdact.gold{background:linear-gradient(135deg,var(--gold2),var(--gold3));color:var(--navy);box-shadow:0 6px 14px rgba(200,150,42,.3)}
+.tdact.navy{background:var(--navy);color:var(--gold2);box-shadow:0 6px 14px rgba(11,42,74,.25)}
+.tdfoot{text-align:center;font-size:11.5px;font-weight:700;color:#8a7b52;line-height:1.75;margin:6px 0 4px}
+.bnav button{font-size:10.5px!important;padding:6px 1px 5px!important}
+.bnav button span{font-size:18px!important}
+</style>
 </head>
 <body>
 <div class="awrap">
@@ -471,7 +499,25 @@ html,body{overscroll-behavior-y:contain}
       <a href="./" >‹ عرض المتجر</a>
       <button class="filebtn" id="logout">خروج</button>
     </div>
-    <div class="tabsec on" id="sec-orders">
+    <div class="tabsec on" id="sec-today">
+      <div class="tdh"><b>☀️ النهاردة</b><span id="td_date"></span></div>
+      <div class="tdhero">
+        <div><b class="v" id="td_ord">—</b><span class="l">أوردر النهاردة</span></div>
+        <div class="tdsep"></div>
+        <div><b class="v" id="td_money">—<small> ج.م</small></b><span class="l">الفلوس النهاردة</span></div>
+      </div>
+      <div class="tdgrid">
+        <button class="tdcard wait" type="button" id="td_wait"><b class="v" id="td_new">—</b><span class="l">مستنية تأكيد</span><span class="h" id="td_newh">دوس تشوفهم</span></button>
+        <div class="tdcard"><b class="v" id="td_cust">—</b><span class="l">عملاء جداد</span><span class="h" id="td_custh">سجّلوا النهاردة</span></div>
+      </div>
+      <div class="tdcard wide"><b class="v" id="td_top">—</b><span class="l">أكثر منتج اتباع النهاردة</span><span class="h" id="td_toph">—</span></div>
+      <div class="tdacts">
+        <button class="tdact gold" type="button" id="td_manual">+ أوردر يدوي</button>
+        <button class="tdact navy" type="button" id="td_prods">تعديل الأصناف</button>
+      </div>
+      <div class="tdfoot" id="td_foot"></div>
+    </div>
+    <div class="tabsec" id="sec-orders">
     <div class="stitle">🧾 الطلبات</div>
     <div class="pcard">
       <button class="abtn" id="mo-open" type="button" style="margin-top:0">+ أوردر يدوي (طلب من برّه التطبيق)</button>
@@ -616,7 +662,8 @@ html,body{overscroll-behavior-y:contain}
   </div>
 </div>
 <nav class="bnav" id="bnav" hidden>
-  <button data-sec="orders" class="on" type="button"><span>🧾</span>الطلبات<i class="nbadge" id="nbnew" hidden></i></button>
+  <button data-sec="today" class="on" type="button"><span>☀️</span>النهاردة<i class="nbadge" id="nbwait" hidden></i></button>
+  <button data-sec="orders" type="button"><span>🧾</span>الطلبات<i class="nbadge" id="nbnew" hidden></i></button>
   <button data-sec="products" type="button"><span>🧴</span>المنتجات<i class="nbadge" id="nblow" hidden></i></button>
   <button data-sec="profit" type="button"><span>📊</span>الأرباح</button>
   <button data-sec="materials" type="button"><span>📦</span>الخامات</button>
@@ -630,6 +677,6 @@ html,body{overscroll-behavior-y:contain}
 .photobtn.vrm{background:#fdecea!important;border-color:#f3b9b4!important;color:#8a1c14!important;flex:0 0 auto!important}
 .vidstat{display:block;line-height:1.5}
 </style>
-<script src="admin.js?v=159"></script>
+<script src="admin.js?v=160"></script>
 </body>
 </html>
