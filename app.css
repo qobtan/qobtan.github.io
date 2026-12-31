@@ -588,3 +588,13 @@ img.cimg{cursor:zoom-in}
 .iwmsg small{display:block;color:#c9d8ea;font-size:12px;line-height:1.6;font-weight:600}
 .invleft{margin-top:9px;text-align:center;font-size:13.5px;font-weight:900;color:#0b2a4a}
 .invleft.ok{color:#1a7f4b}
+
+/* ===== تقييم النجوم على المنتج ===== */
+.rateline{font-size:12px;font-weight:800;color:#f0c94a;margin-top:3px;letter-spacing:.2px}
+.rateline span{color:#9fb3c8;font-weight:600}
+.ratebig{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 4px;font-size:14px;font-weight:800;color:#e7eef8}
+.ratebig .rbs{color:#f5c945;font-size:15px;letter-spacing:1px}
+.ratebig .rbs i{color:rgba(255,255,255,.22);font-style:normal}
+.ratebig b{font-size:17px;color:#f5c945}
+.ratebig .rbm{color:#9fb3c8;font-weight:700}
+.ratebig .rbn{color:#9fb3c8;font-weight:700;font-size:13px}

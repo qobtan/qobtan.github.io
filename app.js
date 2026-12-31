@@ -403,9 +403,15 @@ function cartSync(now) {
   try { clearTimeout(CTMR); if (now) { cartReport(); return; } CTMR = setTimeout(cartReport, 4000); } catch (e) {}
 }
 let PRAT = {}, PBOUGHT = [], PRATED = {};
-function ratLine(p) {
+function ratLine(p, big) {
   const r = PRAT[p.id]; if (!r || !r.n) return '';
-  return '<div style="font-size:12px;font-weight:800;color:#a8811f;margin-top:2px">★ ' + r.avg + ' <span style="color:#9a9a9a;font-weight:600">(' + r.n + ')</span></div>';
+  const avg = (Math.round((+r.avg) * 10) / 10).toFixed(1);
+  const full = Math.max(0, Math.min(5, Math.round(+r.avg)));
+  if (big) {
+    return '<div class="ratebig"><span class="rbs">' + '★'.repeat(full) + '<i>' + '★'.repeat(5 - full) + '</i></span>'
+      + '<b>' + avg + '</b><span class="rbm">من 5</span><span class="rbn">— من ' + r.n + ' عميل</span></div>';
+  }
+  return '<div class="rateline">★ ' + avg + '<span>(' + r.n + ')</span></div>';
 }
 async function loadRatings() {
   try {
@@ -800,7 +806,7 @@ function detailView(p) {
   if (p.detail) rows.push(['تفاصيل', p.detail]);
   view.innerHTML = `<button class="back" data-back="1">› رجوع للمنتجات</button>
   <div class="dimg">${offOn(p) ? `<span class="offb offb2">عرض${offPct(p) > 0 ? ' −' + offPct(p) + '%' : ''}</span>` : ''}${p.video ? `<video class="dvid" data-dvid="1" src="${esc(p.video)}"${(p.img || p.poster) ? ` poster="${esc(p.img || p.poster)}"` : ''} playsinline loop preload="auto"></video><button type="button" class="vsnd" data-vsnd="1">🔇 الصوت مقفول</button>` : (p.img ? `<img src="${p.img}" alt="${esc(pname(p.name))}">` : '<div class="ph"></div>')}</div>
-  <div class="dtrow"><h2 class="dt">${esc(pname(p.name))}</h2><button type="button" class="favd${isFav(p.id) ? ' on' : ''}" data-fav="${p.id}" aria-label="المفضلة">${isFav(p.id) ? '♥' : '♡'}</button></div>${ratLine(p)}${rateWidget(p)}<div class="dp">${shown > 0 ? `${hasSz(p) && !szSel ? 'من ' : ''}<b>${shown}</b> ج.م${offOn(p) && p.old > p.price && !hasSz(p) ? `<s>${p.old}</s>` : ''}` : '<span class="soon">غير متاح</span>'}</div>${hasSz(p) ? `<div class="opts szsel"><div class="ot">اختار الحجم <i>(السعر بيتغير على حسب الحجم)</i></div><div class="och">${p.sizes.map(z => `<button type="button" class="optc${SEL === z.name ? ' on' : ''}" data-sel="${esc(z.name)}"><span>${esc(z.name)}</span><b>${money(z.price)}</b></button>`).join('')}</div></div>` : ''}${offOn(p) && p.until ? `<div class="cdown">⏳ ${offLeft(p.until - Date.now())} وينتهي العرض</div>` : ''}
+  <div class="dtrow"><h2 class="dt">${esc(pname(p.name))}</h2><button type="button" class="favd${isFav(p.id) ? ' on' : ''}" data-fav="${p.id}" aria-label="المفضلة">${isFav(p.id) ? '♥' : '♡'}</button></div>${ratLine(p, true)}${rateWidget(p)}<div class="dp">${shown > 0 ? `${hasSz(p) && !szSel ? 'من ' : ''}<b>${shown}</b> ج.م${offOn(p) && p.old > p.price && !hasSz(p) ? `<s>${p.old}</s>` : ''}` : '<span class="soon">غير متاح</span>'}</div>${hasSz(p) ? `<div class="opts szsel"><div class="ot">اختار الحجم <i>(السعر بيتغير على حسب الحجم)</i></div><div class="och">${p.sizes.map(z => `<button type="button" class="optc${SEL === z.name ? ' on' : ''}" data-sel="${esc(z.name)}"><span>${esc(z.name)}</span><b>${money(z.price)}</b></button>`).join('')}</div></div>` : ''}${offOn(p) && p.until ? `<div class="cdown">⏳ ${offLeft(p.until - Date.now())} وينتهي العرض</div>` : ''}
   ${p.desc ? `<div class="dd">${String(p.desc.intro || '').split('\n').map(s => s.trim()).filter(Boolean).map(s => /^[✓•]/.test(s) ? `<p class="ck"><i>✓</i>${esc(s.replace(/^[✓•]\s*/, ''))}</p>` : `<p>${esc(s)}</p>`).join('')}${p.desc.pts.map(t => `<p class="ck"><i>✓</i>${esc(t)}</p>`).join('')}</div>` : ''}
   <div class="sum">${rows.map(r => `<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div>
   <div class="dctl">${ctl(p, true)}</div><button class="shr" data-share="${p.id}">مشاركة المنتج</button>${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
