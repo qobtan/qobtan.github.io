@@ -1516,7 +1516,7 @@ function nyVideo() {
     const d = document.createElement('div');
     d.id = 'nyv';
     d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden';
-    d.innerHTML = '<video id="nyvv" src="ny2027-v3.mp4?v=274" poster="ny2027.jpg?v=274" playsinline webkit-playsinline muted autoplay preload="auto" style="width:100%;height:100%;object-fit:contain;background:#000"></video>'
+    d.innerHTML = '<video id="nyvv" src="ny2027-v3.mp4?v=274" poster="ny2027.jpg?v=274" playsinline webkit-playsinline muted autoplay loop preload="auto" style="width:100%;height:100%;object-fit:contain;background:#000"></video>'
       + '<button type="button" id="nyvx" aria-label="قفل" style="position:absolute;top:14px;left:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;cursor:pointer;z-index:3">✕</button>'
       + '<button type="button" id="nyvplay" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:rgba(0,0,0,.15);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;z-index:2">'
       + '<span style="width:88px;height:88px;border-radius:50%;background:rgba(11,42,74,.82);border:2px solid rgba(245,201,69,.85);display:flex;align-items:center;justify-content:center;color:#f5c945;font-size:34px;padding-left:6px;box-shadow:0 8px 26px rgba(0,0,0,.5)">▶</span>'
