@@ -116,7 +116,7 @@ async function checkPin(p) {
 
 
 function showSec(s) {
-  if (!['today', 'orders', 'products', 'profit', 'forecast', 'pack', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'wheel', 'promises', 'occ'].includes(s)) s = 'today';
+  if (!['today', 'orders', 'products', 'profit', 'forecast', 'pack', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'wheel', 'promises', 'occ', 'cash'].includes(s)) s = 'today';
   document.querySelectorAll('.tabsec').forEach(e => e.classList.toggle('on', e.id === 'sec-' + s));
   document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.sec === (['customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'forecast', 'pack'].includes(s) ? 'more' : s)));
   try { localStorage.setItem('admsec', s); } catch (e) {}
@@ -124,8 +124,108 @@ function showSec(s) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { showSec(b.dataset.sec); if (b.dataset.sec === 'today') loadToday(); if (b.dataset.sec === 'orders') loadOrders(); if (b.dataset.sec === 'profit') loadProfit(); if (b.dataset.sec === 'materials') setMS(($('#recbox') && !$('#recbox').hidden) ? 'rec' : 'mat'); if (b.dataset.sec === 'products') loadStock(); }));
-document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'profit') loadProfit(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'pack') { loadPack(true).then(renderPack); } if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } if (g.dataset.go === 'promises') { promLoad(true); } if (g.dataset.go === 'occ') { occPaint(); } } });
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'profit') loadProfit(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'pack') { loadPack(true).then(renderPack); } if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } if (g.dataset.go === 'promises') { promLoad(true); } if (g.dataset.go === 'occ') { occPaint(); } if (g.dataset.go === 'cash') { loadCash(); } } });
 function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'forecast') loadForecast(); if (s0 === 'pack') loadPack(true).then(renderPack); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } loadStock(); setTimeout(() => { try { promLoad(true).then(promRemind); } catch (e) {} }, 1200); }
+
+// ===== مطابقة الكاش =====
+let CASH = { day: null, orders: [], closed: [], ready: false };
+const cashToday = () => cairoDay(new Date());
+async function loadCash(keepDay) {
+  const box = $('#cashbox');
+  if (!box) return;
+  if (!CASH.ready) box.innerHTML = '<div class="hint2">بيحمّل...</div>';
+  const [o, c] = await Promise.all([rpc('admin_list_orders', { p_pin: PIN }).catch(() => null), rpc('admin_cash_list', { p_pin: PIN }).catch(() => null)]);
+  CASH.orders = (o && o.ok && Array.isArray(o.data)) ? o.data : [];
+  CASH.closed = (c && c.ok && Array.isArray(c.data)) ? c.data : [];
+  if (!keepDay || !CASH.day) CASH.day = cashToday();
+  CASH.ready = true;
+  renderCash();
+}
+function cashDaySum(day) {
+  let cash = 0, vf = 0, due = 0, nCash = 0, nVf = 0, nDue = 0;
+  CASH.orders.forEach(o => {
+    if (cairoDay(o.created_at) !== day) return;
+    if (String(o.status) === 'canceled') return;
+    const t = +o.total || 0;
+    if (o.payment === 'vodafone') { vf += t; nVf++; }
+    else if (String(o.status) === 'delivered') { cash += t; nCash++; }
+    else { due += t; nDue++; }
+  });
+  return { cash, vf, due, nCash, nVf, nDue };
+}
+function cashDiff(actual, expected) {
+  const d = Math.round((actual - expected) * 100) / 100;
+  if (!actual && !expected) return { txt: 'مظبوط ✓', cls: 'good' };
+  if (Math.abs(d) < 0.01) return { txt: 'مظبوط ✓', cls: 'good' };
+  return d > 0 ? { txt: 'زايد ' + egp(d), cls: 'over' } : { txt: 'ناقص ' + egp(-d), cls: 'short' };
+}
+function renderCash() {
+  const box = $('#cashbox'); if (!box) return;
+  const day = CASH.day || cashToday();
+  const s = cashDaySum(day);
+  const rec = CASH.closed.find(x => String(x.day) === day);
+  const dn = k => new Date(k + 'T12:00:00Z').toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const isToday = day === cashToday();
+  let h = '';
+  h += '<div class="pcard" style="display:flex;align-items:center;gap:8px;justify-content:space-between">'
+    + '<button class="abtn ghost" type="button" data-cashday="-1" style="width:auto;padding:8px 12px">‹ قبل</button>'
+    + '<b style="font-size:14px;color:var(--navy)">' + dn(day) + '</b>'
+    + '<button class="abtn ghost" type="button" data-cashday="1" style="width:auto;padding:8px 12px"' + (isToday ? ' disabled' : '') + '>بعد ›</button>'
+    + '</div>';
+  h += '<div class="pcard">'
+    + '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #eef1f6"><span>💵 كاش متوقع (طلبات اتسلّمت)</span><b>' + egp(s.cash) + '</b></div>'
+    + '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #eef1f6"><span>📱 فودافون كاش متوقع</span><b>' + egp(s.vf) + '</b></div>'
+    + '<div style="display:flex;justify-content:space-between;padding:7px 0"><span>⏳ آجل / لسه متحصّلش</span><b>' + egp(s.due) + '</b></div>'
+    + '<div style="font-size:12px;color:var(--mut);margin-top:4px">' + s.nCash + ' طلب كاش اتسلّم · ' + s.nVf + ' فودافون · ' + s.nDue + ' لسه متسلّمش</div>'
+    + '</div>';
+  h += '<div class="pcard">'
+    + '<label class="lbl">الكاش اللي في إيدك فعلاً</label>'
+    + '<input type="number" inputmode="decimal" id="cash-act" value="' + (rec ? rec.cash_actual : '') + '" placeholder="0" style="width:100%;font-size:16px;padding:10px;border-radius:12px;border:1.5px solid #dde5ef;margin-bottom:6px">'
+    + '<div id="cash-d1" style="font-weight:800;font-size:14px;margin-bottom:10px"></div>'
+    + '<label class="lbl">الفودافون كاش اللي في حسابك</label>'
+    + '<input type="number" inputmode="decimal" id="vf-act" value="' + (rec ? rec.vf_actual : '') + '" placeholder="0" style="width:100%;font-size:16px;padding:10px;border-radius:12px;border:1.5px solid #dde5ef;margin-bottom:6px">'
+    + '<div id="cash-d2" style="font-weight:800;font-size:14px;margin-bottom:10px"></div>'
+    + '<button class="abtn" type="button" id="cash-save">' + (rec ? 'تحديث مطابقة اليوم' : 'قفل اليوم') + '</button>'
+    + '<div id="cash-msg" style="margin-top:8px;font-weight:700"></div>'
+    + '</div>';
+  const hist = CASH.closed.slice(0, 20);
+  h += '<div class="stitle" style="font-size:15px;margin:14px 0 8px">سجل المطابقات</div>';
+  if (!hist.length) h += '<div class="hint2">لسه مفيش أي يوم اتقفل.</div>';
+  else h += hist.map(x => {
+    const dc = cashDiff(+x.cash_actual, +x.cash_expected), dv = cashDiff(+x.vf_actual, +x.vf_expected);
+    const col = c => c === 'good' ? '#0a7a3f' : c === 'over' ? '#a05b00' : '#b3261e';
+    return '<div class="pcard" style="padding:11px 12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>' + dn(String(x.day)) + '</b><button class="abtn ghost" type="button" data-cashdel="' + x.id + '" style="width:auto;padding:4px 9px;font-size:12px">حذف</button></div>'
+      + '<div style="font-size:13px;margin-top:6px;color:' + col(dc.cls) + '">كاش: ' + egp(+x.cash_actual) + ' من ' + egp(+x.cash_expected) + ' — ' + dc.txt + '</div>'
+      + '<div style="font-size:13px;margin-top:2px;color:' + col(dv.cls) + '">فودافون: ' + egp(+x.vf_actual) + ' من ' + egp(+x.vf_expected) + ' — ' + dv.txt + '</div></div>';
+  }).join('');
+  box.innerHTML = h;
+  const paint = () => {
+    const a1 = +($('#cash-act') || {}).value || 0, a2 = +($('#vf-act') || {}).value || 0;
+    const d1 = cashDiff(a1, s.cash), d2 = cashDiff(a2, s.vf);
+    const col = c => c === 'good' ? '#0a7a3f' : c === 'over' ? '#a05b00' : '#b3261e';
+    const e1 = $('#cash-d1'), e2 = $('#cash-d2');
+    if (e1) { e1.textContent = d1.txt; e1.style.color = col(d1.cls); }
+    if (e2) { e2.textContent = d2.txt; e2.style.color = col(d2.cls); }
+  };
+  paint();
+  ['cash-act', 'vf-act'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', paint); });
+  box.querySelectorAll('[data-cashday]').forEach(b => b.addEventListener('click', () => {
+    CASH.day = addDays(CASH.day, +b.dataset.cashday); renderCash();
+  }));
+  const sv = $('#cash-save');
+  if (sv) sv.addEventListener('click', async () => {
+    const a1 = +($('#cash-act') || {}).value || 0, a2 = +($('#vf-act') || {}).value || 0;
+    sv.disabled = true; sv.textContent = 'بيحفظ...';
+    const r = await rpc('admin_cash_save', { p_pin: PIN, p_day: day, p_cash_exp: s.cash, p_vf_exp: s.vf, p_cash_act: a1, p_vf_act: a2, p_note: null }).catch(() => null);
+    if (r && r.ok && r.data && r.data.ok) { const m = $('#cash-msg'); if (m) { m.textContent = 'اتقفل ✓'; m.style.color = '#0a7a3f'; } await loadCash(true); }
+    else { sv.disabled = false; sv.textContent = 'قفل اليوم'; const m = $('#cash-msg'); if (m) { m.textContent = 'مش عارف أحفظ — جرّب تاني'; m.style.color = '#b3261e'; } }
+  });
+  box.querySelectorAll('[data-cashdel]').forEach(b => b.addEventListener('click', async () => {
+    if (!confirm('تحذف مطابقة اليوم ده؟')) return;
+    await rpc('admin_cash_delete', { p_pin: PIN, p_id: +b.dataset.cashdel }).catch(() => null);
+    loadCash(true);
+  }));
+}
 
 // ===== الأرباح =====
 let EXP = [];
