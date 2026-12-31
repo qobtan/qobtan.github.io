@@ -251,6 +251,17 @@ function wFitName(label) {
   return { lines: lines, fs: fs };
 }
 function wShort(p) { return p.kind === 'pct' ? (p.value + '%') : p.kind === 'fixed' ? (p.value + ' ج') : p.kind === 'gift' ? '🎁' : 'معلش'; }
+function wheelShort(p) {
+  const k = String((p && p.kind) || '');
+  const v = +(p && p.value) || 0;
+  if (k === 'pct') return v + '%';
+  if (k === 'fixed') return v + ' ج';
+  if (k === 'none') return 'حظ أوفر';
+  let t = String((p && p.label) || 'هدية').trim();
+  t = t.replace(/حجم\s*\d+\s*(جرام|جم|مل|لتر)?/g, ' ').replace(/\d+\s*(جرام|جم|مل|لتر)?/g, ' ').replace(/\s+/g, ' ').trim();
+  const w = t.split(' ').filter(Boolean);
+  return w.length ? w.slice(0, 2).join(' ') : 'هدية';
+}
 const WCOLS = ['#ffffff', '#0e2b4d'];
 const WBLB = Array.from({ length: 12 }, (_, i) => '<i style="--i:' + i + '"></i>').join('');
 const WAUD = { spin: null, win: null, lose: null, inv: null };
@@ -279,7 +290,7 @@ function openWheel() {
   const cols = WCOLS;
   const stops = prizes.map((p, i) => cols[i % cols.length] + ' ' + (i * seg) + 'deg ' + ((i + 1) * seg) + 'deg').join(',');
   const labs = prizes.map((p, i) => {
-    const f = wFitName(p.label);
+    const f = wFitName(wheelShort(p));
     const txt = f.lines.map(esc).join('<br>');
     return '<div class="wlab" style="transform:rotate(' + (i * seg + seg / 2) + 'deg)"><span style="transform:rotate(' + (-(i * seg + seg / 2)) + 'deg);color:' + (i % 2 ? '#f7e7a8' : '#0b2a4a') + ';font-size:' + f.fs + 'px;line-height:1.08;display:inline-block;max-width:84px">' + txt + '</span></div>';
   }).join('');
@@ -1626,12 +1637,12 @@ function inviteWheel() {
   const cols = WCOLS;
   const stops = prizes.map((p, i) => cols[i % cols.length] + ' ' + (i * seg) + 'deg ' + ((i + 1) * seg) + 'deg').join(',');
   const labs = prizes.map((p, i) => {
-    const f = wFitName(p.label);
+    const f = wFitName(wheelShort(p));
     return '<div class="wlab" style="transform:rotate(' + (i * seg + seg / 2) + 'deg)"><span style="transform:rotate(' + (-(i * seg + seg / 2)) + 'deg);color:' + (i % 2 ? '#f7e7a8' : '#0b2a4a') + ';font-size:' + f.fs + 'px;line-height:1.08;display:inline-block;max-width:84px">' + f.lines.map(esc).join('<br>') + '</span></div>';
   }).join('');
   const face = '<div class="wface" id="wface" style="background:conic-gradient(from 0deg,' + stops + ');transform:rotate(' + WROT + 'deg)"><div class="whub"><img src="logo.jpg" alt=""></div>' + labs + '</div>';
   return '<div class="iwheel' + (open ? ' open' : '') + '">'
-    + '<div class="iwt">🎡 ' + esc(WHEEL.title || 'عجلة الحظ') + '</div>'
+    + '<div class="iwt">' + esc(WHEEL.title || 'عجلة الحظ') + '</div>'
     + '<div class="wwrap iwwrap"><div class="wbulbs">' + WBLB + '</div><div class="wptr"><i></i></div>' + face + (open ? '' : '<div class="iwveil"></div><div class="iwlock">🔒</div>') + '</div>'
     + (open
       ? (canSpin
