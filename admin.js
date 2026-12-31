@@ -950,7 +950,7 @@ function renderToday() {
   tdSet('td_cust', tdNum(newCust));
   tdSet('td_custh', newCust ? 'سجّلوا في التطبيق النهاردة' : 'لسه محدش سجّل النهاردة');
   tdSet('td_top', top ? tdNum(qty[top]) : '0');
-  tdSet('td_toph', top ? top + ' — ' + tdNum(qty[top]) + ' قطعة' : 'لسه مفيش مبيعات النهاردة');
+  tdSet('td_toph', top ? top : 'لسه مفيش مبيعات النهاردة');
 
   const nb = document.getElementById('nbwait');
   if (nb) { nb.textContent = waiting.length || ''; nb.hidden = !waiting.length; }
