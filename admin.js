@@ -200,12 +200,19 @@ function renderCash() {
   }).join('');
   box.innerHTML = h;
   const paint = () => {
-    const a1 = +($('#cash-act') || {}).value || 0, a2 = +($('#vf-act') || {}).value || 0;
-    const d1 = cashDiff(a1, s.cash), d2 = cashDiff(a2, s.vf);
+    const i1 = $('#cash-act'), i2 = $('#vf-act');
+    const v1 = i1 ? String(i1.value).trim() : '', v2 = i2 ? String(i2.value).trim() : '';
+    const d1 = cashDiff(+v1 || 0, s.cash), d2 = cashDiff(+v2 || 0, s.vf);
     const col = c => c === 'good' ? '#0a7a3f' : c === 'over' ? '#a05b00' : '#b3261e';
     const e1 = $('#cash-d1'), e2 = $('#cash-d2');
-    if (e1) { e1.textContent = d1.txt; e1.style.color = col(d1.cls); }
-    if (e2) { e2.textContent = d2.txt; e2.style.color = col(d2.cls); }
+    if (e1) {
+      if (v1 === '') { e1.textContent = s.cash ? 'اكتب المبلغ اللي في إيدك (' + egp(s.cash) + ')' : 'مفيش كاش متوقع النهاردة'; e1.style.color = '#8a97a8'; }
+      else { e1.textContent = d1.txt; e1.style.color = col(d1.cls); }
+    }
+    if (e2) {
+      if (v2 === '') { e2.textContent = s.vf ? 'اكتب مبلغ فودافون كاش (' + egp(s.vf) + ')' : 'مفيش فودافون كاش متوقع النهاردة'; e2.style.color = '#8a97a8'; }
+      else { e2.textContent = d2.txt; e2.style.color = col(d2.cls); }
+    }
   };
   paint();
   ['cash-act', 'vf-act'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', paint); });
