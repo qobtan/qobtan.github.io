@@ -123,7 +123,8 @@ function reorder(id) {
     + '.lshd b{color:#f5c945;font-size:18px}'
     + '.lsx{background:rgba(255,255,255,.1);border:0;color:#fff;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer}'
     + '.lsbig{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 16px}'
-    + '.ls2slot{height:52px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;font-weight:900;color:#0b2a4a}'
+    + '.ls2slot{height:56px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;font-weight:900;color:#0b2a4a;position:relative;overflow:visible}'
+    + '.ls2slot .lst{width:54px;height:54px;display:block;position:absolute}'
     + '.ls2slot.on{background:linear-gradient(135deg,#f5c945,#d8a219);border-color:#f5c945}'
     + '.lsrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px dashed rgba(255,255,255,.12);font-size:14px}'
     + '.lsrow span{color:#cfe0f0;font-weight:700}'
@@ -139,7 +140,7 @@ function loySheetHtml() {
   if (!LOY || !LOY.on) return '';
   const filled = Math.min(10, +LOY.filled || 0), full = filled >= 10;
   let cells = '';
-  for (let i = 0; i < 10; i++) cells += '<i class="ls2slot' + (i < filled ? ' on' : '') + '">' + (i < filled ? '✓' : '') + '</i>';
+  for (let i = 0; i < 10; i++) cells += '<i class="ls2slot' + (i < filled ? ' on' : '') + '">' + (i < filled ? loyStamp() : '') + '</i>';
   const rw = esc(LOY.reward || 'هدية');
   const ttl = esc(LOY.title || 'كارت القبطان');
   const lastLbl = (LOY.last && LOY.last.label) ? esc(LOY.last.label) : '';
