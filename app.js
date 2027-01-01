@@ -14,6 +14,7 @@ let CAT = 'منظفات';
 const CATS = [['منظفات', 'منظفات 🧴'], ['عطور', 'عطور وبخور 🪔'], ['شخصية', 'العناية الشخصية 🧼']];
 const normCat = v => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return s === 'عطور' ? 'عطور' : s === 'شخصية' ? 'شخصية' : 'منظفات'; };
 let tab = /tab=orders/.test(location.search) ? 'orders' : 'shop', q = '', det = null;
+const OPEN_LOY = /[?&](loy|card)=1/.test(location.search); let OPEN_LOY_DONE = false;
 let OFFONLY = /[?&]offers=1/.test(location.search);
 let PEND = (function () { const m = /[?&]p=(\d+)/.exec(location.search); return m ? +m[1] : 0; })();
 if (PEND) { try { history.replaceState({ root: 1 }, '', location.pathname); } catch (e) {} }
@@ -37,6 +38,7 @@ async function loadLoyalty() {
   const r = await rp('loyalty_state', { p_phone: ph });
   LOY = (r && typeof r.filled !== 'undefined') ? r : null;
   loyBtnSync();
+  if (OPEN_LOY && LOY && LOY.on && !OPEN_LOY_DONE) { OPEN_LOY_DONE = true; setTimeout(() => { try { openLoy(); } catch (e) {} }, 350); }
   if (det === null && (tab === 'shop' || tab === 'orders')) render(true);
 }
 function loyaltyCard() {
