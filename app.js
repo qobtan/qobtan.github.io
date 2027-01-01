@@ -15,6 +15,9 @@ const CATS = [['منظفات', 'منظفات 🧴'], ['عطور', 'عطور وب
 const normCat = v => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return s === 'عطور' ? 'عطور' : s === 'شخصية' ? 'شخصية' : 'منظفات'; };
 let tab = /tab=orders/.test(location.search) ? 'orders' : 'shop', q = '', det = null;
 const OPEN_LOY = /[?&](loy|card)=1/.test(location.search); let OPEN_LOY_DONE = false;
+/* كارت مطبوع: ?card=QB-0001 */
+let PENDCARD = (function () { try { const m = /[?&]card=([A-Za-z0-9_-]{2,32})/.exec(location.search); if (m && m[1] !== '1') { const c = m[1].toUpperCase(); try { store.set('pendcard', c); } catch (e) {} return c; } return String(store.get('pendcard', '') || ''); } catch (e) { return ''; } })();
+const isApp = () => { try { return !!(window.AndroidFCM && window.AndroidFCM.ver); } catch (e) { return false; } };
 let LOY_GAINED = 0, LOY_GAINED_AT = 0;
 let OFFONLY = /[?&]offers=1/.test(location.search);
 let PEND = (function () { const m = /[?&]p=(\d+)/.exec(location.search); return m ? +m[1] : 0; })();
@@ -80,6 +83,9 @@ function loyStamp() {
 }
 function loyaltyCard() {
   if (!LOY || !LOY.on) return '';
+  if (!LOY.bound) return '<button type="button" class="lcard" data-loybind="1">'
+    + '<div class="lhd"><b>🎫 اربط كارتك</b><small>عندك كارت القبطان المطبوع؟ اضغط واكتب الكود اللي عليه</small></div>'
+    + '<span class="lmore">ربط الكارت ‹</span></button>';
   const filled = Math.min(10, +LOY.filled || 0);
   const full = filled >= 10;
   let cells = '';
@@ -155,6 +161,65 @@ function reorder(id) {
   document.head.appendChild(st);
   try { loyStampDefs(); } catch (e) {}
 })();
+function cardBanOff() { try { const x = document.getElementById('cardban'); if (x) x.remove(); } catch (e) {} }
+async function bindCard(code, ph) {
+  code = String(code || '').trim().toUpperCase(); ph = String(ph || '').replace(/\D/g, '');
+  if (!code || ph.length < 10) return null;
+  let r = null;
+  try { r = await rp('card_bind', { p_code: code, p_phone: ph }); } catch (e) { return null; }
+  if (!r || typeof r !== 'object') return null;
+  if (r.ok) { PENDCARD = ''; try { store.set('pendcard', ''); } catch (e) {} cardBanOff(); note('✅ اتربط كارت القبطان بكود ' + r.code); try { await loadLoyalty(); render(true); } catch (e) {} return 'ok'; }
+  const rs = r.reason || '';
+  if (rs === 'already') { PENDCARD = ''; try { store.set('pendcard', ''); } catch (e) {} cardBanOff(); note('عندك كارت مربوط بالفعل — كود ' + (r.code || '')); try { await loadLoyalty(); render(true); } catch (e) {} return 'already'; }
+  if (rs === 'used') { PENDCARD = ''; try { store.set('pendcard', ''); } catch (e) {} cardBanOff(); note('⚠️ الكارت ده مستعمل على حساب تاني'); try { await loadLoyalty(); render(true); } catch (e) {} return 'used'; }
+  if (rs === 'bad') { PENDCARD = ''; try { store.set('pendcard', ''); } catch (e) {} cardBanOff(); note('❌ الكود مش صح — راجع الكود اللي على الكارت'); return 'bad'; }
+  return null;
+}
+let CARDBUSY = false;
+async function bindPending(ph) {
+  const code = PENDCARD || String((store.get('pendcard', '') || ''));
+  const phone = String(ph || (info && info.phone) || '').replace(/\D/g, '');
+  if (!code || phone.length < 10 || CARDBUSY) return null;
+  CARDBUSY = true;
+  try { return await bindCard(code, phone); } catch (e) { return null; } finally { CARDBUSY = false; }
+}
+function cardBanner() {
+  try {
+    if (!PENDCARD || isApp()) return;
+    if (document.getElementById('cardban')) return;
+    const b = document.createElement('div'); b.id = 'cardban';
+    b.setAttribute('style', 'position:fixed;left:0;right:0;bottom:0;z-index:9998;background:#0b2a4a;color:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;font-family:inherit;direction:rtl;box-shadow:0 -8px 24px rgba(0,0,0,.25)');
+    b.innerHTML = '<div style="flex:1;font-size:13px;font-weight:800;line-height:1.45">كارتك <b style="color:#f7d05a">' + esc(PENDCARD) + '</b> مستني يتفعّل.<br><span style="font-weight:600;opacity:.85">نزّل تطبيق القبطان وافتح نفس اللينك عشان الكارت يتربط بحسابك.</span></div>'
+      + '<a href="download.html?card=' + encodeURIComponent(PENDCARD) + '" style="flex:none;background:linear-gradient(135deg,#f7d05a,#e0ac25);color:#071b31;text-decoration:none;font-weight:900;font-size:13px;padding:11px 14px;border-radius:12px">نزّل التطبيق</a>'
+      + '<button type="button" aria-label="قفل" id="cardbanx" style="flex:none;background:transparent;border:0;color:#9fb3c8;font-size:18px;font-weight:800;padding:4px 2px">✕</button>';
+    document.body.appendChild(b);
+    b.querySelector('#cardbanx').addEventListener('click', () => b.remove());
+  } catch (e) {}
+}
+function openBind(pre) {
+  const old = document.getElementById('loysheet'); if (old) old.remove();
+  const d = document.createElement('div'); d.id = 'loysheet';
+  d.innerHTML = '<div class="lsheet"><div class="lscard">'
+    + '<div class="lshd"><b>🎫 اربط كارت القبطان</b><button type="button" class="lsx" data-loyx="1" aria-label="قفل">✕</button></div>'
+    + '<div style="padding:2px 4px 0;text-align:center;font-size:13px;color:#5a6b7d;font-weight:700">اكتب الكود اللي مطبوع على الكارت</div>'
+    + '<input id="bindcode" autocomplete="off" autocapitalize="characters" placeholder="QB-0001" value="' + esc(pre || '') + '" style="width:100%;box-sizing:border-box;margin:10px 0 4px;padding:13px;border:2px solid #d9a93a;border-radius:12px;text-align:center;font-family:inherit;font-size:18px;font-weight:800;direction:ltr;background:#fff;color:#0b2a4a">'
+    + '<div id="bindmsg" style="min-height:18px;text-align:center;font-size:13px;font-weight:800;color:#b3261e;margin:2px 0 8px"></div>'
+    + '<button type="button" class="lsgo" id="bindgo">اربط الكارت</button>'
+    + '<button type="button" class="lsgo" data-loyx="1" style="background:#eef3f8;color:#0b2a4a">بعدين</button>'
+    + '</div></div>';
+  document.body.appendChild(d);
+  const inp = d.querySelector('#bindcode'), b = d.querySelector('#bindgo'), m = d.querySelector('#bindmsg');
+  try { setTimeout(() => { inp.focus(); }, 120); } catch (e) {}
+  b.addEventListener('click', async () => {
+    const c = String(inp.value || '').trim().toUpperCase();
+    if (c.length < 4) { m.textContent = 'اكتب الكود كامل'; return; }
+    b.disabled = true; b.textContent = 'بيتربط...'; m.textContent = '';
+    const res = await bindCard(c, String((info && info.phone) || '').replace(/\D/g, ''));
+    b.disabled = false; b.textContent = 'اربط الكارت';
+    if (res === 'ok' || res === 'already') { d.remove(); return; }
+    m.textContent = res === 'used' ? 'الكارت ده مستعمل على حساب تاني' : res === 'bad' ? 'الكود مش صح — راجع الكود اللي على الكارت' : 'مفيش اتصال، جرّب تاني';
+  });
+}
 function loySheetHtml() {
   if (!LOY || !LOY.on) return '';
   const filled = Math.min(10, +LOY.filled || 0), full = filled >= 10;
@@ -194,6 +259,7 @@ document.addEventListener('click', e => {
   const t = e.target;
   if (!t || !t.closest) return;
   if (t.closest('[data-loyx]')) { e.preventDefault(); closeLoy(); return; }
+  if (t.closest('[data-loybind]')) { e.preventDefault(); openBind(PENDCARD); return; }
   if (t.closest('[data-loy],[data-loybtn]')) { e.preventDefault(); openLoy(); }
 }, true);
 (function () {
@@ -1524,6 +1590,7 @@ if (Array.isArray(cachedLive) && cachedLive.length) PRODUCTS = cachedLive;
 pruneCart();
 applyPend();
 render(); loadRevData(); if (tab === 'orders') loadMyOrders();
+try { cardBanner(); if (PENDCARD && String((info && info.phone) || '').length >= 10) setTimeout(() => { bindPending(); }, 600); } catch (e) {}
 async function liveProducts() {
   try {
     const r = await fetch(SUPA_URL + '/rest/v1/products?select=id,name,detail,price,cat,offer,old_price,offer_until,opts,sort,stock&order=sort.asc', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } });
@@ -1924,6 +1991,7 @@ function loadRevData() {
       if (!r.ok) { let m = ''; try { m = (await r.json()).message || ''; } catch (e2) {} const er = new Error('x'); er.m = m; throw er; }
     } catch (e) { b.disabled = false; b.textContent = 'سجّل وادخل'; msg.textContent = /phone exists/.test(e.m || '') ? 'الرقم ده مسجل قبل كده. لو ده حسابك دوس «عندي حساب قبل كده» وادخل برقمك. 🎧 ولو في مشكلة كلم خدمة العملاء على واتساب 01028540358' : /device limit/.test(e.m || '') ? 'الجهاز ده سجّل أكتر من رقم. 🎧 كلمنا على واتساب 01028540358' : /bad/.test(e.m || '') ? 'راجع البيانات واكتبها صح' : 'مفيش اتصال، جرّب تاني'; return; }
     try { if (PH) localStorage.setItem('regphoto', PH); } catch (e4) {} store.set('reg', { name: nm, phone: ph, gender: GN }); info.name = nm; info.phone = ph; store.set('info', info); g.remove(); try { render(true); } catch (e3) {}
+    try { cardBanner(); bindPending(ph); } catch (e5) {}
   };
   const sw = g.querySelector('#r-sw'), setRs = on => { g.classList.toggle('rs', on); sw.textContent = on ? 'مش عندي حساب، عايز أسجّل' : 'عندي حساب قبل كده'; msg.textContent = ''; };
   sw.addEventListener('click', () => setRs(!g.classList.contains('rs')));
@@ -1939,6 +2007,7 @@ function loadRevData() {
       if (!d || !d.ok) { msg.textContent = d && d.reason === 'locked' ? 'جرّبت كتير غلط. استنى ' + (d.mins || 60) + ' دقيقة وجرّب تاني، أو كلم خدمة العملاء على واتساب 01028540358' : d && d.reason === 'otherphone' ? 'الرقم ده مش مسجّل على الموبايل ده. لو غيّرت موبايلك كلم خدمة العملاء على واتساب 01028540358 وهنفعّله على موبايلك الجديد' + (d.left != null ? ' (فاضل ' + d.left + ' محاولات)' : '') : d && d.reason === 'device' ? 'الجهاز ده سجّل أكتر من رقم. 🎧 كلمنا على واتساب 01028540358' : 'مش قادر أرجّع الحساب. كلم خدمة العملاء على واتساب 01028540358'; return; }
       try { if (d.photo) localStorage.setItem('regphoto', d.photo); } catch (e4) {}
       store.set('reg', { name: d.name, phone: d.phone, gender: d.gender }); info.name = d.name; info.phone = d.phone; store.set('info', info); g.remove(); try { render(true); } catch (e3) {}
+      try { cardBanner(); bindPending(d.phone); } catch (e5) {}
     } catch (e) { b.disabled = false; b.textContent = 'ادخل لحسابي'; msg.textContent = 'مفيش اتصال، جرّب تاني'; }
   };
   g.querySelector('#r-rgo').addEventListener('click', rgo);

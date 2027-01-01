@@ -37,12 +37,19 @@ h1{margin:20px 0 6px;font-size:27px;font-weight:900;line-height:1.4;background:l
 .warn{margin:18px 0 0;padding:12px 14px;border-radius:14px;background:#d9a93a12;border:1px solid #d9a93a44;color:#e8d9a8;font-size:12.5px;line-height:1.8;text-align:right}
 .wa{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:16px;min-height:52px;border-radius:26px;background:#25d366;color:#06361b;text-decoration:none;font-weight:900;font-size:16px}
 .ft{margin-top:22px;color:#5f7488;font-size:11.5px}
+.cbox{display:none;margin:16px 0 4px;padding:14px 16px;border-radius:16px;background:#0f2b4708;border:1px solid #d9a93a66;text-align:center}
+.cbox.on{display:block}
+.cbox b{display:block;font-size:13px;color:#9fb3c6;font-weight:700;margin-bottom:8px}
+.cbox code{display:inline-block;direction:ltr;font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:900;letter-spacing:2px;color:#0b2a4a;background:#f6d77b;padding:8px 16px;border-radius:10px}
+.cbox p{margin:10px 0 0;font-size:12.5px;line-height:1.8;color:#c8d7e6;font-weight:600}
 </style></head><body><div class="bg"></div>
 <div class="w">
   <img class="logo" src="logo.jpg" alt="منظفات القبطان">
   <h1>حمّل تطبيق منظفات القبطان</h1>
   <p class="sub">نظافة .. ثقة .. جودة</p>
   <div class="orn">◆ ◆ ◆</div>
+
+  <div class="cbox" id="cbox"><b>كود كارت القبطان بتاعك</b><code id="ccode">—</code><p>بعد ما تثبّت التطبيق: افتحه ← كارت القبطان ← <b>اربط كارتك</b> ← اكتب الكود ده.</p></div>
 
   <a class="btn android" id="apkBtn" href="qobtan-latest.apk" download="Qobtan.apk">
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.5l1.6-2.8a.4.4 0 0 0-.7-.4l-1.6 2.8a9.7 9.7 0 0 0-9.8 0L5.5 6.3a.4.4 0 0 0-.7.4l1.6 2.8A8.6 8.6 0 0 0 2 16.3h20a8.6 8.6 0 0 0-4.4-6.8zM7 13.6a1 1 0 1 1 1-1 1 1 0 0 1-1 1zm10 0a1 1 0 1 1 1-1 1 1 0 0 1-1 1z"/></svg>
@@ -61,7 +68,7 @@ h1{margin:20px 0 6px;font-size:27px;font-weight:900;line-height:1.4;background:l
     <div class="st"><i>2</i><span>دوس زرار <b>المشاركة</b> ⬆️ تحت، واختار <b>إضافة إلى الشاشة الرئيسية</b>.</span></div>
   </div>
 
-  <a class="web" href="https://qobtan.github.io/">الموقع بيفتح على أي جهاز من غير تحميل: qobtan.github.io</a>
+  <a class="web" id="webLink" href="https://qobtan.github.io/">الموقع بيفتح على أي جهاز من غير تحميل: qobtan.github.io</a>
 
   <div class="warn">التطبيق بيتنزّل من موقعنا مباشرة مش من متجر جوجل، فأندرويد ممكن يطلب السماح بالتثبيت من المتصفح. لو عندك نسخة قديمة، النسخة الجديدة بتتحدّث فوقها على طول.</div>
 
@@ -102,5 +109,9 @@ document.getElementById('iosBtn').addEventListener('click',function(){
     }catch(e){}
   })();
 })();
+(function(){try{var m=/[?&]card=([A-Za-z0-9_-]{2,32})/i.exec(location.search);if(!m||m[1]==='1')return;var c=m[1].toUpperCase();
+var bx=document.getElementById('cbox');if(bx){document.getElementById('ccode').textContent=c;bx.classList.add('on');}
+var wl=document.getElementById('webLink');if(wl)wl.href='https://qobtan.github.io/?card='+encodeURIComponent(c);
+var a=document.getElementById('apkBtn');if(a&&a.parentNode){var s=document.createElement('p');s.style.cssText='margin:6px 0 0;font-size:12px;color:#9fb3c6;font-weight:700;text-align:center';s.textContent='بعد التثبيت افتح التطبيق واربط الكود من كارت القبطان';a.parentNode.insertBefore(s,a.nextSibling);}}catch(e){}})();
 </script>
 </body></html>
