@@ -65,17 +65,26 @@ function loyStampDefs() {
 }
 let LOY_STAMP_N = 0;
 function loyStamp() {
-  const id = 'lsA' + (++LOY_STAMP_N);
-  const ring = (r, w) => '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="#0b2a4a" stroke-width="' + w + '"/>';
-  const rings = ring(43, 3.4) + ring(35, 1.5);
-  return '<svg viewBox="0 0 100 100" class="lst" style="transform:rotate(-6deg)">'
-    + '<g filter="url(#lsRough)" opacity=".93">' + rings + '</g>'
-    + '<g filter="url(#lsInk)" opacity=".9">' + rings + '</g>'
-    + '<g filter="url(#lsRough2)" opacity=".9">'
-    + '<path id="' + id + '" d="M50,50 m-33,0 a33,33 0 1,1 66,0" fill="none"/>'
-    + '<text font-size="12.4" font-weight="800" fill="#0b2a4a" font-family="Tahoma,Arial"><textPath href="#' + id + '" startOffset="50%" text-anchor="middle">منظفات القبطان</textPath></text>'
-    + '<text x="50" y="57" font-size="11" font-weight="900" fill="#0b2a4a" text-anchor="middle" font-family="Tahoma,Arial" textLength="46" lengthAdjust="spacingAndGlyphs">منظفات</text>'
-    + '<text x="50" y="70" font-size="12.5" font-weight="900" fill="#0b2a4a" text-anchor="middle" font-family="Tahoma,Arial" textLength="50" lengthAdjust="spacingAndGlyphs">القبطان</text>'
+  const id = 'lsM' + (++LOY_STAMP_N);
+  const rings = '<ellipse cx="50" cy="50" rx="42" ry="44.5" fill="none" stroke="#0b2a4a" stroke-width="5.4" transform="rotate(-7 50 50)"/>'
+    + '<ellipse cx="50.6" cy="49.2" rx="33.5" ry="35" fill="none" stroke="#0b2a4a" stroke-width="2.4" transform="rotate(-5 50 50)"/>';
+  const mask = '<mask id="' + id + '" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
+    + '<rect x="0" y="0" width="100" height="100" fill="#fff"/>'
+    + '<path d="M74,12 A44,44 0 0 1 96,44" stroke="#000" stroke-width="11" fill="none"/>'
+    + '<path d="M4,60 A44,44 0 0 0 20,86" stroke="#000" stroke-width="6" fill="none" opacity=".85"/>'
+    + '<circle cx="30" cy="8" r="3.4" fill="#000" opacity=".9"/>'
+    + '<circle cx="62" cy="95" r="2.6" fill="#000" opacity=".9"/>'
+    + '<rect x="0" y="0" width="100" height="100" filter="url(#lsInk)" opacity=".55"/>'
+    + '</mask>';
+  const txt = '<text x="50" y="55" font-size="11.6" font-weight="900" fill="#0b2a4a" text-anchor="middle" font-family="Tahoma,Arial" textLength="45" lengthAdjust="spacingAndGlyphs">منظفات</text>'
+    + '<text x="50.6" y="69" font-size="13.2" font-weight="900" fill="#0b2a4a" text-anchor="middle" font-family="Tahoma,Arial" textLength="50" lengthAdjust="spacingAndGlyphs">القبطان</text>';
+  const splat = '<circle cx="92" cy="21" r="1.7" fill="#0b2a4a" opacity=".9"/><circle cx="9" cy="80" r="1.2" fill="#0b2a4a" opacity=".8"/><circle cx="86" cy="88" r="1" fill="#0b2a4a" opacity=".7"/>';
+  return '<svg viewBox="0 0 100 100" class="lst">'
+    + '<defs>' + mask + '</defs>'
+    + '<g transform="translate(2.2,-1.8) rotate(-7 50 50)">'
+    + '<g mask="url(#' + id + ')" filter="url(#lsRough)">' + rings + '</g>'
+    + '<g filter="url(#lsRough2)">' + txt + '</g>'
+    + '<g filter="url(#lsRough2)" opacity=".85">' + splat + '</g>'
     + '</g></svg>';
 }
 function loyaltyCard() {
