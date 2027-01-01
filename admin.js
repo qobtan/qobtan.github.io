@@ -1928,7 +1928,7 @@ async function loadCalc() {
   const r = await rpc('admin_recipes_all', { p_pin: PIN }).catch(() => null);
   const d = (r && r.ok && r.data) || null;
   if (!d || !d.ok) { box.innerHTML = '<div class="msg err">مشكلة في التحميل — جرّب تاني</div>'; return; }
-  RECS = d.data || []; MMARGIN = +d.margin || 20;
+  RECS = d.data || []; MMARGIN = +d.margin || 20; CPK = +d.cpk || 0; BNAME = d.batch || '';
   const withRec = RECS.filter(p => +p.items > 0); const low = withRec.filter(p => +p.margin < MMARGIN);
   box.innerHTML = `<div class="pcard"><div class="mh"><b>🧮 تكلفة المنتجات</b><span class="mprice">${withRec.length} متسجّل</span></div><div class="msub">دوس على المنتج تكتب مكوناته — التكلفة والربح بيتحسبوا لوحدهم</div></div>
   ${low.length ? `<div class="pcard alertcard"><b>⚠️ ربحها قلّ عن ${MMARGIN}%</b>${low.map(p => `<div class="alrow">${esc(p.name)} — ربح ${p.margin}% (${nf(+p.profit)} ج)</div>`).join('')}</div>` : ''}
@@ -1939,29 +1939,52 @@ async function openRecipe(pid) {
   const r = await rpc('admin_recipe_get', { p_pin: PIN, p_product: +pid }).catch(() => null);
   if (!r || !r.ok || !r.data || !r.data.ok) { toast('مش قادر أحمّل التركيبة', true); return; }
   RECP = p; RECROWS = (r.data.data || []).map(x => ({ mat_id: +x.mat_id, name: x.name, unit: x.unit, price: +x.price, qty: +x.qty }));
+  RECPACK = (p.pack || []).map(x => ({ name: x.name || '', price: +x.price || 0 }));
+  if (p.mode === 'mats') RECMODE = 'mats'; else if (p.mode === 'batch') RECMODE = 'batch';
   let o = $('#redx'); if (!o) { o = document.createElement('div'); o.id = 'redx'; document.body.appendChild(o); }
   o.hidden = false; document.body.style.overflow = 'hidden'; o.scrollTop = 0; renderRecipe();
 }
 const recipeCost = () => RECROWS.reduce((s, r) => s + (+r.qty) * (+r.price), 0);
+let RECMODE = 'batch';
 function renderRecipe() {
-  const o = $('#redx'); const p = RECP; const cost = recipeCost(); const sell = +p.sell || 0; const profit = sell - cost; const mg = sell > 0 ? Math.round(profit * 1000 / sell) / 10 : 0;
-  const rows = RECROWS.map((r, i) => `<div class="rrow"><div class="rn">${esc(r.name)}<small>${nf(+r.price)} ج / ${esc(r.unit || '')}</small></div><input type="number" inputmode="decimal" min="0" step="0.01" value="${r.qty}" data-rq="${i}"><button type="button" class="rx" data-rdel="${i}">✕</button></div>`).join('');
-  const opts = MITEMS.map(m => `<option value="${m.id}">${esc(m.name)} — ${nf(+m.price)} ج/${esc(m.unit || '')}</option>`).join('');
+  const o = $('#redx'); const p = RECP; const sell = +p.sell || 0;
+  const w = +p.weight || 0; const pack = RECPACK || [];
+  const packSum = pack.reduce((s, x) => s + (+x.price || 0), 0);
+  const cost = RECMODE === 'batch' ? Math.round((w * CPK + packSum) * 100) / 100 : recipeCost();
+  const profit = sell - cost; const mg = sell > 0 ? Math.round(profit * 1000 / sell) / 10 : 0;
+  const segs = `<div class="seg" style="margin-bottom:10px"><button type="button" class="${RECMODE === 'batch' ? 'on' : ''}" data-rmode="batch">🧪 بالدفعة</button><button type="button" class="${RECMODE === 'mats' ? 'on' : ''}" data-rmode="mats">🧴 خامة خامة</button></div>`;
+  let body;
+  if (RECMODE === 'batch') {
+    const rows = pack.map((x, i) => `<div class="rrow"><div class="rn">${esc(x.name || 'تغليف')}<small>سعر الوحدة</small></div><input type="number" inputmode="decimal" min="0" step="0.01" value="${+x.price || 0}" data-pk="${i}"><button type="button" class="rx" data-pkdel="${i}">✕</button></div>`).join('');
+    body = `<div class="msub">تكلفة الكيلو ${CPK ? nf(CPK) + ' ج' : 'لسه مفيش دفعة مسجلة'}${BNAME ? ' (دفعة: ' + esc(BNAME) + ')' : ''}</div>
+      <label class="lbl" style="margin-top:0">الوزن اللي المنتج بياخده من الدفعة (كيلو)</label>
+      <div class="mped"><input type="number" inputmode="decimal" min="0" step="0.1" value="${w || ''}" id="r-weight" placeholder="مثال: 4 أو 1"><button class="abtn sec" type="button" id="r-wq" data-w="4">4 ك</button><button class="abtn sec" type="button" id="r-wq" data-w="1">1 ك</button></div>
+      <label class="lbl">التغليف (ازازة/جركن + استيكر)</label>
+      ${rows || '<div class="pempty">لسه مفيش تغليف — زوّده من تحت</div>'}
+      <div class="mped"><input type="text" id="r-pkname" placeholder="اسم التغليف (استيكر)"><input type="number" inputmode="decimal" min="0" step="0.01" id="r-pkprice" placeholder="السعر" style="width:90px"><button class="abtn sec" type="button" id="r-pkadd">+</button></div>`;
+  } else {
+    const rows = RECROWS.map((r, i) => `<div class="rrow"><div class="rn">${esc(r.name)}<small>${nf(+r.price)} ج / ${esc(r.unit || '')}</small></div><input type="number" inputmode="decimal" min="0" step="0.01" value="${r.qty}" data-rq="${i}"><button type="button" class="rx" data-rdel="${i}">✕</button></div>`).join('');
+    const opts = MITEMS.map(m => `<option value="${m.id}">${esc(m.name)} — ${nf(+m.price)} ج/${esc(m.unit || '')}</option>`).join('');
+    body = `<div class="msub">الكمية بالوحدة بتاعة الخامة (مثال: 0.05 كيلو = ٥٠ جرام)</div>
+      ${rows || '<div class="pempty">لسه مفيش خامات في التركيبة</div>'}
+      <label class="lbl">زوّد خامة</label>
+      <div class="mped"><select id="r-add">${opts || '<option value="">مفيش خامات — زوّدها من تاب الأسعار</option>'}</select><input type="number" inputmode="decimal" min="0" step="0.01" id="r-qty" placeholder="الكمية" style="width:88px"></div>
+      <button class="abtn sec" type="button" id="r-addbtn">+ زوّد للتركيبة</button>`;
+  }
   o.innerHTML = `<div class="phead"><button type="button" id="rclose">‹ رجوع</button></div>
   <div class="pcard"><div class="mh"><b>${esc(p.name)}</b><span class="mprice">يتبيع بـ ${nf(sell)} ج</span></div>
-  <div class="msub">الكمية بالوحدة بتاعة الخامة (مثال: 0.05 كيلو = ٥٠ جرام)</div>
-  ${rows || '<div class="pempty">لسه مفيش خامات في التركيبة</div>'}
+  ${segs}${body}
   <div class="rtot"><span>تكلفة الوحدة</span><b id="r-cost">${nf(cost)} ج</b></div>
   <div class="rtot"><span>الربح</span><b id="r-profit">${nf(profit)} ج${sell > 0 ? ' (' + mg + '%)' : ''}</b></div>
-  <div id="r-warn">${(sell > 0 && mg < MMARGIN) ? `<div class="msg err">⚠️ ربح ${esc(p.name)} ${mg}% — أقل من ${MMARGIN}% اللي حددته</div>` : ''}</div>
-  <label class="lbl">زوّد خامة</label>
-  <div class="mped"><select id="r-add">${opts || '<option value="">مفيش خامات — زوّدها من تاب الأسعار</option>'}</select><input type="number" inputmode="decimal" min="0" step="0.01" id="r-qty" placeholder="الكمية" style="width:88px"></div>
-  <button class="abtn sec" type="button" id="r-addbtn">+ زوّد للتركيبة</button>
+  <div id="r-warn">${(sell > 0 && mg < MMARGIN && cost > 0) ? `<div class="msg err">⚠️ ربح ${esc(p.name)} ${mg}% — أقل من ${MMARGIN}% اللي حددته</div>` : ''}</div>
   <button class="abtn" type="button" id="r-save">حفظ التركيبة</button><div class="msg" id="r-msg"></div></div>`;
 }
 function closeRecipe() { const o = $('#redx'); if (o) o.hidden = true; document.body.style.overflow = ''; loadCalc(); }
 function updRecipeTotals() {
-  const cost = recipeCost(); const sell = +(RECP && RECP.sell) || 0; const profit = sell - cost; const mg = sell > 0 ? Math.round(profit * 1000 / sell) / 10 : 0;
+  let cost;
+  if (RECMODE === 'batch') { const w = +($('#r-weight') || {}).value || 0; const ps = (RECPACK || []).reduce((s, x) => s + (+x.price || 0), 0); cost = Math.round((w * CPK + ps) * 100) / 100; if (RECP) RECP.weight = w; }
+  else cost = recipeCost();
+  const sell = +(RECP && RECP.sell) || 0; const profit = sell - cost; const mg = sell > 0 ? Math.round(profit * 1000 / sell) / 10 : 0;
   const c = $('#r-cost'), pr = $('#r-profit'), w = $('#r-warn'); if (!c || !pr) return;
   c.textContent = nf(cost) + ' ج'; pr.textContent = nf(profit) + ' ج' + (sell > 0 ? ' (' + mg + '%)' : '');
   if (w) w.innerHTML = (sell > 0 && mg < MMARGIN) ? `<div class="msg err">⚠️ ربح ${mg}% — أقل من ${MMARGIN}% اللي حددته</div>` : '';
@@ -1969,6 +1992,8 @@ function updRecipeTotals() {
 document.addEventListener('input', e => {
   const t = e.target; if (!t || !t.dataset) return;
   if (t.dataset.rq !== undefined && RECROWS[+t.dataset.rq]) { RECROWS[+t.dataset.rq].qty = +t.value || 0; updRecipeTotals(); }
+  if (t.dataset.pk !== undefined && RECPACK[+t.dataset.pk]) { RECPACK[+t.dataset.pk].price = +t.value || 0; updRecipeTotals(); }
+  if (t.id === 'r-weight') updRecipeTotals();
 });
 document.addEventListener('click', async e => {
   const t = e.target; if (!t.closest) return;
@@ -2014,6 +2039,21 @@ document.addEventListener('click', async e => {
     if (r && r.ok && r.data && r.data.ok) { MMARGIN = v; m.className = 'msg ok'; m.textContent = '✅ اتحفظ'; loadCalc(); } else { m.className = 'msg err'; m.textContent = 'فشل الحفظ'; }
     return;
   }
+  const rm = t.closest('[data-rmode]');
+  if (rm) { RECMODE = rm.dataset.rmode; if (RECP) RECP.mode = RECMODE; renderRecipe(); return; }
+  if (t.dataset && t.dataset.w) { const wi = $('#r-weight'); if (wi) wi.value = t.dataset.w; if (RECP) RECP.weight = +t.dataset.w; updRecipeTotals(); return; }
+  if (t.id === 'r-pkadd') { const n = ($('#r-pkname').value || '').trim() || 'تغليف'; const pr = +$('#r-pkprice').value || 0; if (!(pr > 0)) { toast('اكتب سعر التغليف', true); return; } RECPACK.push({ name: n, price: pr }); if (RECP) RECP.pack = RECPACK; renderRecipe(); return; }
+  const pkd = t.closest('[data-pkdel]');
+  if (pkd) { RECPACK.splice(+pkd.dataset.pkdel, 1); if (RECP) RECP.pack = RECPACK; renderRecipe(); return; }
+  if (t.id === 'nb-save') {
+    const m = $('#nb-msg'); const nm = ($('#nb-name').value || '').trim(); const wt = +$('#nb-weight').value || 0; const cs = +$('#nb-cost').value || 0;
+    if (!(wt > 0)) { m.className = 'msg err'; m.textContent = 'اكتب وزن الدفعة'; return; }
+    m.className = 'msg'; m.textContent = 'بيحفظ...';
+    const r = await rpc('admin_batch_save', { p_pin: PIN, p_id: null, p_name: nm, p_weight: wt, p_cost: cs }).catch(() => null);
+    if (r && r.ok && r.data && r.data.ok) { toast('اتحفظت الدفعة ✅ — تكلفة الكيلو ' + nf(Math.round(cs / wt * 100) / 100) + ' ج'); await loadBatches(); }
+    else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — جرّب تاني'; }
+    return;
+  }
   const rc = t.closest('[data-rec]');
   if (rc) { openRecipe(rc.dataset.rec); return; }
   if (t.id === 'rclose') { closeRecipe(); return; }
@@ -2029,12 +2069,50 @@ document.addEventListener('click', async e => {
   if (rd) { RECROWS.splice(+rd.dataset.rdel, 1); renderRecipe(); return; }
   if (t.id === 'r-save') {
     const m = $('#r-msg'); m.className = 'msg'; m.textContent = 'بيحفظ...';
-    const rows = RECROWS.filter(r => +r.qty > 0).map(r => ({ mat_id: r.mat_id, qty: +r.qty }));
-    const r = await rpc('admin_recipe_set', { p_pin: PIN, p_product: +RECP.product_id, p_rows: rows }).catch(() => null);
+    let r;
+    if (RECMODE === 'batch') {
+      const wt = +($('#r-weight') || {}).value || 0; const pack = (RECPACK || []).filter(x => (+x.price || 0) > 0);
+      r = await rpc('admin_cost_set', { p_pin: PIN, p_product: +RECP.product_id, p_weight: wt, p_pack: pack }).catch(() => null);
+    } else {
+      const rows = RECROWS.filter(x => +x.qty > 0).map(x => ({ mat_id: x.mat_id, qty: +x.qty }));
+      r = await rpc('admin_recipe_set', { p_pin: PIN, p_product: +RECP.product_id, p_rows: rows }).catch(() => null);
+    }
     if (r && r.ok && r.data && r.data.ok) { toast('اتحفظت التركيبة ✅'); closeRecipe(); } else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — جرّب تاني'; }
     return;
   }
 });
+
+/* ===== الدفعات (تكلفة الكيلو) ===== */
+let BATCHES = [], CPK = 0, BNAME = '', RECPACK = [];
+async function loadBatches() {
+  const box = $('#btbox'); if (!box) return;
+  box.innerHTML = '<div class="hint2">بيحمّل...</div>';
+  const [r, rr] = await Promise.all([rpc('admin_batch_list', { p_pin: PIN }).catch(() => null), rpc('admin_recipes_all', { p_pin: PIN }).catch(() => null)]);
+  const d = (r && r.ok && r.data) || null;
+  if (!d || !d.ok) { box.innerHTML = '<div class="msg err">مشكلة في التحميل — جرّب تاني</div>'; return; }
+  BATCHES = d.data || [];
+  if (rr && rr.ok && rr.data && rr.data.ok) { CPK = +rr.data.cpk || 0; BNAME = rr.data.batch || ''; }
+  renderBatches();
+}
+function renderBatches() {
+  const box = $('#btbox'); if (!box) return;
+  const list = BATCHES.length ? BATCHES.map(b => `<div class="pcard mat"><div class="mh"><b>${esc(b.name || 'دفعة')}</b><span class="mprice">${nf(+b.cpk)} ج / كيلو</span></div>
+    <div class="msub">وزنها ${nf(+b.weight)} كيلو · تكلفة خاماتها ${egp(+b.cost)} · ${fmtD(b.at)}</div></div>`).join('')
+    : '<div class="pempty">لسه مفيش دفعات. سجّل أول دفعة من تحت 👇</div>';
+  box.innerHTML = `<div class="pcard"><div class="mh"><b>🧪 الدفعات</b><span class="mprice">${CPK ? nf(CPK) + ' ج / كيلو' : '—'}</span></div>
+    <div class="msub">اجمع تكلفة الخامات اللي دخلت البرميل واكتب وزن البرميل — التطبيق يقسم ويطلع تكلفة الكيلو، وكل المنتجات بتحسب عليها.</div></div>
+    ${list}
+    <details class="pcard matform" id="newbatch"><summary>+ دفعة جديدة</summary>
+      <label class="lbl">اسم الدفعة</label><input type="text" id="nb-name" placeholder="مثال: بريل ليمون — يناير">
+      <label class="lbl">وزن الدفعة (كيلو)</label><input type="number" inputmode="decimal" min="1" step="1" id="nb-weight" value="120">
+      <label class="lbl">إجمالي تكلفة الخامات (جنيه)</label><input type="number" inputmode="decimal" min="0" step="0.01" id="nb-cost">
+      <button class="abtn" type="button" id="nb-save">حفظ الدفعة</button><div class="msg" id="nb-msg"></div>
+      <div class="msub" id="nb-prev"></div>
+    </details>`;
+  const c = $('#nb-cost'), w = $('#nb-weight'), pv = $('#nb-prev');
+  const upd = () => { const cc = +c.value || 0, ww = +w.value || 0; pv.textContent = (cc > 0 && ww > 0) ? ('تكلفة الكيلو = ' + nf(Math.round(cc / ww * 100) / 100) + ' ج') : ''; };
+  if (c) c.addEventListener('input', upd); if (w) w.addEventListener('input', upd);
+}
 
 /* ===== التركيبات (ملحوظات) ===== */
 let NOTES = [];
@@ -2082,7 +2160,8 @@ document.addEventListener('click', async e => {
 function setMS(v) {
   $('#matbox').hidden = v !== 'mat'; $('#recbox').hidden = v !== 'rec'; if ($('#prbox')) $('#prbox').hidden = v !== 'price';
   document.querySelectorAll('[data-ms]').forEach(b => b.classList.toggle('on', b.dataset.ms === v));
-  if (v === 'rec') loadCalc(); else if (v === 'price') loadPrices(); else loadMats();
+  if ($('#btbox')) $('#btbox').hidden = v !== 'batch';
+  if (v === 'rec') loadCalc(); else if (v === 'price') loadPrices(); else if (v === 'batch') loadBatches(); else loadMats();
 }
 
 /* ===== فاتورة ===== */
