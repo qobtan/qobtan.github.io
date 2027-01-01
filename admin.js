@@ -1114,7 +1114,7 @@ async function removeVideo(el) {
 async function changePin() {
   const o = $('#oldpin').value.trim(), n = $('#newpin').value.trim();
   const m = $('#pin2msg');
-  if (n.length < 4) { m.className = 'msg err'; m.textContent = 'الرقم الجديد لازم ٤ أرقام أو أكتر'; return; }
+  if (n.length < 8) { m.className = 'msg err'; m.textContent = 'الرقم الجديد لازم ٨ خانات على الأقل (يفضل ١٢ رقم)'; return; }
   const r = await fetch(SUPA_URL + '/rest/v1/rpc/set_pin', {
     method: 'POST',
     headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' },

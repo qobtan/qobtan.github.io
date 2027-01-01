@@ -719,7 +719,7 @@ button.tdcard{cursor:pointer;margin-bottom:0}
       <label class="lbl">الرقم الحالي</label>
       <input type="password" id="oldpin" inputmode="numeric" autocomplete="off">
       <label class="lbl">الرقم الجديد (٤ أرقام أو أكتر)</label>
-      <input type="password" id="newpin" inputmode="numeric" autocomplete="off">
+      <input type="password" id="newpin" inputmode="numeric" autocomplete="off" minlength="8" placeholder="٨ أرقام على الأقل — يفضل ١٢">
       <button class="abtn" id="changepin" type="button">تغيير الرقم</button>
       <div class="msg" id="pin2msg"></div>
       <div class="hint2">بعد التغيير هتدخل بالرقم الجديد من أي موبايل.</div>
@@ -763,6 +763,6 @@ button.tdcard{cursor:pointer;margin-bottom:0}
 #occedit[hidden]{display:none}
 #promedit textarea{width:100%;box-sizing:border-box;border:1px solid #d8dee7;border-radius:10px;padding:10px;font-size:15px;font-family:inherit;margin-top:4px}
 </style>
-<script src="admin.js?v=283"></script>
+<script src="admin.js?v=284"></script>
 </body>
 </html>
