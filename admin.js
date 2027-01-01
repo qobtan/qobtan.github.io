@@ -1171,7 +1171,7 @@ async function enterAuth() {
   m.className = 'msg'; m.textContent = 'بيدخل...';
   const ok = await authSignIn(em, pw).catch(() => false);
   if (!ok) { m.className = 'msg err'; m.textContent = 'الإيميل أو الباسورد غلط'; return; }
-  const r = await rpc('check_pin', { p_pin: TOKEN }).catch(() => null);
+  const r = await rpc('check_pin', { p: TOKEN }).catch(() => null);
   if (!r || r.data !== true) { clearSession(); m.className = 'msg err'; m.textContent = 'الحساب ده مش حساب إدارة'; return; }
   m.textContent = '';
   $('#pinbox').hidden = true; $('#panel').hidden = false;
@@ -1294,12 +1294,12 @@ document.addEventListener('visibilitychange', () => {
   if (TOKEN) {
     $('#pinmsg').className = 'msg'; $('#pinmsg').textContent = 'بيفتح...';
     const open = () => { $('#pinmsg').textContent = ''; $('#pinbox').hidden = true; $('#panel').hidden = false; enterPanel(); load(); loadOrders(); adminFcm(); setTimeout(adminFcm, 4000); setTimeout(() => { promLoad(true).then(promRemind); }, 2500); };
-    rpc('check_pin', { p_pin: TOKEN }).then(r => {
+    rpc('check_pin', { p: TOKEN }).then(r => {
       const ok = r && r.ok && r.data === true;
       if (ok) { open(); return; }
       authRefresh().then(ok2 => {
         if (!ok2) { clearSession(); $('#pinmsg').className = 'msg err'; $('#pinmsg').textContent = 'الجلسة خلصت — سجّل دخول تاني'; return; }
-        rpc('check_pin', { p_pin: TOKEN }).then(r2 => { if (r2 && r2.ok && r2.data === true) open(); else { clearSession(); $('#pinmsg').className = 'msg err'; $('#pinmsg').textContent = 'الجلسة خلصت — سجّل دخول تاني'; } }).catch(() => {});
+        rpc('check_pin', { p: TOKEN }).then(r2 => { if (r2 && r2.ok && r2.data === true) open(); else { clearSession(); $('#pinmsg').className = 'msg err'; $('#pinmsg').textContent = 'الجلسة خلصت — سجّل دخول تاني'; } }).catch(() => {});
       }).catch(() => {});
     }).catch(() => { $('#pinmsg').className = 'msg err'; $('#pinmsg').textContent = 'مش قادر أتأكد — راجع النت'; });
     return;
