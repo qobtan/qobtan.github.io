@@ -1848,8 +1848,9 @@ async function loadPrices() {
   const box = $('#prbox'); if (!box) return;
   box.innerHTML = '<div class="hint2">بيحمّل...</div>';
   const [r, al] = await Promise.all([rpc('admin_mat_list', { p_pin: PIN }).catch(() => null), rpc('admin_mat_alerts', { p_pin: PIN }).catch(() => null)]);
-  if (!r || !r.ok || !Array.isArray(r.data)) { box.innerHTML = '<div class="msg err">مشكلة في التحميل — جرّب تاني</div>'; return; }
-  MITEMS = r.data; MMARGIN = +r.margin || 20; MALERTS = (al && al.ok && Array.isArray(al.data)) ? al.data : [];
+  const d = (r && r.ok && r.data) || null;
+  if (!d || !d.ok) { box.innerHTML = '<div class="msg err">مشكلة في التحميل — جرّب تاني</div>'; return; }
+  MITEMS = d.data || []; MMARGIN = +d.margin || 20; MALERTS = (al && al.ok && al.data && Array.isArray(al.data.data)) ? al.data.data : [];
   renderPrices();
 }
 function renderPrices() {
@@ -1880,8 +1881,9 @@ async function loadCalc() {
   const box = $('#calcbox'); if (!box) return;
   box.innerHTML = '<div class="hint2">بيحسب...</div>';
   const r = await rpc('admin_recipes_all', { p_pin: PIN }).catch(() => null);
-  if (!r || !r.ok || !Array.isArray(r.data)) { box.innerHTML = '<div class="msg err">مشكلة في التحميل — جرّب تاني</div>'; return; }
-  RECS = r.data; MMARGIN = +r.margin || 20;
+  const d = (r && r.ok && r.data) || null;
+  if (!d || !d.ok) { box.innerHTML = '<div class="msg err">مشكلة في التحميل — جرّب تاني</div>'; return; }
+  RECS = d.data || []; MMARGIN = +d.margin || 20;
   const withRec = RECS.filter(p => +p.items > 0); const low = withRec.filter(p => +p.margin < MMARGIN);
   box.innerHTML = `<div class="pcard"><div class="mh"><b>🧮 تكلفة المنتجات</b><span class="mprice">${withRec.length} متسجّل</span></div><div class="msub">دوس على المنتج تكتب مكوناته — التكلفة والربح بيتحسبوا لوحدهم</div></div>
   ${low.length ? `<div class="pcard alertcard"><b>⚠️ ربحها قلّ عن ${MMARGIN}%</b>${low.map(p => `<div class="alrow">${esc(p.name)} — ربح ${p.margin}% (${nf(+p.profit)} ج)</div>`).join('')}</div>` : ''}
@@ -1890,8 +1892,8 @@ async function loadCalc() {
 async function openRecipe(pid) {
   const p = RECS.find(x => String(x.product_id) === String(pid)); if (!p) return;
   const r = await rpc('admin_recipe_get', { p_pin: PIN, p_product: +pid }).catch(() => null);
-  if (!r || !r.ok) { toast('مش قادر أحمّل التركيبة', true); return; }
-  RECP = p; RECROWS = (r.data || []).map(x => ({ mat_id: +x.mat_id, name: x.name, unit: x.unit, price: +x.price, qty: +x.qty }));
+  if (!r || !r.ok || !r.data || !r.data.ok) { toast('مش قادر أحمّل التركيبة', true); return; }
+  RECP = p; RECROWS = (r.data.data || []).map(x => ({ mat_id: +x.mat_id, name: x.name, unit: x.unit, price: +x.price, qty: +x.qty }));
   let o = $('#redx'); if (!o) { o = document.createElement('div'); o.id = 'redx'; document.body.appendChild(o); }
   o.hidden = false; document.body.style.overflow = 'hidden'; o.scrollTop = 0; renderRecipe();
 }
@@ -1943,8 +1945,8 @@ document.addEventListener('click', async e => {
     sv.disabled = true;
     const r = await rpc('admin_mat_price', { p_pin: PIN, p_id: id, p_price: val }).catch(() => null);
     sv.disabled = false;
-    if (!r || !r.ok) { toast('مش قادر يحفظ السعر', true); return; }
-    const imp = r.impact || [];
+    if (!r || !r.ok || !r.data || !r.data.ok) { toast('مش قادر يحفظ السعر', true); return; }
+    const imp = r.data.impact || [];
     if (imp.length) { const a = imp[0]; toast('اتحفظ ✅ — تكلفة ' + a.name + ' بقت ' + nf(+a.new_cost) + ' ج'); }
     else toast('اتحفظ ✅');
     await loadPrices(); if (RECS.length) loadCalc();
@@ -1956,15 +1958,15 @@ document.addEventListener('click', async e => {
     if (!nm) { m.className = 'msg err'; m.textContent = 'اكتب اسم الخامة'; return; }
     m.className = 'msg'; m.textContent = 'بيحفظ...';
     const r = await rpc('admin_mat_save', { p_pin: PIN, p_id: null, p_name: nm, p_unit: un, p_supplier: sp || null }).catch(() => null);
-    if (!r || !r.ok) { m.className = 'msg err'; m.textContent = 'فشل الحفظ — جرّب تاني'; return; }
-    if (pr > 0) await rpc('admin_mat_price', { p_pin: PIN, p_id: r.data, p_price: pr }).catch(() => null);
+    if (!r || !r.ok || !r.data || !r.data.ok) { m.className = 'msg err'; m.textContent = 'فشل الحفظ — جرّب تاني'; return; }
+    if (pr > 0) await rpc('admin_mat_price', { p_pin: PIN, p_id: r.data.data, p_price: pr }).catch(() => null);
     await loadPrices(); toast('اتضافت ✅'); return;
   }
   if (t.id === 'mm-save') {
     const v = +$('#mm-val').value; const m = $('#mm-msg');
     if (!(v >= 0)) { m.className = 'msg err'; m.textContent = 'اكتب رقم'; return; }
     const r = await rpc('admin_mat_margin', { p_pin: PIN, p_val: String(v) }).catch(() => null);
-    if (r && r.ok) { MMARGIN = v; m.className = 'msg ok'; m.textContent = '✅ اتحفظ'; loadCalc(); } else { m.className = 'msg err'; m.textContent = 'فشل الحفظ'; }
+    if (r && r.ok && r.data && r.data.ok) { MMARGIN = v; m.className = 'msg ok'; m.textContent = '✅ اتحفظ'; loadCalc(); } else { m.className = 'msg err'; m.textContent = 'فشل الحفظ'; }
     return;
   }
   const rc = t.closest('[data-rec]');
@@ -1984,7 +1986,7 @@ document.addEventListener('click', async e => {
     const m = $('#r-msg'); m.className = 'msg'; m.textContent = 'بيحفظ...';
     const rows = RECROWS.filter(r => +r.qty > 0).map(r => ({ mat_id: r.mat_id, qty: +r.qty }));
     const r = await rpc('admin_recipe_set', { p_pin: PIN, p_product: +RECP.product_id, p_rows: rows }).catch(() => null);
-    if (r && r.ok) { toast('اتحفظت التركيبة ✅'); closeRecipe(); } else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — جرّب تاني'; }
+    if (r && r.ok && r.data && r.data.ok) { toast('اتحفظت التركيبة ✅'); closeRecipe(); } else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — جرّب تاني'; }
     return;
   }
 });
