@@ -1839,11 +1839,161 @@ document.addEventListener('click', async e => {
   finally { b.disabled = false; b.textContent = old; }
 });
 
+/* ===== أسعار الخامات والتكلفة ===== */
+let MITEMS = [], MMARGIN = 20, MALERTS = [], RECS = [], RECROWS = [], RECP = null;
+const fmtDT = t => { try { const d = new Date(t); return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(t).slice(0, 10); } };
+const fmtD = t => { try { return new Date(t).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return String(t).slice(0, 10); } };
+
+async function loadPrices() {
+  const box = $('#prbox'); if (!box) return;
+  box.innerHTML = '<div class="hint2">بيحمّل...</div>';
+  const [r, al] = await Promise.all([rpc('admin_mat_list', { p_pin: PIN }).catch(() => null), rpc('admin_mat_alerts', { p_pin: PIN }).catch(() => null)]);
+  if (!r || !r.ok || !Array.isArray(r.data)) { box.innerHTML = '<div class="msg err">مشكلة في التحميل — جرّب تاني</div>'; return; }
+  MITEMS = r.data; MMARGIN = +r.margin || 20; MALERTS = (al && al.ok && Array.isArray(al.data)) ? al.data : [];
+  renderPrices();
+}
+function renderPrices() {
+  const box = $('#prbox'); if (!box) return;
+  const alerts = MALERTS.length ? `<div class="pcard alertcard"><b>🔔 تغيّرات في الأسعار</b>${MALERTS.map(a => `<div class="alrow">${esc(a.body)}</div>`).join('')}<button class="abtn sec" type="button" id="al-ok">تمام، شفتها</button></div>` : '';
+  const list = MITEMS.length ? MITEMS.map(m => {
+    const h = m.hist || []; const prev = h.length > 1 ? +h[1].price : null;
+    const up = prev !== null && +m.price > prev;
+    return `<div class="pcard mat" data-mat="${m.id}">
+      <div class="mh" data-mtoggle="${m.id}"><b>${esc(m.name)}</b><span class="mprice">${nf(+m.price)} ج / ${esc(m.unit || 'كيلو')}</span></div>
+      <div class="msub">آخر تحديث: ${fmtD(m.updated_at)}${prev !== null ? ' · قبل كده ' + nf(prev) + ' ج ' + (up ? '📈' : '📉') : ''}${m.supplier ? ' · المورّد: ' + esc(m.supplier) : ''}</div>
+      <div class="mped" id="mp-${m.id}" hidden><input type="number" inputmode="decimal" min="0" step="0.01" value="${+m.price}" id="mpv-${m.id}"><button class="abtn" type="button" data-mpsave="${m.id}">حفظ السعر</button></div>
+      ${h.length ? `<details class="mlog"><summary>سجل السعر (${h.length})</summary>${h.map(x => `<div class="crow"><div class="cn">${nf(+x.price)} ج <small>${fmtDT(x.at)}</small></div></div>`).join('')}</details>` : ''}
+    </div>`;
+  }).join('') : '<div class="pempty">لسه مفيش خامات. زوّد أول خامة من تحت 👇</div>';
+  box.innerHTML = alerts + `<div class="pcard"><div class="mh"><b>💵 أسعار الخامات</b></div><div class="msub">دوس على اسم الخامة تكتب سعرها الجديد — التكلفة بتتحدّث لوحدها</div></div>${list}
+  <details class="pcard matform" id="newmat"><summary>+ خامة جديدة</summary>
+    <label class="lbl">اسم الخامة</label><input type="text" id="nm-name" placeholder="مثال: سلفونيك، عطر ليمون، أكياس">
+    <label class="lbl">الوحدة</label><select id="nm-unit"><option value="كيلو">كيلو</option><option value="لتر">لتر</option><option value="عبوة">عبوة</option><option value="عدد">عدد</option></select>
+    <label class="lbl">السعر للوحدة (جنيه)</label><input type="number" inputmode="decimal" min="0" step="0.01" id="nm-price">
+    <label class="lbl">المورّد — اختياري</label><input type="text" id="nm-sup">
+    <button class="abtn" type="button" id="nm-save">حفظ الخامة</button><div class="msg" id="nm-msg"></div>
+  </details>
+  <div class="pcard"><label class="lbl" style="margin-top:0">أقل ربح مقبول (%) — لو ربح منتج قلّ عن كده يظهرلك تحذير</label>
+  <div class="mped"><input type="number" inputmode="decimal" min="0" max="100" value="${MMARGIN}" id="mm-val"><button class="abtn" type="button" id="mm-save">حفظ</button></div><div class="msg" id="mm-msg"></div></div>`;
+}
+async function loadCalc() {
+  const box = $('#calcbox'); if (!box) return;
+  box.innerHTML = '<div class="hint2">بيحسب...</div>';
+  const r = await rpc('admin_recipes_all', { p_pin: PIN }).catch(() => null);
+  if (!r || !r.ok || !Array.isArray(r.data)) { box.innerHTML = '<div class="msg err">مشكلة في التحميل — جرّب تاني</div>'; return; }
+  RECS = r.data; MMARGIN = +r.margin || 20;
+  const withRec = RECS.filter(p => +p.items > 0); const low = withRec.filter(p => +p.margin < MMARGIN);
+  box.innerHTML = `<div class="pcard"><div class="mh"><b>🧮 تكلفة المنتجات</b><span class="mprice">${withRec.length} متسجّل</span></div><div class="msub">دوس على المنتج تكتب مكوناته — التكلفة والربح بيتحسبوا لوحدهم</div></div>
+  ${low.length ? `<div class="pcard alertcard"><b>⚠️ ربحها قلّ عن ${MMARGIN}%</b>${low.map(p => `<div class="alrow">${esc(p.name)} — ربح ${p.margin}% (${nf(+p.profit)} ج)</div>`).join('')}</div>` : ''}
+  <div class="plist">${RECS.map(p => `<button class="pli" type="button" data-rec="${p.product_id}"><span class="pn">${esc(p.name)}<small>يتبيع ${nf(+p.sell)} ج · التكلفة ${+p.items > 0 ? nf(+p.cost) + ' ج' : '—'} · الربح ${+p.items > 0 ? nf(+p.profit) + ' ج (' + p.margin + '%)' : 'لسه مفيش تركيبة'}</small></span>${(+p.items > 0 && +p.margin < MMARGIN) ? '<b class="lowtag">⚠️</b>' : '<i>‹</i>'}</button>`).join('')}</div>`;
+}
+async function openRecipe(pid) {
+  const p = RECS.find(x => String(x.product_id) === String(pid)); if (!p) return;
+  const r = await rpc('admin_recipe_get', { p_pin: PIN, p_product: +pid }).catch(() => null);
+  if (!r || !r.ok) { toast('مش قادر أحمّل التركيبة', true); return; }
+  RECP = p; RECROWS = (r.data || []).map(x => ({ mat_id: +x.mat_id, name: x.name, unit: x.unit, price: +x.price, qty: +x.qty }));
+  let o = $('#redx'); if (!o) { o = document.createElement('div'); o.id = 'redx'; document.body.appendChild(o); }
+  o.hidden = false; document.body.style.overflow = 'hidden'; o.scrollTop = 0; renderRecipe();
+}
+const recipeCost = () => RECROWS.reduce((s, r) => s + (+r.qty) * (+r.price), 0);
+function renderRecipe() {
+  const o = $('#redx'); const p = RECP; const cost = recipeCost(); const sell = +p.sell || 0; const profit = sell - cost; const mg = sell > 0 ? Math.round(profit * 1000 / sell) / 10 : 0;
+  const rows = RECROWS.map((r, i) => `<div class="rrow"><div class="rn">${esc(r.name)}<small>${nf(+r.price)} ج / ${esc(r.unit || '')}</small></div><input type="number" inputmode="decimal" min="0" step="0.01" value="${r.qty}" data-rq="${i}"><button type="button" class="rx" data-rdel="${i}">✕</button></div>`).join('');
+  const opts = MITEMS.map(m => `<option value="${m.id}">${esc(m.name)} — ${nf(+m.price)} ج/${esc(m.unit || '')}</option>`).join('');
+  o.innerHTML = `<div class="phead"><button type="button" id="rclose">‹ رجوع</button></div>
+  <div class="pcard"><div class="mh"><b>${esc(p.name)}</b><span class="mprice">يتبيع بـ ${nf(sell)} ج</span></div>
+  <div class="msub">الكمية بالوحدة بتاعة الخامة (مثال: 0.05 كيلو = ٥٠ جرام)</div>
+  ${rows || '<div class="pempty">لسه مفيش خامات في التركيبة</div>'}
+  <div class="rtot"><span>تكلفة الوحدة</span><b id="r-cost">${nf(cost)} ج</b></div>
+  <div class="rtot"><span>الربح</span><b id="r-profit">${nf(profit)} ج${sell > 0 ? ' (' + mg + '%)' : ''}</b></div>
+  <div id="r-warn">${(sell > 0 && mg < MMARGIN) ? `<div class="msg err">⚠️ ربح ${esc(p.name)} ${mg}% — أقل من ${MMARGIN}% اللي حددته</div>` : ''}</div>
+  <label class="lbl">زوّد خامة</label>
+  <div class="mped"><select id="r-add">${opts || '<option value="">مفيش خامات — زوّدها من تاب الأسعار</option>'}</select><input type="number" inputmode="decimal" min="0" step="0.01" id="r-qty" placeholder="الكمية" style="width:88px"></div>
+  <button class="abtn sec" type="button" id="r-addbtn">+ زوّد للتركيبة</button>
+  <button class="abtn" type="button" id="r-save">حفظ التركيبة</button><div class="msg" id="r-msg"></div></div>`;
+}
+function closeRecipe() { const o = $('#redx'); if (o) o.hidden = true; document.body.style.overflow = ''; loadCalc(); }
+function updRecipeTotals() {
+  const cost = recipeCost(); const sell = +(RECP && RECP.sell) || 0; const profit = sell - cost; const mg = sell > 0 ? Math.round(profit * 1000 / sell) / 10 : 0;
+  const c = $('#r-cost'), pr = $('#r-profit'), w = $('#r-warn'); if (!c || !pr) return;
+  c.textContent = nf(cost) + ' ج'; pr.textContent = nf(profit) + ' ج' + (sell > 0 ? ' (' + mg + '%)' : '');
+  if (w) w.innerHTML = (sell > 0 && mg < MMARGIN) ? `<div class="msg err">⚠️ ربح ${mg}% — أقل من ${MMARGIN}% اللي حددته</div>` : '';
+}
+document.addEventListener('input', e => {
+  const t = e.target; if (!t || !t.dataset) return;
+  if (t.dataset.rq !== undefined && RECROWS[+t.dataset.rq]) { RECROWS[+t.dataset.rq].qty = +t.value || 0; updRecipeTotals(); }
+});
+document.addEventListener('click', async e => {
+  const t = e.target; if (!t.closest) return;
+  const rs = t.closest('[data-rs]');
+  if (rs) {
+    const v = rs.dataset.rs;
+    document.querySelectorAll('[data-rs]').forEach(x => x.classList.toggle('on', x.dataset.rs === v));
+    if ($('#calcbox')) $('#calcbox').hidden = v !== 'calc';
+    if ($('#notesbox')) $('#notesbox').hidden = v !== 'notes';
+    if (v === 'calc') loadCalc(); else loadNotes();
+    return;
+  }
+  const tg = t.closest('[data-mtoggle]');
+  if (tg) { const b = $('#mp-' + tg.dataset.mtoggle); if (b) { b.hidden = !b.hidden; if (!b.hidden) { const i = $('#mpv-' + tg.dataset.mtoggle); if (i) { i.focus(); i.select(); } } } return; }
+  const sv = t.closest('[data-mpsave]');
+  if (sv) {
+    const id = +sv.dataset.mpsave; const inp = $('#mpv-' + id); const val = inp ? +inp.value : NaN;
+    if (!(val >= 0)) { toast('اكتب سعر صح', true); return; }
+    sv.disabled = true;
+    const r = await rpc('admin_mat_price', { p_pin: PIN, p_id: id, p_price: val }).catch(() => null);
+    sv.disabled = false;
+    if (!r || !r.ok) { toast('مش قادر يحفظ السعر', true); return; }
+    const imp = r.impact || [];
+    if (imp.length) { const a = imp[0]; toast('اتحفظ ✅ — تكلفة ' + a.name + ' بقت ' + nf(+a.new_cost) + ' ج'); }
+    else toast('اتحفظ ✅');
+    await loadPrices(); if (RECS.length) loadCalc();
+    return;
+  }
+  if (t.id === 'al-ok') { await rpc('admin_mat_alerts_seen', { p_pin: PIN }).catch(() => null); MALERTS = []; renderPrices(); return; }
+  if (t.id === 'nm-save') {
+    const m = $('#nm-msg'); const nm = $('#nm-name').value.trim(); const un = $('#nm-unit').value; const pr = +$('#nm-price').value || 0; const sp = $('#nm-sup').value.trim();
+    if (!nm) { m.className = 'msg err'; m.textContent = 'اكتب اسم الخامة'; return; }
+    m.className = 'msg'; m.textContent = 'بيحفظ...';
+    const r = await rpc('admin_mat_save', { p_pin: PIN, p_id: null, p_name: nm, p_unit: un, p_supplier: sp || null }).catch(() => null);
+    if (!r || !r.ok) { m.className = 'msg err'; m.textContent = 'فشل الحفظ — جرّب تاني'; return; }
+    if (pr > 0) await rpc('admin_mat_price', { p_pin: PIN, p_id: r.data, p_price: pr }).catch(() => null);
+    await loadPrices(); toast('اتضافت ✅'); return;
+  }
+  if (t.id === 'mm-save') {
+    const v = +$('#mm-val').value; const m = $('#mm-msg');
+    if (!(v >= 0)) { m.className = 'msg err'; m.textContent = 'اكتب رقم'; return; }
+    const r = await rpc('admin_mat_margin', { p_pin: PIN, p_val: String(v) }).catch(() => null);
+    if (r && r.ok) { MMARGIN = v; m.className = 'msg ok'; m.textContent = '✅ اتحفظ'; loadCalc(); } else { m.className = 'msg err'; m.textContent = 'فشل الحفظ'; }
+    return;
+  }
+  const rc = t.closest('[data-rec]');
+  if (rc) { openRecipe(rc.dataset.rec); return; }
+  if (t.id === 'rclose') { closeRecipe(); return; }
+  if (t.id === 'r-addbtn') {
+    const sel = $('#r-add'); const q = $('#r-qty'); if (!sel || !sel.value) { toast('زوّد خامات الأول من تاب الأسعار', true); return; }
+    const id = +sel.value; const qty = +q.value || 0; if (!(qty > 0)) { toast('اكتب الكمية', true); return; }
+    const m = MITEMS.find(x => +x.id === id); if (!m) return;
+    const ex = RECROWS.find(x => +x.mat_id === id);
+    if (ex) ex.qty = Math.round((ex.qty + qty) * 1000) / 1000; else RECROWS.push({ mat_id: id, name: m.name, unit: m.unit, price: +m.price, qty: qty });
+    renderRecipe(); return;
+  }
+  const rd = t.closest('[data-rdel]');
+  if (rd) { RECROWS.splice(+rd.dataset.rdel, 1); renderRecipe(); return; }
+  if (t.id === 'r-save') {
+    const m = $('#r-msg'); m.className = 'msg'; m.textContent = 'بيحفظ...';
+    const rows = RECROWS.filter(r => +r.qty > 0).map(r => ({ mat_id: r.mat_id, qty: +r.qty }));
+    const r = await rpc('admin_recipe_set', { p_pin: PIN, p_product: +RECP.product_id, p_rows: rows }).catch(() => null);
+    if (r && r.ok) { toast('اتحفظت التركيبة ✅'); closeRecipe(); } else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — جرّب تاني'; }
+    return;
+  }
+});
+
 /* ===== التركيبات (ملحوظات) ===== */
 let NOTES = [];
 async function loadNotes() {
   const r = await rpc('admin_get_notes', { p_pin: PIN }).catch(() => null);
-  if (!r || !r.ok || !Array.isArray(r.data)) { $('#recbox').innerHTML = '<div class="msg err">مشكلة في التحميل — جرّب تاني</div>'; return; }
+  if (!r || !r.ok || !Array.isArray(r.data)) { $('#notesbox').innerHTML = '<div class="msg err">مشكلة في التحميل — جرّب تاني</div>'; return; }
   NOTES = r.data; renderNotes();
 }
 function renderNotes() {
@@ -1853,7 +2003,7 @@ function renderNotes() {
   const head = `<div class="ptools"><input type="search" id="nsearch" placeholder="🔍 دوّر في التركيبات" value="${esc(q)}"><button class="abtn sec" id="nnew" type="button">+ تركيبة</button></div>`;
   const body = list.length ? list.map(n => `<button class="pli nli" type="button" data-note="${n.id}"><span class="pn">${esc(n.title)}<small>${esc(String(n.body).split('\n').filter(Boolean).slice(0, 2).join(' · ').slice(0, 90))}</small></span><i>‹</i></button>`).join('') : '<div class="pempty">لسه مفيش تركيبات. دوس "+ تركيبة" واكتب أول واحدة.</div>';
   if (keep && document.activeElement && document.activeElement.id === 'nsearch') { $('#nlist').innerHTML = body; return; }
-  $('#recbox').innerHTML = head + '<div class="plist" id="nlist">' + body + '</div>';
+  $('#notesbox').innerHTML = head + '<div class="plist" id="nlist">' + body + '</div>';
 }
 function openNote(id) {
   const n = id ? NOTES.find(x => x.id === id) : { id: null, title: '', body: '' }; if (!n) return;
@@ -1883,9 +2033,9 @@ document.addEventListener('click', async e => {
   if (t.id === 'n-del') { if (!confirm('تمسح التركيبة دي نهائي؟')) return; const id = +$('#nedit .pcard').dataset.nid; const r = await rpc('admin_del_note', { p_pin: PIN, p_id: id }).catch(() => null); if (r && r.ok) { await loadNotes(); closeNote(); } }
 });
 function setMS(v) {
-  $('#matbox').hidden = v !== 'mat'; $('#recbox').hidden = v !== 'rec';
+  $('#matbox').hidden = v !== 'mat'; $('#recbox').hidden = v !== 'rec'; if ($('#prbox')) $('#prbox').hidden = v !== 'price';
   document.querySelectorAll('[data-ms]').forEach(b => b.classList.toggle('on', b.dataset.ms === v));
-  if (v === 'rec') loadNotes(); else loadMats();
+  if (v === 'rec') loadCalc(); else if (v === 'price') loadPrices(); else loadMats();
 }
 
 /* ===== فاتورة ===== */

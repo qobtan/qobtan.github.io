@@ -260,6 +260,26 @@ a{color:var(--gold3)}
 .offsw{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;color:#0b2a4a;cursor:pointer;line-height:1.6}
 .offsw input{width:20px;height:20px;accent-color:#d9a93a;flex:none;margin:0}
 .offchip{font-style:normal;display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:#fff3c4;color:#7a5410;font-size:11px;font-weight:800;border:1px solid #d9a93a}
+
+#prbox .mprice,.mprice{background:#fff1c4;color:#8a5d00;border-radius:12px;padding:5px 11px;font-weight:900;font-size:15px;white-space:nowrap;flex:none}
+.mped{display:flex;gap:8px;align-items:center;margin-top:8px}
+.mped input{flex:1;min-width:0;margin:0!important}
+.mped .abtn{width:auto;margin:0;padding:10px 16px;white-space:nowrap;flex:none}
+.alertcard{border:1px solid #f0c37a!important;background:#fff8e8!important}
+.alrow{font-size:13px;color:#6b4a10;font-weight:700;line-height:1.7;border-bottom:1px dashed #f0c37a;padding:6px 0}
+.alertcard .abtn{margin-top:8px}
+.lowtag{flex:none;font-size:12px;font-weight:900;color:#b3261e;background:#fbe3e3;border-radius:10px;padding:5px 8px}
+#redx{position:fixed;inset:0;z-index:75;background:#f4f6fa;overflow:auto;padding:0 12px 30px}
+#redx[hidden]{display:none}
+.rrow{display:flex;gap:6px;align-items:center;background:#fff;border-radius:12px;padding:8px 10px;margin-bottom:6px;box-shadow:0 1px 4px rgba(11,42,74,.07)}
+.rrow .rn{flex:1;min-width:0;font-size:14px;font-weight:700;color:var(--navy,#0b2a4a)}
+.rrow .rn small{display:block;font-weight:400;font-size:11.5px;color:#6b7a8c}
+.rrow input{width:78px;flex:none;text-align:center;margin:0!important}
+.rrow .rx{width:34px;height:34px;flex:none;border:0;border-radius:10px;background:#fbe3e3;color:#b3261e;font-size:15px;cursor:pointer}
+.rtot{display:flex;justify-content:space-between;gap:8px;background:#fff;border-radius:12px;padding:10px 12px;font-weight:900;color:var(--navy,#0b2a4a);font-size:14px;margin:8px 0;box-shadow:0 1px 4px rgba(11,42,74,.07)}
+.rtot b.bad{color:#b3261e}
+#prbox select,#redx select{width:100%;padding:11px;border:1px solid #d8dee7;border-radius:10px;font-family:inherit;font-size:15px;background:#fff;margin-top:4px;color:#0b2a4a}
+#redx .mped select{margin-top:0}
 </style>
 <style>
 .ahead{flex-direction:row !important;align-items:center;justify-content:space-between;gap:12px}
@@ -534,9 +554,10 @@ button.tdcard{cursor:pointer;margin-bottom:0}
     <div id="profit"><div class="hint2">بيحسب...</div></div>
     </div>
     <div class="tabsec" id="sec-materials">
-      <div class="seg"><button type="button" class="on" data-ms="mat">📦 الخامات</button><button type="button" data-ms="rec">🧪 التركيبات</button></div>
+      <div class="seg"><button type="button" class="on" data-ms="mat">📦 المشتريات</button><button type="button" data-ms="price">💵 الأسعار</button><button type="button" data-ms="rec">🧮 التركيبات</button></div>
       <div id="matbox"><div class="hint2">بيحمّل...</div></div>
-      <div id="recbox" hidden></div>
+      <div id="prbox" hidden></div>
+      <div id="recbox" hidden><div class="seg" style="margin-bottom:10px"><button type="button" class="on" data-rs="calc">🧮 التكلفة</button><button type="button" data-rs="notes">📝 ملاحظات</button></div><div id="calcbox"></div><div id="notesbox" hidden></div></div>
     </div>
     <div class="tabsec" id="sec-forecast">
       <button class="backbar" type="button" data-go="more">‹ المزيد</button>
