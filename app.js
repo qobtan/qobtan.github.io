@@ -15,6 +15,7 @@ const CATS = [['منظفات', 'منظفات 🧴'], ['عطور', 'عطور وب
 const normCat = v => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return s === 'عطور' ? 'عطور' : s === 'شخصية' ? 'شخصية' : 'منظفات'; };
 let tab = /tab=orders/.test(location.search) ? 'orders' : 'shop', q = '', det = null;
 const OPEN_LOY = /[?&](loy|card)=1/.test(location.search); let OPEN_LOY_DONE = false;
+let LOY_GAINED = 0, LOY_GAINED_AT = 0;
 let OFFONLY = /[?&]offers=1/.test(location.search);
 let PEND = (function () { const m = /[?&]p=(\d+)/.exec(location.search); return m ? +m[1] : 0; })();
 if (PEND) { try { history.replaceState({ root: 1 }, '', location.pathname); } catch (e) {} }
@@ -41,7 +42,10 @@ async function loadLoyalty() {
   if (LOY && LOY.on) {
     const nowF = Math.min(10, +LOY.filled || 0);
     const seenF = store.get('loyfilled', -1);
-    if (typeof seenF === 'number' && seenF >= 0 && nowF > seenF) { try { wPlay('stamp'); } catch (e) {} }
+    if (typeof seenF === 'number' && seenF >= 0 && nowF > seenF) {
+      LOY_GAINED = nowF; LOY_GAINED_AT = Date.now();
+      setTimeout(() => { try { wPlay('stamp'); } catch (e) {} }, 170);
+    }
     store.set('loyfilled', nowF);
   }
   if (OPEN_LOY && LOY && LOY.on && !OPEN_LOY_DONE) { OPEN_LOY_DONE = true; setTimeout(() => { try { openLoy(); } catch (e) {} }, 350); }
@@ -79,7 +83,8 @@ function loyaltyCard() {
   const filled = Math.min(10, +LOY.filled || 0);
   const full = filled >= 10;
   let cells = '';
-  for (let i = 0; i < 10; i++) cells += '<i class="lslot' + (i < filled ? ' on' : '') + '">' + (i < filled ? loyStamp() : '') + '</i>';
+  const fresh = (LOY_GAINED && (Date.now() - LOY_GAINED_AT) < 4000) ? filled - 1 : -1;
+  for (let i = 0; i < 10; i++) cells += '<i class="lslot' + (i < filled ? ' on' : '') + '">' + (i < filled ? (i === fresh ? loyStamp().replace('class="lst"', 'class="lst drop"') : loyStamp()) : '') + '</i>';
   const rw = esc(LOY.reward || 'هدية');
   const ttl = esc(LOY.title || 'كارت القبطان');
   return '<button type="button" class="lcard' + (full ? ' full' : '') + '" data-loy="1">'
@@ -119,6 +124,14 @@ function reorder(id) {
     + '.lslots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;direction:ltr}'
     + '.lslot{height:62px;border-radius:10px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;font-weight:900;color:#0b2a4a;position:relative;overflow:visible}'
     + '.lslot .lst{width:58px;height:58px;display:block;position:absolute}'
+    + '@keyframes ldrop{0%{transform:translateY(-48px) rotate(-18deg) scale(1.3);opacity:0}55%{transform:translateY(2px) rotate(-6deg) scale(1);opacity:1}78%{transform:translateY(-3px) rotate(-6deg) scale(1.03)}100%{transform:translateY(0) rotate(-6deg) scale(1)}}'
+    + '.lst.drop{animation:ldrop .34s cubic-bezier(.2,.9,.3,1) both}'
+    + '.sgo{position:fixed;inset:0;z-index:10001;background:rgba(4,12,20,.8);display:flex;align-items:center;justify-content:center;padding:20px}'
+    + '.sgoin{background:linear-gradient(160deg,#0e2b4d,#0b1a2b);border:1px solid rgba(245,201,69,.45);border-radius:22px;padding:22px 18px;text-align:center;color:#fff;width:100%;max-width:330px;animation:lup .2s ease-out}'
+    + '.sgoSlot{width:124px;height:124px;margin:8px auto 14px;border-radius:18px;background:linear-gradient(135deg,#f5c945,#d8a219);position:relative;display:flex;align-items:center;justify-content:center}'
+    + '.sgoSlot .lst{width:106px;height:106px;position:absolute;display:block}'
+    + '.sgoTx{font-size:16px;font-weight:900;color:#f5c945;line-height:1.6}'
+    + '.sgoTx small{display:block;color:#cfe0f0;font-weight:700;font-size:13.5px;margin-top:6px}'
     + '.lslot.on{background:linear-gradient(135deg,#f5c945,#d8a219);border-color:#f5c945}'
     + '.lcard{display:block;width:100%;text-align:right;font-family:inherit;cursor:pointer}'
     + '.lmore{display:block;margin-top:9px;color:#f5c945;font-size:11px;font-weight:800}'
@@ -2177,6 +2190,17 @@ document.addEventListener('click', e => { const a = e.target && e.target.closest
   }, true);
 })();
 
+function stampGainShow(left) {
+  if (document.getElementById('sgo')) return;
+  const d = document.createElement('div');
+  d.id = 'sgo'; d.className = 'sgo';
+  d.innerHTML = '<div class="sgoin"><div class="sgoSlot">' + loyStamp().replace('class="lst"', 'class="lst drop"') + '</div>'
+    + '<div class="sgoTx">اتسجل ختم جديد 🎉<small>فاضلك ' + left + ' ختم على الهدية</small></div>'
+    + '<button type="button" class="go" style="width:100%;margin-top:14px;border:0">تمام</button></div>';
+  document.body.appendChild(d);
+  d.addEventListener('click', e => { if (e.target === d || (e.target.closest && e.target.closest('button'))) d.remove(); });
+}
+
 /* ===== تأكيد استلام العميل ===== */
 async function confirmReceived(id, btn) {
   const m = (MYO || []).find(x => +x.id === +id);
@@ -2188,6 +2212,7 @@ async function confirmReceived(id, btn) {
     let d = null; try { d = await r.json(); } catch (e) {}
     if (!r.ok || !d || !d.ok) throw new Error((d && d.err) || 'x');
     MYDATA = null; render(true); loadMyOrders();
+    try { await loadLoyalty(); if (LOY && LOY.on && LOY_GAINED) stampGainShow(Math.max(0, 10 - (+LOY.filled || 0))); } catch (e) {}
   } catch (e) {
     btn.disabled = false; btn.textContent = old;
     alert('مش قادرين نأكد الاستلام دلوقتي. لو الاستلام حصل كلمنا على واتساب.');
