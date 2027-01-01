@@ -532,7 +532,7 @@ let VF = store.get('vf', '01028540358');
 const vfLine = () => `للدفع عبر فودافون كاش، حوّل إجمالي طلبك على الرقم التالي، ونتشرف بخدمتك 🌹<div style="margin-top:6px"><b dir="ltr">${esc(VF)}</b> <button type="button" class="vfcopy" data-copy="${esc(VF)}">نسخ</button></div>`;
 const payLabel = p => p === 'vodafone' ? 'فودافون كاش' : 'كاش عند الاستلام';
 const THX = 'سعداء بخدمة حضرتك 🌹';
-async function loadFee() { try { const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=key,value&key=in.(delivery_fee,vodafone_number,delivery_areas,delivery_fee_area,bday_on,bday_gift)', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } }); const d = await r.json(); if (!Array.isArray(d)) return; d.forEach(x => { if (x.key === 'delivery_fee') { const v = parseFloat(x.value); if (!isNaN(v)) { FEE = v; store.set('fee', v); } } if (x.key === 'vodafone_number') { VF = (x.value || '').trim(); store.set('vf', VF); } if (x.key === 'delivery_areas') { AREAS = String(x.value || '').split(/[\n,\u060C;\u061B]+/).map(s => s.trim()).filter(Boolean); store.set('areas', AREAS); } if (x.key === 'delivery_fee_area') { const v = parseFloat(x.value); if (!isNaN(v)) { AREAFEE = v; store.set('areafee', v); } } if (x.key === 'bday_on') { BDAYCFG.on = String(x.value || 'on') === 'on'; } if (x.key === 'bday_gift') { BDAYCFG.gift = String(x.value || '').trim(); } }); render(true); } catch (e) {} }
+async function loadFee() { try { const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=key,value&key=in.(delivery_fee,vodafone_number,delivery_areas,delivery_fee_area)', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } }); const d = await r.json(); if (!Array.isArray(d)) return; d.forEach(x => { if (x.key === 'delivery_fee') { const v = parseFloat(x.value); if (!isNaN(v)) { FEE = v; store.set('fee', v); } } if (x.key === 'vodafone_number') { VF = (x.value || '').trim(); store.set('vf', VF); } if (x.key === 'delivery_areas') { AREAS = String(x.value || '').split(/[\n,\u060C;\u061B]+/).map(s => s.trim()).filter(Boolean); store.set('areas', AREAS); } if (x.key === 'delivery_fee_area') { const v = parseFloat(x.value); if (!isNaN(v)) { AREAFEE = v; store.set('areafee', v); } } }); render(true); } catch (e) {} }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ck = (p, c) => c ? p.id + '~' + c : '' + p.id;
 const sellable = p => !!(p && ((p.sizes && p.sizes.length) ? p.sizes.some(z => +z.price > 0) : +p.price > 0));
@@ -683,7 +683,7 @@ function shop() {
   if (!LOYLOADED) { LOYLOADED = true; loadLoyalty(); }
   const showTiles = !CATON && !q.trim() && !OFFONLY;
   view.innerHTML = `${OFFONLY ? '<div class="sec" style="margin-top:8px"><span>🔥 العروض الشغالة</span><em>' + PRODUCTS.filter(offOn).length + ' عرض</em></div>' : ''}${showTiles ? tilesOnly() : catStrip()}<div id="adstrip" style="display:none"></div><div class="askbar"><button type="button" class="asktxt" data-ask="1"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="flex:none"><rect x="3.2" y="7.4" width="17.6" height="12.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="13.4" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 4.4V7.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg><span>اسأل القبطان — إيه أنسب حاجة ليك؟</span></button>${vHas() ? '<button type="button" class="askmic" data-mic="home" aria-label="اطلب بصوتك"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3.4a2.8 2.8 0 0 1 2.8 2.8v5a2.8 2.8 0 0 1-5.6 0v-5A2.8 2.8 0 0 1 12 3.4z"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0"/><path d="M12 17.8v2.8"/><path d="M8.8 20.6h6.4"/></svg></button>' : ''}</div>
-  ${favBanner()}${wheelBanner()}${bdayBanner()}${loyaltyCard()}
+  ${favBanner()}${wheelBanner()}${loyaltyCard()}
   ${showTiles ? tilesMore() : `<div class="grid" id="grid"></div><div id="empty"></div>`}
   ${count() ? `<div class="bar"><div><span>${count()} قطعة</span><b>${money(total())}</b></div><button class="go" data-tab="cart">كمّل الطلب</button></div>` : ''}`;
   const qi = $('#q');
@@ -939,11 +939,8 @@ function bdToday() {
     return dd === m[3] && mm === m[2];
   } catch (e) { return false; }
 }
-function bdayBanner() {
-  if (!BDAYCFG.on || !bdToday()) return '';
-  const nm = String(((store.get('reg', {}) || {}).name) || '').split(' ')[0];
-  return '<div class="bdcard"><b>🎂 كل سنة وانت طيب' + (nm ? ' يا ' + esc(nm) : '') + '!</b><span>' + (BDAYCFG.gift ? ('هديتك النهاردة: ' + esc(BDAYCFG.gift) + ' — قولها في طلبك وخدها معاه.') : 'النهاردة عيد ميلادك — كلّمنا وخد هديتك مع طلبك.') + '</span></div>';
-}
+function bdayBanner() { return ''; }
+
 async function loadBday() {
   const r = store.get('reg', {}) || {};
   if (!r.phone) return;
@@ -1969,21 +1966,13 @@ function loadRevData() {
   mn.addEventListener('change', e => { if (e.target.id !== 'mn-ph') return; const f = e.target.files[0]; if (!f) return; const im = new Image(), rd = new FileReader(); rd.onload = () => { im.onload = async () => { const s = 200, c = document.createElement('canvas'); c.width = c.height = s; const k = Math.max(s / im.width, s / im.height), w = im.width * k, h = im.height * k; c.getContext('2d').drawImage(im, (s - w) / 2, (s - h) / 2, w, h); const d = c.toDataURL('image/jpeg', 0.8); const box = mn.querySelector('.mn-av'); try { await rpc({ p_photo: d }); localStorage.setItem('regphoto', d); const old = box.querySelector('img,span'); if (old) old.remove(); const ni = new Image(); ni.src = d; box.prepend(ni); } catch (er) { alert(/not allowed/.test(er.message) ? 'مش قادر أحفظ الصورة من الجهاز ده. كلم خدمة العملاء.' : 'مفيش اتصال، جرّب تاني'); } }; im.src = rd.result; }; rd.readAsDataURL(f); });
   mn.addEventListener('click', e => {
     if (e.target.closest('#mn-chat')) { mn.hidden = true; openChat(); return; }
-    if (e.target.closest('#mn-edit')) { const r = store.get('reg', {}) || {}, f = mn.querySelector('#mn-ef'); f.hidden = !f.hidden; if (!f.hidden) { f.innerHTML = '<input id="ef-n" type="text" value="' + esc(r.name || '') + '" placeholder="الاسم"><input id="ef-p" type="text" value="' + esc(r.phone || '') + '" disabled><div id="ef-g"><button type="button" data-g="ذكر" class="' + (r.gender === 'ذكر' ? 'on' : '') + '">👨 ذكر</button><button type="button" data-g="أنثى" class="' + (r.gender === 'أنثى' ? 'on' : '') + '">👩 أنثى</button></div><div class="efl">عيد ميلادك (اختياري) 🎂</div><input id="ef-b" type="date" value="' + esc(BDAY || '') + '" min="1920-01-01" max="' + new Date().toISOString().slice(0, 10) + '"><div class="efh">بنبعتلك هدية يوم عيد ميلادك — لو مش عايز تكتبه سيب مكانه فاضي.</div><button type="button" id="ef-s">حفظ</button><div id="ef-m"></div>'; } return; }
+    if (e.target.closest('#mn-edit')) { const r = store.get('reg', {}) || {}, f = mn.querySelector('#mn-ef'); f.hidden = !f.hidden; if (!f.hidden) { f.innerHTML = '<input id="ef-n" type="text" value="' + esc(r.name || '') + '" placeholder="الاسم"><input id="ef-p" type="text" value="' + esc(r.phone || '') + '" disabled><div id="ef-g"><button type="button" data-g="ذكر" class="' + (r.gender === 'ذكر' ? 'on' : '') + '">👨 ذكر</button><button type="button" data-g="أنثى" class="' + (r.gender === 'أنثى' ? 'on' : '') + '">👩 أنثى</button></div><button type="button" id="ef-s">حفظ</button><div id="ef-m"></div>'; } return; }
     const gb = e.target.closest('#ef-g button'); if (gb) { mn.querySelectorAll('#ef-g button').forEach(x => x.classList.toggle('on', x === gb)); return; }
     if (e.target.closest('#ef-s')) { const r = store.get('reg', {}) || {}, nm = mn.querySelector('#ef-n').value.trim(), gn = (mn.querySelector('#ef-g .on') || {}).dataset; const m = mn.querySelector('#ef-m');
       if (nm.length < 2) { m.textContent = 'اكتب اسمك'; return; } if (!gn) { m.textContent = 'اختار ذكر ولا أنثى'; return; }
-      const bEl = mn.querySelector('#ef-b'), bv = (bEl ? bEl.value : '') || '';
-      if (bv && !/^\d{4}-\d{2}-\d{2}$/.test(bv)) { m.textContent = 'تاريخ الميلاد مش مظبوط'; return; }
       m.textContent = 'ثانية...';
       rpc({ p_name: nm, p_gender: gn.g }).then(async () => {
         r.name = nm; r.gender = gn.g; store.set('reg', r); info.name = nm; store.set('info', info);
-        if (bv !== (BDAY || '')) {
-          try {
-            const br = await fetch(SUPA_URL + '/rest/v1/rpc/app_set_birthday', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_phone: r.phone, p_did: localStorage.getItem('did') || '', p_birthday: bv }) });
-            if (br.ok) { BDAY = bv; store.set('bday', bv); }
-          } catch (e) {}
-        }
         m.textContent = 'اتحفظ ✓'; setTimeout(open, 700);
       }).catch(er => { m.textContent = /not allowed/.test(er.message) ? 'مش قادر أحفظ من الجهاز ده. كلم خدمة العملاء.' : 'مفيش اتصال، جرّب تاني'; }); return; }
     if (e.target.closest('#mn-avl, #mn-ef, #mn-edit')) return; if (e.target.closest('[data-mclose]')) setTimeout(() => { mn.hidden = true; }, 0); });

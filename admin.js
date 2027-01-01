@@ -124,8 +124,8 @@ function showSec(s) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { showSec(b.dataset.sec); if (b.dataset.sec === 'today') loadToday(); if (b.dataset.sec === 'orders') loadOrders(); if (b.dataset.sec === 'profit') loadProfit(); if (b.dataset.sec === 'materials') setMS(($('#recbox') && !$('#recbox').hidden) ? 'rec' : 'mat'); if (b.dataset.sec === 'products') loadStock(); }));
-document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'profit') loadProfit(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'pack') { loadPack(true).then(renderPack); } if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } if (g.dataset.go === 'promises') { promLoad(true); } if (g.dataset.go === 'occ') { occPaint(); } if (g.dataset.go === 'cash') { loadCash(); } if (g.dataset.go === 'ads') { loadAdsAdmin(); } } });
-function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'forecast') loadForecast(); if (s0 === 'pack') loadPack(true).then(renderPack); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } loadStock(); try { loadHeadProfit(); setInterval(() => { try { if (!$('#hdprof').hidden) loadHeadProfit(); } catch (e) {} }, 60000); } catch (e) {}
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'profit') loadProfit(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'pack') { loadPack(true).then(renderPack); } if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } if (g.dataset.go === 'promises') { promLoad(true); } if (g.dataset.go === 'occ') { occPaint(); } if (g.dataset.go === 'cash') { loadCash(); } if (g.dataset.go === 'ads') { loadAdsAdmin(); } } });
+function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'forecast') loadForecast(); if (s0 === 'pack') loadPack(true).then(renderPack); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } loadStock(); try { loadHeadProfit(); setInterval(() => { try { if (!$('#hdprof').hidden) loadHeadProfit(); } catch (e) {} }, 60000); } catch (e) {}
   setTimeout(() => { try { promLoad(true).then(promRemind); } catch (e) {} }, 1200); }
 
 // ===== الإعلانات =====
@@ -3333,27 +3333,6 @@ if ($('#savereo')) $('#savereo').onclick = async () => {
 };
 loadReorderAdmin();
 
-/* ===== هدية عيد الميلاد ===== */
-async function loadBdayAdmin() {
-  try {
-    const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=key,value&key=in.(bday_on,bday_gift)', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } });
-    const d = await r.json(); const g = {};
-    (d || []).forEach(x => { g[x.key] = x.value; });
-    if ($('#bd_on')) $('#bd_on').checked = g.bday_on === 'on';
-    if ($('#bd_gift')) $('#bd_gift').value = g.bday_gift || '';
-  } catch (e) {}
-}
-if ($('#savebd')) $('#savebd').onclick = async () => {
-  const m = $('#bdmsg'); const gift = ($('#bd_gift').value || '').trim();
-  if ($('#bd_on').checked && !gift) { m.className = 'msg err'; m.textContent = 'اكتب الهدية الأول (مثال: خصم ١٥٪)'; return; }
-  m.className = 'msg'; m.textContent = '⏳ بيتحفظ...';
-  const r1 = await rpc('admin_set_setting', { p_pin: PIN, p_key: 'bday_on', p_value: $('#bd_on').checked ? 'on' : 'off' }).catch(() => null);
-  const r2 = await rpc('admin_set_setting', { p_pin: PIN, p_key: 'bday_gift', p_value: gift }).catch(() => null);
-  if (r1 && r1.ok && r1.data === true && r2 && r2.ok && r2.data === true) { m.className = 'msg ok'; m.textContent = 'اتحفظ ✓'; }
-  else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — اتأكد من الرقم السري'; }
-};
-loadBdayAdmin();
-
 /* ===== المساعد الذكي (بوت خدمة العملاء) ===== */
 async function loadAutoReplyAdmin() {
   try {
@@ -3775,7 +3754,7 @@ document.addEventListener('click', e => {
 
 /* ===== 🎉 كابشنات جاهزة للمناسبات ===== */
 var OCC = { sel: 'ramadan', q: '', prod: null };
-var OCCASIONS = [['ramadan', '🌙 رمضان'], ['eid', '🎉 العيد'], ['adha', '🐑 عيد الأضحى'], ['friday', '🕌 الجمعة'], ['mother', '💐 عيد الأم'], ['mawlid', '🕯️ المولد'], ['sham', '🌿 شم النسيم'], ['newyear', '🎊 سنة جديدة'], ['bday', '🎂 عيد ميلاد'], ['plain', '✨ من غير مناسبة']];
+var OCCASIONS = [['ramadan', '🌙 رمضان'], ['eid', '🎉 العيد'], ['adha', '🐑 عيد الأضحى'], ['friday', '🕌 الجمعة'], ['mother', '💐 عيد الأم'], ['mawlid', '🕯️ المولد'], ['sham', '🌿 شم النسيم'], ['newyear', '🎊 سنة جديدة'], ['plain', '✨ من غير مناسبة']];
 function occHead(k) {
   return {
     ramadan: '🌙 رمضان كريم من منظفات القبطان!\nجهّز بيتك للشهر الكريم — نضافة تفضل معاك لآخر الشهر.',
@@ -3786,7 +3765,6 @@ function occHead(k) {
     mawlid: '🕯️ المولد النبوي مبارك!\nجهّز بيتك للمناسبة مع منظفات القبطان.',
     sham: '🌿 شم النسيم!\nنضّف بيتك واستعد للخروجة.',
     newyear: '🎊 سنة جديدة سعيدة!\nابدأها ببيت نضيف.',
-    bday: '🎂 عيد ميلاد سعيد!\nهدية من منظفات القبطان للي بتحبه.',
     plain: '✨ منظفات القبطان — نضافة .. ثقة .. جودة'
   }[k] || '';
 }
