@@ -272,11 +272,11 @@ a{color:var(--gold3)}
 .lowtag{flex:none;font-size:12px;font-weight:900;color:#b3261e;background:#fbe3e3;border-radius:10px;padding:5px 8px}
 #redx{position:fixed;inset:0;z-index:75;background:#f4f6fa;overflow:auto;padding:0 12px 30px}
 #redx[hidden]{display:none}
-.rrow{display:flex;gap:6px;align-items:center;background:#fff;border-radius:12px;padding:8px 10px;margin-bottom:6px;box-shadow:0 1px 4px rgba(11,42,74,.07)}
-.rrow .rn{flex:1;min-width:0;font-size:14px;font-weight:700;color:var(--navy,#0b2a4a)}
+.rrow{display:grid!important;grid-template-columns:1fr 78px 34px;gap:8px;align-items:center;background:#fff;border-radius:12px;padding:8px 10px;margin-bottom:6px;box-shadow:0 1px 4px rgba(11,42,74,.07);direction:rtl}
+.rrow .rn{min-width:0;overflow:hidden;font-size:14px;font-weight:700;color:var(--navy,#0b2a4a);line-height:1.4}
 .rrow .rn small{display:block;font-weight:400;font-size:11.5px;color:#6b7a8c}
-.rrow input{width:78px;flex:none;text-align:center;margin:0!important}
-.rrow .rx{width:34px;height:34px;flex:none;border:0;border-radius:10px;background:#fbe3e3;color:#b3261e;font-size:15px;cursor:pointer}
+.rrow input{width:78px!important;min-width:78px!important;max-width:78px!important;flex:none!important;text-align:center;margin:0!important;padding:9px!important}
+.rrow .rx{width:34px!important;min-width:34px!important;height:34px;flex:none;border:0;border-radius:10px;background:#fbe3e3;color:#b3261e;font-size:15px;cursor:pointer}
 .rtot{display:flex;justify-content:space-between;gap:8px;background:#fff;border-radius:12px;padding:10px 12px;font-weight:900;color:var(--navy,#0b2a4a);font-size:14px;margin:8px 0;box-shadow:0 1px 4px rgba(11,42,74,.07)}
 .rtot b.bad{color:#b3261e}
 #prbox select,#redx select{width:100%;padding:11px;border:1px solid #d8dee7;border-radius:10px;font-family:inherit;font-size:15px;background:#fff;margin-top:4px;color:#0b2a4a}
@@ -752,6 +752,6 @@ button.tdcard{cursor:pointer;margin-bottom:0}
 #occedit[hidden]{display:none}
 #promedit textarea{width:100%;box-sizing:border-box;border:1px solid #d8dee7;border-radius:10px;padding:10px;font-size:15px;font-family:inherit;margin-top:4px}
 </style>
-<script src="admin.js?v=279"></script>
+<script src="admin.js?v=280"></script>
 </body>
 </html>
