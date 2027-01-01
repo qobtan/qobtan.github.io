@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ختم حبر واقعي</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4efe3;font-family:-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;padding:12px}
+  .wrap{width:360px;margin:0 auto}
+  .cap{font-size:13px;font-weight:800;color:#0b2a4a;margin:16px 2px 6px}
+  .cap.ok{color:#14703a}
+  .lcard{margin:0;padding:12px 12px 14px;border-radius:18px;background:linear-gradient(135deg,#0e2b4d,#123a63);border:1px solid rgba(245,201,69,.35);color:#fff;display:block;width:100%;text-align:right}
+  .lcard .lhd{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
+  .lcard .lhd b{color:#f5c945;font-size:15px;margin:0}
+  .lcard .lhd small{color:#cfe0f0;font-size:12px;font-weight:700}
+  .lslots{display:flex;gap:5px;direction:ltr}
+  .lslot{flex:1;height:52px;border-radius:10px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-style:normal;overflow:visible;padding:0;position:relative}
+  .lslot.on{background:linear-gradient(135deg,#f5c945,#d8a219);border-color:#f5c945}
+  .lmore{display:block;margin-top:9px;color:#f5c945;font-size:11px;font-weight:800}
+  .lslot svg{width:64px;height:64px;display:block;position:absolute}
+  .zoom{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0}
+  .zbox{background:#123a63;border-radius:12px;padding:6px;display:flex;align-items:center;justify-content:center}
+  .zbox svg{width:100px;height:100px;display:block}
+  .zlbl{font-size:11px;color:#0b2a4a;font-weight:800;text-align:center;margin-top:4px}
+  .note{font-size:11px;color:#6b5a2a;line-height:1.7;margin:8px 2px 0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="rough" x="-25%" y="-25%" width="150%" height="150%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="7" result="t"/>
+    <feDisplacementMap in="SourceGraphic" in2="t" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feGaussianBlur in="d" stdDeviation="0.28"/>
+  </filter>
+  <filter id="rough2" x="-25%" y="-25%" width="150%" height="150%">
+    <feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="21" result="t"/>
+    <feDisplacementMap in="SourceGraphic" in2="t" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feGaussianBlur in="d" stdDeviation="0.22"/>
+  </filter>
+  <filter id="inkeat" x="-20%" y="-20%" width="140%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="4" seed="3" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.2 1.35" result="m"/>
+    <feComposite in="SourceGraphic" in2="m" operator="in"/>
+  </filter>
+</defs></svg>
+
+<div class="wrap">
+  <div class="cap">أ) الشكل الحالي — صح ✓ (للمقارنة)</div>
+  <div class="lcard"><div class="lhd"><b>كارت القبطان</b><small>فاضل 7 طلب وتكسب هدية</small></div>
+    <div class="lslots" id="sA"></div><span class="lmore">اضغط لعرض الكارت ‹</span></div>
+
+  <div class="cap">١) ختم دايرة — الاسم حوالين الدايرة والنجمة في النص</div>
+  <div class="lcard"><div class="lhd"><b>كارت القبطان</b><small>فاضل 7 طلب وتكسب هدية</small></div>
+    <div class="lslots" id="s1"></div><span class="lmore">اضغط لعرض الكارت ‹</span></div>
+
+  <div class="cap ok">٢) ختم دايرة — «منظفات القبطان» في النص بحرف كبير</div>
+  <div class="lcard"><div class="lhd"><b>كارت القبطان</b><small>فاضل 7 طلب وتكسب هدية</small></div>
+    <div class="lslots" id="s2"></div><span class="lmore">اضغط لعرض الكارت ‹</span></div>
+
+  <div class="cap ok">٣) ختم دايرة — الاسم حوالين + «القبطان» في النص</div>
+  <div class="lcard"><div class="lhd"><b>كارت القبطان</b><small>فاضل 7 طلب وتكسب هدية</small></div>
+    <div class="lslots" id="s3"></div><span class="lmore">اضغط لعرض الكارت ‹</span></div>
+
+  <div class="cap">تكبير الختم</div>
+  <div class="zoom" id="zoom"></div>
+  <div class="note">الخانات بقت ٤٨ بكسل، والختم بيدخل جوه الخانة شوية بره حدودها ومائل، عشان يبان زي ختم حبر حقيقي.</div>
+</div>
+
+<script>
+const INK = '#0b2a4a';
+let uid = 0;
+function stamp(kind) {
+  const id = 'arc' + (++uid);
+  const rot = (kind === 1 ? -9 : kind === 2 ? -7 : 6);
+  const ring = (r, w) => `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${INK}" stroke-width="${w}"/>`;
+  let inner = '';
+  if (kind === 1 || kind === 3) {
+    inner += `<path id="${id}" d="M50,50 m-33,0 a33,33 0 1,1 66,0" fill="none"/>
+      <text font-size="11.5" font-weight="800" fill="${INK}" font-family="Tahoma,Arial"><textPath href="#${id}" startOffset="50%" text-anchor="middle">منظفات القبطان</textPath></text>`;
+  }
+  if (kind === 1) inner += `<path d="M50 60 l3.2 7.4 8 .7-6.1 5.3 1.9 7.9L50 77.4 43 81.3l1.9-7.9-6.1-5.3 8-.7z" fill="${INK}"/>`;
+  if (kind === 2) inner += `<text x="50" y="55" font-size="13" font-weight="900" fill="${INK}" text-anchor="middle" font-family="Tahoma,Arial" textLength="52" lengthAdjust="spacingAndGlyphs">منظفات</text>
+     <text x="50" y="71" font-size="15" font-weight="900" fill="${INK}" text-anchor="middle" font-family="Tahoma,Arial" textLength="62" lengthAdjust="spacingAndGlyphs">القبطان</text>`;
+  if (kind === 3) inner += `<text x="50" y="59" font-size="15" font-weight="900" fill="${INK}" text-anchor="middle" font-family="Tahoma,Arial" textLength="62" lengthAdjust="spacingAndGlyphs">القبطان</text>`;
+  const rings = kind === 2 ? ring(43, 3.4) + ring(35.5, 1.4) : ring(43, 3.6) + ring(35, 1.5);
+  return `<svg viewBox="0 0 100 100" style="transform:rotate(${rot}deg)">
+    <g filter="url(#rough)" opacity=".93">${rings}</g>
+    <g filter="url(#inkeat)" opacity=".92">${rings}</g>
+    <g filter="url(#rough2)" opacity=".9">${inner}</g>
+  </svg>`;
+}
+const cells = (n, gen) => Array.from({length: 10}, (_, j) => `<i class="lslot${j < n ? ' on' : ''}">${j < n ? gen() : ''}</i>`).join('');
+document.getElementById('sA').innerHTML = Array.from({length: 10}, (_, j) => `<i class="lslot${j < 3 ? ' on' : ''}">${j < 3 ? '✓' : ''}</i>`).join('');
+document.getElementById('s1').innerHTML = cells(3, () => stamp(1));
+document.getElementById('s2').innerHTML = cells(3, () => stamp(2));
+document.getElementById('s3').innerHTML = cells(3, () => stamp(3));
+const z = document.getElementById('zoom');
+[[1,'١'],[2,'٢'],[3,'٣']].forEach(([k, lbl]) => {
+  const d = document.createElement('div');
+  d.innerHTML = `<div class="zbox">${stamp(k)}</div><div class="zlbl">(${lbl})</div>`;
+  z.appendChild(d);
+});
+</script>
+</body>
+</html>

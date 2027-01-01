@@ -41,12 +41,39 @@ async function loadLoyalty() {
   if (OPEN_LOY && LOY && LOY.on && !OPEN_LOY_DONE) { OPEN_LOY_DONE = true; setTimeout(() => { try { openLoy(); } catch (e) {} }, 350); }
   if (det === null && (tab === 'shop' || tab === 'orders')) render(true);
 }
+function loyStampDefs() {
+  if (document.getElementById('loy-svgdefs')) return;
+  const d = document.createElement('div');
+  d.id = 'loy-svgdefs';
+  d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  d.innerHTML = '<svg width="0" height="0" aria-hidden="true"><defs>'
+    + '<filter id="lsRough" x="-25%" y="-25%" width="150%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="7" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="0.3"/></filter>'
+    + '<filter id="lsInk" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="4" seed="3" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.25 1.4" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>'
+    + '<filter id="lsRough2" x="-25%" y="-25%" width="150%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="2" seed="21" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="1.7" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="0.22"/></filter>'
+    + '</defs></svg>';
+  document.body.appendChild(d);
+}
+let LOY_STAMP_N = 0;
+function loyStamp() {
+  const id = 'lsA' + (++LOY_STAMP_N);
+  const ring = (r, w) => '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="#0b2a4a" stroke-width="' + w + '"/>';
+  const rings = ring(43, 3.4) + ring(35, 1.5);
+  return '<svg viewBox="0 0 100 100" class="lst" style="transform:rotate(-6deg)">'
+    + '<g filter="url(#lsRough)" opacity=".93">' + rings + '</g>'
+    + '<g filter="url(#lsInk)" opacity=".9">' + rings + '</g>'
+    + '<g filter="url(#lsRough2)" opacity=".9">'
+    + '<path id="' + id + '" d="M50,50 m-33,0 a33,33 0 1,1 66,0" fill="none"/>'
+    + '<text font-size="12.4" font-weight="800" fill="#0b2a4a" font-family="Tahoma,Arial"><textPath href="#' + id + '" startOffset="50%" text-anchor="middle">منظفات القبطان</textPath></text>'
+    + '<text x="50" y="57" font-size="11" font-weight="900" fill="#0b2a4a" text-anchor="middle" font-family="Tahoma,Arial" textLength="46" lengthAdjust="spacingAndGlyphs">منظفات</text>'
+    + '<text x="50" y="70" font-size="12.5" font-weight="900" fill="#0b2a4a" text-anchor="middle" font-family="Tahoma,Arial" textLength="50" lengthAdjust="spacingAndGlyphs">القبطان</text>'
+    + '</g></svg>';
+}
 function loyaltyCard() {
   if (!LOY || !LOY.on) return '';
   const filled = Math.min(10, +LOY.filled || 0);
   const full = filled >= 10;
   let cells = '';
-  for (let i = 0; i < 10; i++) cells += '<i class="lslot' + (i < filled ? ' on' : '') + '">' + (i < filled ? '✓' : '') + '</i>';
+  for (let i = 0; i < 10; i++) cells += '<i class="lslot' + (i < filled ? ' on' : '') + '">' + (i < filled ? loyStamp() : '') + '</i>';
   const rw = esc(LOY.reward || 'هدية');
   const ttl = esc(LOY.title || 'كارت القبطان');
   return '<button type="button" class="lcard' + (full ? ' full' : '') + '" data-loy="1">'
@@ -83,8 +110,9 @@ function reorder(id) {
     + '.lcard .lhd{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}'
     + '.lcard .lhd b{color:#f5c945;font-size:15px}'
     + '.lcard .lhd small{color:#cfe0f0;font-size:12px;font-weight:700}'
-    + '.lslots{display:flex;gap:5px;direction:ltr}'
-    + '.lslot{flex:1;height:30px;border-radius:9px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;font-weight:900;color:#0b2a4a}'
+    + '.lslots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;direction:ltr}'
+    + '.lslot{height:62px;border-radius:10px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;font-weight:900;color:#0b2a4a;position:relative;overflow:visible}'
+    + '.lslot .lst{width:58px;height:58px;display:block;position:absolute}'
     + '.lslot.on{background:linear-gradient(135deg,#f5c945,#d8a219);border-color:#f5c945}'
     + '.lcard{display:block;width:100%;text-align:right;font-family:inherit;cursor:pointer}'
     + '.lmore{display:block;margin-top:9px;color:#f5c945;font-size:11px;font-weight:800}'
@@ -105,6 +133,7 @@ function reorder(id) {
     + '.tabs button#loytab{font-size:11px;white-space:nowrap}'
     + '.cats{gap:3px}.cats .cat{font-size:11.5px;padding:0;letter-spacing:-.2px;overflow:hidden}';
   document.head.appendChild(st);
+  try { loyStampDefs(); } catch (e) {}
 })();
 function loySheetHtml() {
   if (!LOY || !LOY.on) return '';
