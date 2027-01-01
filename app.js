@@ -202,6 +202,7 @@ function openBind(pre) {
   d.innerHTML = '<div class="lsheet"><div class="lscard">'
     + '<div class="lshd"><b>🎫 اربط كارت القبطان</b><button type="button" class="lsx" data-loyx="1" aria-label="قفل">✕</button></div>'
     + '<div style="padding:2px 4px 0;text-align:center;font-size:13px;color:#5a6b7d;font-weight:700">اكتب الكود اللي مطبوع على الكارت</div>'
+    + '<style>#bindcode::placeholder{color:#a9bccf;font-weight:700}</style>'
     + '<input id="bindcode" autocomplete="off" autocapitalize="characters" placeholder="QB-0001" value="' + esc(pre || '') + '" style="width:100%;box-sizing:border-box;margin:10px 0 4px;padding:13px;border:2px solid #d9a93a;border-radius:12px;text-align:center;font-family:inherit;font-size:18px;font-weight:800;direction:ltr;background:#fff;color:#0b2a4a">'
     + '<div id="bindmsg" style="min-height:18px;text-align:center;font-size:13px;font-weight:800;color:#b3261e;margin:2px 0 8px"></div>'
     + '<button type="button" class="lsgo" id="bindgo">اربط الكارت</button>'
@@ -233,6 +234,7 @@ function loySheetHtml() {
     + '<div class="lshd"><b>🎫 ' + ttl + '</b><button type="button" class="lsx" data-loyx="1" aria-label="قفل">✕</button></div>'
     + '<div class="lsbig">' + cells + '</div>'
     + '<div class="lsrow"><span>الطلبات الفاضلة</span><b>' + (full ? '٠ — كارتك كامل' : (10 - filled) + ' طلب') + '</b></div>'
+    + '<div class="lsrow"><span>كود الكارت</span><b>' + esc(LOY.card || '—') + '</b></div>'
     + '<div class="lsrow"><span>اسم الهدية</span><b>' + rw + '</b></div>'
     + '<div class="lsrow"><span>آخر هدية اتاخدت</span><b>' + (lastLbl ? (lastLbl + (lastAt ? ' · ' + lastAt : '')) : 'لسه مفيش') + '</b></div>'
     + (full ? '<div class="lsnote">🎉 كارتك كامل — ' + rw + ' هتتسجل مع طلبك الجاي مجاناً</div>' : '')
@@ -1991,7 +1993,7 @@ function loadRevData() {
       if (!r.ok) { let m = ''; try { m = (await r.json()).message || ''; } catch (e2) {} const er = new Error('x'); er.m = m; throw er; }
     } catch (e) { b.disabled = false; b.textContent = 'سجّل وادخل'; msg.textContent = /phone exists/.test(e.m || '') ? 'الرقم ده مسجل قبل كده. لو ده حسابك دوس «عندي حساب قبل كده» وادخل برقمك. 🎧 ولو في مشكلة كلم خدمة العملاء على واتساب 01028540358' : /device limit/.test(e.m || '') ? 'الجهاز ده سجّل أكتر من رقم. 🎧 كلمنا على واتساب 01028540358' : /bad/.test(e.m || '') ? 'راجع البيانات واكتبها صح' : 'مفيش اتصال، جرّب تاني'; return; }
     try { if (PH) localStorage.setItem('regphoto', PH); } catch (e4) {} store.set('reg', { name: nm, phone: ph, gender: GN }); info.name = nm; info.phone = ph; store.set('info', info); g.remove(); try { render(true); } catch (e3) {}
-    try { cardBanner(); bindPending(ph); } catch (e5) {}
+    try { cardBanner(); bindPending(ph); loadLoyalty(); } catch (e5) {}
   };
   const sw = g.querySelector('#r-sw'), setRs = on => { g.classList.toggle('rs', on); sw.textContent = on ? 'مش عندي حساب، عايز أسجّل' : 'عندي حساب قبل كده'; msg.textContent = ''; };
   sw.addEventListener('click', () => setRs(!g.classList.contains('rs')));
@@ -2007,7 +2009,7 @@ function loadRevData() {
       if (!d || !d.ok) { msg.textContent = d && d.reason === 'locked' ? 'جرّبت كتير غلط. استنى ' + (d.mins || 60) + ' دقيقة وجرّب تاني، أو كلم خدمة العملاء على واتساب 01028540358' : d && d.reason === 'otherphone' ? 'الرقم ده مش مسجّل على الموبايل ده. لو غيّرت موبايلك كلم خدمة العملاء على واتساب 01028540358 وهنفعّله على موبايلك الجديد' + (d.left != null ? ' (فاضل ' + d.left + ' محاولات)' : '') : d && d.reason === 'device' ? 'الجهاز ده سجّل أكتر من رقم. 🎧 كلمنا على واتساب 01028540358' : 'مش قادر أرجّع الحساب. كلم خدمة العملاء على واتساب 01028540358'; return; }
       try { if (d.photo) localStorage.setItem('regphoto', d.photo); } catch (e4) {}
       store.set('reg', { name: d.name, phone: d.phone, gender: d.gender }); info.name = d.name; info.phone = d.phone; store.set('info', info); g.remove(); try { render(true); } catch (e3) {}
-      try { cardBanner(); bindPending(d.phone); } catch (e5) {}
+      try { cardBanner(); bindPending(d.phone); loadLoyalty(); } catch (e5) {}
     } catch (e) { b.disabled = false; b.textContent = 'ادخل لحسابي'; msg.textContent = 'مفيش اتصال، جرّب تاني'; }
   };
   g.querySelector('#r-rgo').addEventListener('click', rgo);
