@@ -435,8 +435,9 @@ async function enter() {
   const p = $('#pin').value.trim();
   $('#pinmsg').className = 'msg'; $('#pinmsg').textContent = '...';
   if (!p) { $('#pinmsg').textContent = 'اكتب الرقم السري'; return; }
-  const ok = await checkPin(p).catch(() => null);
-  if (ok === false) { $('#pinmsg').className = 'msg err'; $('#pinmsg').textContent = 'الرقم غلط — جرّب تاني'; return; }
+  let ok = false;
+  try { ok = await checkPin(p); } catch (e) { ok = false; }
+  if (ok !== true) { $('#pinmsg').className = 'msg err'; $('#pinmsg').textContent = (ok === false ? 'الرقم غلط — جرّب تاني' : 'مش قادر أتأكد من الرقم — راجع النت وجرّب تاني'); return; }
   PIN = p; try { localStorage.setItem('adminpin', p); } catch (e) {} nat.set(p);
   $('#pinbox').hidden = true; $('#panel').hidden = false; enterPanel();
   load(); loadOrders(); adminFcm(); setTimeout(adminFcm, 4000);
@@ -1238,18 +1239,20 @@ document.addEventListener('visibilitychange', () => {
 
 (() => {
   if (!PIN) { try { $('#pinmsg').textContent = 'v46 | app:' + (window.AndroidFCM && AndroidFCM.getPin ? 'v3' : 'old/none'); } catch (e) {} return; }
-  // ادخل على طول من غير ما تستنى السيرفر — الشاشة تفتح فورًا
-  $('#pinbox').hidden = true; $('#panel').hidden = false;
-  enterPanel(); load(); loadOrders(); adminFcm(); setTimeout(adminFcm, 4000); setTimeout(() => { promLoad(true).then(promRemind); }, 2500);
-  // وبعدين اتأكد من الرقم في الخلفية
+  // اتأكد من الرقم الأول — الشاشة متفتحش غير لما السيرفر يوافق
+  $('#pinmsg').className = 'msg'; $('#pinmsg').textContent = 'بيتحقق...';
   checkPin(PIN).then(ok => {
-    if (ok === false) {
+    if (ok !== true) {
       try { localStorage.removeItem('adminpin'); } catch (e) {}
       PIN = '';
       $('#panel').hidden = true; $('#pinbox').hidden = false;
-      $('#pinmsg').className = 'msg err'; $('#pinmsg').textContent = 'الرقم اتغير — اكتب الرقم الجديد';
+      $('#pinmsg').className = 'msg err'; $('#pinmsg').textContent = (ok === false ? 'الرقم غلط أو اتقفل مؤقتاً — اكتب الرقم الصح' : 'مش قادر أتأكد من الرقم — راجع النت');
+      return;
     }
-  }).catch(() => {});
+    $('#pinmsg').textContent = '';
+    $('#pinbox').hidden = true; $('#panel').hidden = false;
+    enterPanel(); load(); loadOrders(); adminFcm(); setTimeout(adminFcm, 4000); setTimeout(() => { promLoad(true).then(promRemind); }, 2500);
+  }).catch(() => { $('#pinmsg').className = 'msg err'; $('#pinmsg').textContent = 'مش قادر أتأكد من الرقم — راجع النت وجرّب تاني'; });
 })();
 
 const ST = { new: 'جديد', confirmed: 'اتأكد', shipping: 'في الطريق', delivered: 'تم التسليم', canceled: 'ملغي' };
