@@ -60,32 +60,22 @@ function loyStampDefs() {
     + '<filter id="lsRough" x="-25%" y="-25%" width="150%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="7" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="0.3"/></filter>'
     + '<filter id="lsInk" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="4" seed="3" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.25 1.4" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>'
     + '<filter id="lsRough2" x="-25%" y="-25%" width="150%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="2" seed="21" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="1.7" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="0.22"/></filter>'
-    + '<filter id="lsSoft" x="-25%" y="-25%" width="150%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="9" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="1.5" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="0.18"/></filter>'
     + '</defs></svg>';
   document.body.appendChild(d);
 }
 let LOY_STAMP_N = 0;
 function loyStamp() {
-  const id = 'lsM' + (++LOY_STAMP_N);
-  const rings = '<ellipse cx="50" cy="50" rx="42" ry="44.5" fill="none" stroke="#0b2a4a" stroke-width="4.1" transform="rotate(-7 50 50)"/>'
-    + '<ellipse cx="50.6" cy="49.2" rx="33.5" ry="35" fill="none" stroke="#0b2a4a" stroke-width="1.9" transform="rotate(-5 50 50)"/>';
-  const mask = '<mask id="' + id + '" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
-    + '<rect x="0" y="0" width="100" height="100" fill="#fff"/>'
-    + '<path d="M76,14 A44,44 0 0 1 95,42" stroke="#000" stroke-width="7" fill="none"/>'
-    + '<path d="M5,62 A44,44 0 0 0 19,85" stroke="#000" stroke-width="4" fill="none" opacity=".7"/>'
-    + '<circle cx="30" cy="8" r="3.4" fill="#000" opacity=".9"/>'
-    + '<circle cx="62" cy="95" r="2.6" fill="#000" opacity=".9"/>'
-    + '<rect x="0" y="0" width="100" height="100" filter="url(#lsInk)" opacity=".4"/>'
-    + '</mask>';
-  const txt = '<text x="50" y="55" font-size="11.6" font-weight="900" fill="#0b2a4a" text-anchor="middle" font-family="Tahoma,Arial" textLength="45" lengthAdjust="spacingAndGlyphs">منظفات</text>'
-    + '<text x="50.6" y="69" font-size="13.2" font-weight="900" fill="#0b2a4a" text-anchor="middle" font-family="Tahoma,Arial" textLength="50" lengthAdjust="spacingAndGlyphs">القبطان</text>';
-  const splat = '<circle cx="91" cy="22" r="1.2" fill="#0b2a4a" opacity=".55"/>';
-  return '<svg viewBox="0 0 100 100" class="lst">'
-    + '<defs>' + mask + '</defs>'
-    + '<g transform="translate(2.2,-1.8) rotate(-7 50 50)">'
-    + '<g mask="url(#' + id + ')" filter="url(#lsSoft)" opacity=".8">' + rings + '</g>'
-    + '<g filter="url(#lsSoft)" opacity=".88">' + txt + '</g>'
-    + '<g filter="url(#lsSoft)">' + splat + '</g>'
+  const id = 'lsA' + (++LOY_STAMP_N);
+  const ring = (r, w) => '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="#0b2a4a" stroke-width="' + w + '"/>';
+  const rings = ring(43, 3.4) + ring(35, 1.5);
+  return '<svg viewBox="0 0 100 100" class="lst" style="transform:rotate(-6deg)">'
+    + '<g filter="url(#lsRough)" opacity=".93">' + rings + '</g>'
+    + '<g filter="url(#lsInk)" opacity=".9">' + rings + '</g>'
+    + '<g filter="url(#lsRough2)" opacity=".9">'
+    + '<path id="' + id + '" d="M50,50 m-33,0 a33,33 0 1,1 66,0" fill="none"/>'
+    + '<text font-size="12.4" font-weight="800" fill="#0b2a4a" font-family="Tahoma,Arial"><textPath href="#' + id + '" startOffset="50%" text-anchor="middle">منظفات القبطان</textPath></text>'
+    + '<text x="50" y="57" font-size="11" font-weight="900" fill="#0b2a4a" text-anchor="middle" font-family="Tahoma,Arial" textLength="46" lengthAdjust="spacingAndGlyphs">منظفات</text>'
+    + '<text x="50" y="70" font-size="12.5" font-weight="900" fill="#0b2a4a" text-anchor="middle" font-family="Tahoma,Arial" textLength="50" lengthAdjust="spacingAndGlyphs">القبطان</text>'
     + '</g></svg>';
 }
 function loyaltyCard() {
