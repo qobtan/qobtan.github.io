@@ -188,7 +188,7 @@ function cardBanner() {
     if (!PENDCARD || isApp()) return;
     if (document.getElementById('cardban')) return;
     const b = document.createElement('div'); b.id = 'cardban';
-    b.setAttribute('style', 'position:fixed;left:0;right:0;bottom:0;z-index:9998;background:#0b2a4a;color:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;font-family:inherit;direction:rtl;box-shadow:0 -8px 24px rgba(0,0,0,.25)');
+    b.setAttribute('style', 'position:fixed;left:0;right:0;bottom:0;z-index:100000;background:#0b2a4a;color:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;font-family:inherit;direction:rtl;box-shadow:0 -8px 24px rgba(0,0,0,.25)');
     b.innerHTML = '<div style="flex:1;font-size:13px;font-weight:800;line-height:1.45">كارتك <b style="color:#f7d05a">' + esc(PENDCARD) + '</b> مستني يتفعّل.<br><span style="font-weight:600;opacity:.85">نزّل تطبيق القبطان وافتح نفس اللينك عشان الكارت يتربط بحسابك.</span></div>'
       + '<a href="download.html?card=' + encodeURIComponent(PENDCARD) + '" style="flex:none;background:linear-gradient(135deg,#f7d05a,#e0ac25);color:#071b31;text-decoration:none;font-weight:900;font-size:13px;padding:11px 14px;border-radius:12px">نزّل التطبيق</a>'
       + '<button type="button" aria-label="قفل" id="cardbanx" style="flex:none;background:transparent;border:0;color:#9fb3c8;font-size:18px;font-weight:800;padding:4px 2px">✕</button>';
