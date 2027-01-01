@@ -38,6 +38,12 @@ async function loadLoyalty() {
   const r = await rp('loyalty_state', { p_phone: ph });
   LOY = (r && typeof r.filled !== 'undefined') ? r : null;
   loyBtnSync();
+  if (LOY && LOY.on) {
+    const nowF = Math.min(10, +LOY.filled || 0);
+    const seenF = store.get('loyfilled', -1);
+    if (typeof seenF === 'number' && seenF >= 0 && nowF > seenF) { try { wPlay('stamp'); } catch (e) {} }
+    store.set('loyfilled', nowF);
+  }
   if (OPEN_LOY && LOY && LOY.on && !OPEN_LOY_DONE) { OPEN_LOY_DONE = true; setTimeout(() => { try { openLoy(); } catch (e) {} }, 350); }
   if (det === null && (tab === 'shop' || tab === 'orders')) render(true);
 }
@@ -296,13 +302,14 @@ function wheelShort(p) {
 }
 const WCOLS = ['#ffffff', '#0e2b4d'];
 const WBLB = Array.from({ length: 12 }, (_, i) => '<i style="--i:' + i + '"></i>').join('');
-const WAUD = { spin: null, win: null, lose: null, inv: null };
+const WAUD = { spin: null, win: null, lose: null, inv: null, stamp: null };
 function wPreload() {
   try {
     WAUD.spin = new Audio('wheel-spin.mp3'); WAUD.spin.preload = 'auto'; WAUD.spin.volume = 0.6;
     WAUD.win = new Audio('wheel-win.mp3'); WAUD.win.preload = 'auto'; WAUD.win.volume = 0.8;
     WAUD.lose = new Audio('wheel-lose.mp3'); WAUD.lose.preload = 'auto'; WAUD.lose.volume = 0.55;
     WAUD.inv = new Audio('invite-win.mp3'); WAUD.inv.preload = 'auto'; WAUD.inv.volume = 0.8;
+    WAUD.stamp = new Audio('stamp.mp3'); WAUD.stamp.preload = 'auto'; WAUD.stamp.volume = 0.85;
   } catch (e) {}
 }
 wPreload();
