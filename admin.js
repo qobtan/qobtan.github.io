@@ -125,7 +125,8 @@ function showSec(s) {
 }
 document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { showSec(b.dataset.sec); if (b.dataset.sec === 'today') loadToday(); if (b.dataset.sec === 'orders') loadOrders(); if (b.dataset.sec === 'profit') loadProfit(); if (b.dataset.sec === 'materials') setMS(($('#recbox') && !$('#recbox').hidden) ? 'rec' : 'mat'); if (b.dataset.sec === 'products') loadStock(); }));
 document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'profit') loadProfit(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'pack') { loadPack(true).then(renderPack); } if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } if (g.dataset.go === 'promises') { promLoad(true); } if (g.dataset.go === 'occ') { occPaint(); } if (g.dataset.go === 'cash') { loadCash(); } if (g.dataset.go === 'ads') { loadAdsAdmin(); } } });
-function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'forecast') loadForecast(); if (s0 === 'pack') loadPack(true).then(renderPack); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } loadStock(); setTimeout(() => { try { promLoad(true).then(promRemind); } catch (e) {} }, 1200); }
+function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'forecast') loadForecast(); if (s0 === 'pack') loadPack(true).then(renderPack); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadBdayAdmin(); } loadStock(); try { loadHeadProfit(); setInterval(() => { try { if (!$('#hdprof').hidden) loadHeadProfit(); } catch (e) {} }, 60000); } catch (e) {}
+  setTimeout(() => { try { promLoad(true).then(promRemind); } catch (e) {} }, 1200); }
 
 // ===== الإعلانات =====
 let ADSADM = [], ADSFORM = { id: 0, img: '' };
@@ -1838,6 +1839,50 @@ document.addEventListener('click', async e => {
   try { await makeRevPost(rev); } catch (err) { toast('مش قادر أجهّز البوست: ' + ((err && err.message) || ''), true); }
   finally { b.disabled = false; b.textContent = old; }
 });
+
+/* ===== ربح النهاردة في الهيدر ===== */
+async function loadHeadProfit() {
+  const btn = $('#hdprof'); if (!btn) return;
+  const today = cairoDay(new Date());
+  const [o, rr, ee] = await Promise.all([
+    rpc('admin_list_orders', { p_pin: PIN }).catch(() => null),
+    rpc('admin_recipes_all', { p_pin: PIN }).catch(() => null),
+    rpc('admin_get_expenses', { p_pin: PIN }).catch(() => null)
+  ]);
+  if (!o || !o.ok || !Array.isArray(o.data)) { btn.hidden = true; return; }
+  const recs = (rr && rr.ok && rr.data && rr.data.ok && Array.isArray(rr.data.data)) ? rr.data.data : [];
+  const rc = {}; let anyRecipe = 0;
+  recs.forEach(p => { if (+p.items > 0) { rc[String(p.product_id)] = +p.cost; anyRecipe++; } });
+  const exp = (ee && ee.ok && Array.isArray(ee.data)) ? ee.data : [];
+  const expToday = exp.filter(x => String(x.day) === today).reduce((s, x) => s + (+x.amount || 0), 0);
+  let sales = 0, cost = 0, missing = 0, n = 0;
+  o.data.forEach(or => {
+    if (cairoDay(or.created_at) !== today || or.status !== 'delivered') return;
+    n++;
+    (or.items || []).forEach(i => {
+      const q = +i.qty || 0; sales += q * (+i.price || 0);
+      const c = rc[String(i.id)];
+      if (c === undefined) missing++; else cost += q * c;
+    });
+  });
+  const val = $('#hdp-val'), lbl = $('#hdp-lbl'), note = $('#hdp-note');
+  btn.hidden = false; btn.classList.remove('good', 'bad');
+  if (!anyRecipe) {
+    lbl.textContent = 'مبيعات النهاردة';
+    val.textContent = egp(sales);
+    note.textContent = n ? n + ' طلب اتسلّم' : 'لسه مفيش طلبات اتسلّمت النهاردة';
+    if (n) note.textContent += ' · سجّل تكلفة الخامات عشان يبان الربح';
+    return;
+  }
+  const net = sales - cost - expToday;
+  lbl.textContent = 'ربح النهاردة';
+  val.textContent = egp(net);
+  btn.classList.add(net < 0 ? 'bad' : 'good');
+  let nt = n ? (n + ' طلب · مبيعات ' + egp(sales)) : 'لسه مفيش طلبات اتسلّمت النهاردة';
+  if (expToday > 0) nt += ' · مصاريف ' + egp(expToday);
+  if (missing > 0) nt = '⚠️ ناقص تكلفة ' + missing + ' صنف · ' + nt;
+  note.textContent = nt;
+}
 
 /* ===== أسعار الخامات والتكلفة ===== */
 let MITEMS = [], MMARGIN = 20, MALERTS = [], RECS = [], RECROWS = [], RECP = null;

@@ -262,6 +262,15 @@ a{color:var(--gold3)}
 .offchip{font-style:normal;display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:#fff3c4;color:#7a5410;font-size:11px;font-weight:800;border:1px solid #d9a93a}
 
 #prbox .mprice,.mprice{background:#fff1c4;color:#8a5d00;border-radius:12px;padding:5px 11px;font-weight:900;font-size:15px;white-space:nowrap;flex:none}
+
+.hdprof{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0 0 10px;padding:11px 15px;border:0;border-radius:16px;background:linear-gradient(135deg,#0b2a4a,#16406e);color:#fff;font-family:inherit;cursor:pointer;box-shadow:0 6px 16px rgba(11,42,74,.18);text-align:right}
+.hdprof[hidden]{display:none}
+.hdprof .hdl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hdprof span{font-size:12.5px;font-weight:800;color:#dfe8f3}
+.hdprof small{font-size:11px;font-weight:700;color:#f3c96b}
+.hdprof b{font-size:20px;font-weight:900;color:#f6d77b;white-space:nowrap}
+.hdprof.good b{color:#7ff0a6}
+.hdprof.bad b{color:#ff9d9d}
 .mped{display:flex;gap:8px;align-items:center;margin-top:8px}
 .mped[hidden]{display:none!important}
 .mped input{flex:1;min-width:0;margin:0!important}
@@ -511,6 +520,7 @@ button.tdcard{cursor:pointer;margin-bottom:0}
 <div class="awrap">
   <div class="ahead"><div class="aht"><h1>إدارة المتجر</h1><p>منظفات القبطان — شاشة خاصة بالمالك</p></div>
     <div class="ahbtns"><button id="bgmbtn" class="csbell bgmbtn" type="button" aria-label="الموسيقى" title="الموسيقى">🎵</button><button id="csbell" class="csbell" type="button" aria-label="رسائل العملاء" title="رسائل العملاء"><span>🎧</span><i id="csbadge" hidden>0</i></button></div></div>
+  <button class="hdprof" id="hdprof" type="button" data-go="profit" hidden><div class="hdl"><span id="hdp-lbl">ربح النهاردة</span><small id="hdp-note"></small></div><b id="hdp-val">—</b></button>
   <div class="pinbox" id="pinbox">
     <label class="lbl" style="margin-top:0">الرقم السري</label>
     <input type="password" id="pin" inputmode="numeric" autocomplete="off" placeholder="••••••">
@@ -752,6 +762,6 @@ button.tdcard{cursor:pointer;margin-bottom:0}
 #occedit[hidden]{display:none}
 #promedit textarea{width:100%;box-sizing:border-box;border:1px solid #d8dee7;border-radius:10px;padding:10px;font-size:15px;font-family:inherit;margin-top:4px}
 </style>
-<script src="admin.js?v=280"></script>
+<script src="admin.js?v=281"></script>
 </body>
 </html>
