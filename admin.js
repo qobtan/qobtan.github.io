@@ -621,11 +621,47 @@ function card(p) {
 </div>`;
 }
 
+let TOKEN = '';
+try { TOKEN = localStorage.getItem('admintok') || ''; } catch (e) { TOKEN = ''; }
+function saveSession(j) {
+  if (!j || !j.access_token) return false;
+  TOKEN = j.access_token;
+  try { localStorage.setItem('admintok', TOKEN); if (j.refresh_token) localStorage.setItem('adminrt', j.refresh_token); } catch (e) {}
+  return true;
+}
+function clearSession() {
+  TOKEN = '';
+  try { localStorage.removeItem('admintok'); localStorage.removeItem('adminrt'); } catch (e) {}
+}
+async function authSignIn(email, pass) {
+  const r = await fetch(SUPA_URL + '/auth/v1/token?grant_type=password', {
+    method: 'POST', headers: { apikey: SUPA_ANON, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email, password: pass })
+  });
+  if (!r.ok) return false;
+  let j = null; try { j = await r.json(); } catch (e) {}
+  return saveSession(j);
+}
+async function authRefresh() {
+  let rt = '';
+  try { rt = localStorage.getItem('adminrt') || ''; } catch (e) {}
+  if (!rt) return false;
+  const r = await fetch(SUPA_URL + '/auth/v1/token?grant_type=refresh_token', {
+    method: 'POST', headers: { apikey: SUPA_ANON, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: rt })
+  });
+  if (!r.ok) { clearSession(); return false; }
+  let j = null; try { j = await r.json(); } catch (e) {}
+  return saveSession(j);
+}
 async function rpc(name, payload) {
+  const tok = TOKEN || SUPA_ANON;
+  const body = Object.assign({}, payload || {});
+  if (TOKEN && Object.prototype.hasOwnProperty.call(body, 'p_pin')) body.p_pin = TOKEN;
   const r = await fetch(SUPA_URL + '/rest/v1/rpc/' + name, {
     method: 'POST',
-    headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+    headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
   });
   let data = null;
   try { data = await r.json(); } catch (e) {}
@@ -1127,7 +1163,23 @@ async function changePin() {
 
 $('#enter').addEventListener('click', enter);
 $('#pin').addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
-$('#logout').addEventListener('click', () => { localStorage.removeItem('adminpin'); nat.set(''); location.reload(); });
+$('#logout').addEventListener('click', () => { try { localStorage.removeItem('adminpin'); } catch (e) {} clearSession(); nat.set(''); location.reload(); });
+async function enterAuth() {
+  const em = ($('#aemail').value || '').trim(), pw = $('#apass').value || '';
+  const m = $('#amsg');
+  if (!em || !pw) { m.className = 'msg err'; m.textContent = 'اكتب الإيميل والباسورد'; return; }
+  m.className = 'msg'; m.textContent = 'بيدخل...';
+  const ok = await authSignIn(em, pw).catch(() => false);
+  if (!ok) { m.className = 'msg err'; m.textContent = 'الإيميل أو الباسورد غلط'; return; }
+  const r = await rpc('check_pin', { p_pin: TOKEN }).catch(() => null);
+  if (!r || r.data !== true) { clearSession(); m.className = 'msg err'; m.textContent = 'الحساب ده مش حساب إدارة'; return; }
+  m.textContent = '';
+  $('#pinbox').hidden = true; $('#panel').hidden = false;
+  enterPanel(); load(); loadOrders(); adminFcm(); setTimeout(adminFcm, 4000);
+}
+$('#aenter').addEventListener('click', enterAuth);
+$('#apass').addEventListener('keydown', e => { if (e.key === 'Enter') enterAuth(); });
+$('#usepin').addEventListener('click', () => { $('#authbox').hidden = true; $('#pinwrap').hidden = false; const p = $('#pin'); if (p) p.focus(); });
 $('#addnew').addEventListener('click', addNew);
 $('#psearch').addEventListener('input', renderList);
 $('#changepin').addEventListener('click', changePin);
@@ -1238,6 +1290,20 @@ document.addEventListener('visibilitychange', () => {
 });
 
 (() => {
+  // جلسة حقيقية (إيميل + باسورد) الأول، والرقم السري خطة احتياطية
+  if (TOKEN) {
+    $('#pinmsg').className = 'msg'; $('#pinmsg').textContent = 'بيفتح...';
+    const open = () => { $('#pinmsg').textContent = ''; $('#pinbox').hidden = true; $('#panel').hidden = false; enterPanel(); load(); loadOrders(); adminFcm(); setTimeout(adminFcm, 4000); setTimeout(() => { promLoad(true).then(promRemind); }, 2500); };
+    rpc('check_pin', { p_pin: TOKEN }).then(r => {
+      const ok = r && r.ok && r.data === true;
+      if (ok) { open(); return; }
+      authRefresh().then(ok2 => {
+        if (!ok2) { clearSession(); $('#pinmsg').className = 'msg err'; $('#pinmsg').textContent = 'الجلسة خلصت — سجّل دخول تاني'; return; }
+        rpc('check_pin', { p_pin: TOKEN }).then(r2 => { if (r2 && r2.ok && r2.data === true) open(); else { clearSession(); $('#pinmsg').className = 'msg err'; $('#pinmsg').textContent = 'الجلسة خلصت — سجّل دخول تاني'; } }).catch(() => {});
+      }).catch(() => {});
+    }).catch(() => { $('#pinmsg').className = 'msg err'; $('#pinmsg').textContent = 'مش قادر أتأكد — راجع النت'; });
+    return;
+  }
   if (!PIN) { try { $('#pinmsg').textContent = 'v46 | app:' + (window.AndroidFCM && AndroidFCM.getPin ? 'v3' : 'old/none'); } catch (e) {} return; }
   // اتأكد من الرقم الأول — الشاشة متفتحش غير لما السيرفر يوافق
   $('#pinmsg').className = 'msg'; $('#pinmsg').textContent = 'بيتحقق...';
