@@ -2639,7 +2639,7 @@ function alarm(title, body, open) {
   clearTimeout(alarm.t); alarm.t = setTimeout(hideAlarm, 8000);
   let f = 0; clearInterval(alarm.f); alarm.f = setInterval(() => { document.title = (f++ % 2 ? '' : '🔔 ') + 'إدارة المتجر'; if (f > 10) { clearInterval(alarm.f); document.title = 'إدارة المتجر'; } }, 900);
 }
-async function chatBadge() { if (!PIN) return; const r = await rpc('admin_chat_unread', { p_pin: PIN }).catch(() => null); const n = r && r.ok && typeof r.data === 'number' ? r.data : 0; [['#nbchat'], ['#chbadge'], ['#csbadge']].forEach(([s]) => { const e = $(s); if (e) { e.textContent = n; e.hidden = !n; } }); const bell = $('#csbell'); if (bell) bell.classList.toggle('on', n > 0); if (LASTUN !== null && n > LASTUN) alarm('رسالة جديدة من عميل 💬', n + (n === 1 ? ' رسالة مش مقروءة' : ' رسايل مش مقروءة'), 'chats'); LASTUN = n; }
+async function chatBadge() { if (!PIN && !TOKEN) return; const r = await rpc('admin_chat_unread', { p_pin: PIN }).catch(() => null); const n = r && r.ok && typeof r.data === 'number' ? r.data : 0; [['#nbchat'], ['#chbadge'], ['#csbadge']].forEach(([s]) => { const e = $(s); if (e) { e.textContent = n; e.hidden = !n; } }); const bell = $('#csbell'); if (bell) bell.classList.toggle('on', n > 0); if (LASTUN !== null && n > LASTUN) alarm('رسالة جديدة من عميل 💬', n + (n === 1 ? ' رسالة مش مقروءة' : ' رسايل مش مقروءة'), 'chats'); LASTUN = n; }
 async function orderWatch() {
   if (!PIN) return;
   const r = await rpc('admin_list_orders', { p_pin: PIN }).catch(() => null);
