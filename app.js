@@ -122,7 +122,7 @@ function reorder(id) {
     + '.lshd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}'
     + '.lshd b{color:#f5c945;font-size:18px}'
     + '.lsx{background:rgba(255,255,255,.1);border:0;color:#fff;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer}'
-    + '.lsbig{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 16px}'
+    + '.lsbig{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 16px;direction:ltr}'
     + '.ls2slot{height:56px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;font-weight:900;color:#0b2a4a;position:relative;overflow:visible}'
     + '.ls2slot .lst{width:54px;height:54px;display:block;position:absolute}'
     + '.ls2slot.on{background:linear-gradient(135deg,#f5c945,#d8a219);border-color:#f5c945}'
