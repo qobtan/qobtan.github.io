@@ -787,6 +787,146 @@ function cartShareTxt() {
   return t;
 }
 function cartShareHref() { return 'https://wa.me/?text=' + encodeURIComponent(cartShareTxt()); }
+
+/* ===== مشاركة السلة كصورة على واتساب ===== */
+let LOGOIMG = null;
+function loadLogoImg() {
+  return new Promise(res => {
+    if (LOGOIMG) return res(LOGOIMG);
+    const im = new Image();
+    const t = setTimeout(() => res(null), 2500);
+    im.onload = () => { clearTimeout(t); LOGOIMG = im; res(im); };
+    im.onerror = () => { clearTimeout(t); res(null); };
+    im.src = 'logo.jpg';
+  });
+}
+function rrPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function cartCanvas() {
+  const L = lines();
+  const W = 1080, pad = 54;
+  const navy = '#0b2a4a', navy2 = '#123a63', gold = '#f5c945', cream = '#fffaf0', gray = '#5b6b80', line = '#e6ddc8';
+  const bf = 'system-ui, "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, sans-serif';
+  const hf = '"Aref Ruqaa", Cairo, ' + bf;
+  const cv = document.createElement('canvas');
+  const ctx = cv.getContext('2d');
+  const maxName = W - pad * 2 - 210;
+  ctx.font = '700 34px ' + bf;
+  const rows = L.map(l => {
+    const words = String(l.name).split(' ');
+    const ls = []; let cur = '';
+    words.forEach(w => { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxName && cur) { ls.push(cur); cur = w; } else { cur = t; } });
+    if (cur) ls.push(cur);
+    return { l: l, ls: ls, h: Math.max(104, 44 + ls.length * 44 + 26) };
+  });
+  const rowsH = rows.reduce((s, r) => s + r.h, 0);
+  const headH = 236, titleH = 96, sumH = 320, footH = 120;
+  const H = headH + titleH + rowsH + 20 + sumH + footH + 30;
+  cv.width = W; cv.height = H;
+  ctx.fillStyle = cream; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, 0, W, headH);
+  g.addColorStop(0, navy); g.addColorStop(1, navy2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, headH);
+  ctx.fillStyle = gold; ctx.fillRect(0, headH - 6, W, 6);
+  const lr = 62, lcx = W - pad - lr, lcy = headH / 2;
+  ctx.beginPath(); ctx.arc(lcx, lcy, lr + 5, 0, Math.PI * 2); ctx.fillStyle = gold; ctx.fill();
+  ctx.save();
+  ctx.beginPath(); ctx.arc(lcx, lcy, lr, 0, Math.PI * 2); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill();
+  if (LOGOIMG) { ctx.save(); ctx.clip(); ctx.drawImage(LOGOIMG, lcx - lr, lcy - lr, lr * 2, lr * 2); ctx.restore(); }
+  ctx.restore();
+  ctx.direction = 'rtl';
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = gold; ctx.font = '700 56px ' + hf;
+  ctx.fillText('منظفات القبطان', lcx - lr - 34, lcy + 6);
+  ctx.fillStyle = 'rgba(255,250,240,.82)'; ctx.font = '600 27px ' + bf;
+  ctx.fillText('توصيل داخل الفيوم', lcx - lr - 34, lcy + 48);
+  const ty = headH + 62;
+  ctx.fillStyle = navy; ctx.font = '800 40px ' + bf; ctx.textAlign = 'right';
+  ctx.fillText('سلة الطلب', W - pad, ty);
+  ctx.fillStyle = gray; ctx.font = '600 26px ' + bf; ctx.textAlign = 'left';
+  ctx.fillText(count() + ' قطعة', pad, ty);
+  let y = headH + titleH;
+  rows.forEach((r, i) => {
+    const l = r.l;
+    ctx.textAlign = 'right'; ctx.fillStyle = navy; ctx.font = '700 34px ' + bf;
+    r.ls.forEach((ln, j) => ctx.fillText(ln, W - pad, y + 44 + j * 44));
+    ctx.fillStyle = gray; ctx.font = '600 26px ' + bf;
+    ctx.fillText(l.q + ' × ' + money(l.price), W - pad, y + 44 + r.ls.length * 44 + 6);
+    ctx.textAlign = 'left'; ctx.fillStyle = navy; ctx.font = '800 36px ' + bf;
+    ctx.fillText(money(l.price * l.q), pad, y + 44);
+    y += r.h;
+    if (i < rows.length - 1) { ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(pad, y - 12); ctx.lineTo(W - pad, y - 12); ctx.stroke(); ctx.setLineDash([]); }
+  });
+  const sy = y + 20, sh = sumH - 20;
+  ctx.save(); ctx.shadowColor = 'rgba(11,42,74,.10)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  rrPath(ctx, pad, sy, W - pad * 2, sh, 28); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+  rrPath(ctx, pad, sy, W - pad * 2, sh, 28); ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.stroke();
+  const dlv = feeNow() - disc();
+  const srows = [['إجمالي المنتجات', money(total())], ['خدمة توصيل', dlv > 0 ? money(dlv) : 'مجاني']];
+  if (wheelCut()) srows.push(['خصم العجلة', '-' + money(wheelCut())]);
+  srows.forEach((r, i) => {
+    ctx.textAlign = 'right'; ctx.fillStyle = gray; ctx.font = '700 32px ' + bf;
+    ctx.fillText(r[0], W - pad - 28, sy + 58 + i * 52);
+    ctx.textAlign = 'left'; ctx.fillStyle = navy; ctx.font = '800 32px ' + bf;
+    ctx.fillText(r[1], pad + 28, sy + 58 + i * 52);
+  });
+  const bh = 84, by = sy + sh - bh - 16;
+  const g2 = ctx.createLinearGradient(0, by, 0, by + bh); g2.addColorStop(0, '#f5c945'); g2.addColorStop(1, '#d8a219');
+  rrPath(ctx, pad + 14, by, W - pad * 2 - 28, bh, 20); ctx.fillStyle = g2; ctx.fill();
+  ctx.textAlign = 'right'; ctx.fillStyle = navy; ctx.font = '800 36px ' + bf;
+  ctx.fillText('الإجمالي', W - pad - 44, by + bh / 2 + 13);
+  ctx.textAlign = 'left'; ctx.font = '900 42px ' + bf;
+  ctx.fillText(money(grand()), pad + 44, by + bh / 2 + 15);
+  const fy = H - footH - 30;
+  ctx.fillStyle = navy; ctx.fillRect(0, fy, W, footH + 30);
+  ctx.fillStyle = gold; ctx.fillRect(0, fy, W, 5);
+  ctx.textAlign = 'center'; ctx.fillStyle = cream; ctx.font = '800 34px ' + bf;
+  ctx.fillText('للطلب: 01028540358', W / 2, fy + 56);
+  ctx.fillStyle = 'rgba(255,250,240,.75)'; ctx.font = '600 24px ' + bf;
+  ctx.fillText('منظفات القبطان — توصيل داخل الفيوم', W / 2, fy + 96);
+  return cv;
+}
+function cartBlob() {
+  return new Promise(res => {
+    loadLogoImg().then(() => {
+      let cv = null;
+      try { cv = cartCanvas(); } catch (e) { return res(null); }
+      try { cv.toBlob(b => res(b), 'image/png'); } catch (e) { res(null); }
+    }).catch(() => res(null));
+  });
+}
+async function shareCartImage() {
+  if (!lines().length) { note('السلة فاضية'); return; }
+  note('بنجهّز صورة السلة…');
+  let blob = null;
+  try { blob = await cartBlob(); } catch (e) { blob = null; }
+  if (!blob) { note('مش عارفين نجهّز الصورة، جرب تاني'); return; }
+  const txt = cartShareTxt();
+  const fname = 'سلة-القبطان.png';
+  let file = null;
+  try { file = new File([blob], fname, { type: 'image/png' }); } catch (e) { file = null; }
+  if (file && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+    try { await navigator.share({ files: [file], text: txt, title: 'سلة منظفات القبطان' }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try {
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = u; a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 8000);
+  } catch (e) {}
+  copyRaw(txt, () => {});
+  note('الصورة اتحفظت، ابعتها على واتساب');
+}
 function sumHtml() {
   const ah = areaHit();
   return `<div><span>عدد القطع</span><b>${count()}</b></div><div><span>إجمالي المنتجات</span><b>${money(total())}</b></div><div><span>خدمة توصيل${ah ? ' (' + esc(ah) + ')' : ''}${disc() ? ' (توصيل مجاني - دعوة أصدقاء)' : ''}</span><b>${money(feeNow() - disc())}</b></div>${WHEEL && WHEEL.open_prize && WHEEL.open_prize.kind === 'gift' ? `<div class="wcut gift"><span>🎁 هدية العجلة: ${esc(WHEEL.open_prize.label)}</span><b>مجاناً</b></div>` : ''}${wheelCut() ? `<div class="wcut"><span>🎡 خصم العجلة</span><b>-${money(wheelCut())}</b></div>` : ''}<div class="gt"><span>الإجمالي</span><b>${money(grand())}</b></div>`;
@@ -796,7 +936,7 @@ function cartView() {
   view.innerHTML = `<div class="sec"><span>سلتك</span><em>${count()} قطعة</em></div>` + (L.length === 0 ? '<div class="empty">السلة فاضية<br><button class="go" data-tab="shop">ارجع للمنتجات</button></div>' : `
   <div class="lines">${L.map(l => `<div class="l2">${l.img ? `<img src="${l.img}" alt="">` : ''}<div class="li"><b>${esc(l.p.name)}</b>${l.sub ? `<span class="lo">${esc(l.sub)}</span>` : ''}<span>${l.q} × ${money(l.price)}</span><span class="lt">${money(l.price * l.q)}</span></div>
   <div class="step"><button data-dec="${esc(l.k)}">−</button><bdi>${l.q}</bdi><button data-inc="${esc(l.k)}">+</button></div></div>`).join('')}</div>
-  ${wheelBanner()}<div class="sum" id="sumbox">${sumHtml()}</div><div class="thx" style="text-align:center;color:#0b2a4a;font-weight:700;margin:8px 0">${THX}</div><a href="${cartShareHref()}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;width:100%;margin:4px 0 10px;padding:11px;border-radius:14px;border:1.5px solid #c9a227;background:#fffaf0;color:#0b2a4a;font-weight:800;font-size:14px">📤 شارك السلة على واتساب</a>
+  ${wheelBanner()}<div class="sum" id="sumbox">${sumHtml()}</div><div class="thx" style="text-align:center;color:#0b2a4a;font-weight:700;margin:8px 0">${THX}</div>
 ${refNote()}<div class="sec"><span>بيانات التوصيل</span><em>الفيوم</em></div>
   <label class="f"><span>الاسم</span><input type="text" id="f-name" value="${esc(info.name)}" autocomplete="name"></label>
   <label class="f"><span>رقم التليفون</span><input type="tel" id="f-phone" value="${esc(info.phone)}" autocomplete="tel"></label>
@@ -807,7 +947,9 @@ ${refNote()}<div class="sec"><span>بيانات التوصيل</span><em>الف�
   ${PAY === 'vodafone' && VF ? `<div class="vfnote">${vfLine()}</div><label class="f"><span>صورة التحويل (اختياري)</span><input type="file" id="vf-img" accept="image/*" style="width:100%;padding:8px;border:1.5px solid #d8d2c4;border-radius:12px;background:#fff;font-family:inherit;font-size:13px"></label><div id="vf-thumb" style="text-align:center"></div>` : ''}
   <div id="sendbox"></div><div class="note">الطلب بيوصل لمنظفات القبطان على طول، ومش بيتأكد غير لما يكلموك.</div>`);
   if (L.length) {
-    const upd = () => { $('#sendbox').innerHTML = ready() ? `<button class="wa" id="place" type="button" style="width:100%;border:0;cursor:pointer;font-family:inherit">ابعت الطلب</button><div class="msg-p" id="pmsg" style="text-align:center;margin-top:8px;font-size:13px"></div>` : '<div class="hint">اكتب الاسم والتليفون والعنوان عشان زرار الإرسال يظهر.</div>'; };
+    const upd = () => { const sbx = $('#sendbox'); if (!sbx) return; sbx.innerHTML = ready()
+      ? `<div class="cartbtns"><button class="wa" id="place" type="button">ابعت الطلب</button><button class="wa2" id="sharecart" type="button">📤 ابعت السلة</button></div><div class="msg-p" id="pmsg" style="text-align:center;margin-top:8px;font-size:13px"></div>`
+      : `<button class="wa2 wide" id="sharecart" type="button">📤 ابعت السلة</button><div class="hint">اكتب الاسم والتليفون والعنوان عشان زرار الإرسال يظهر.</div>`; };
     for (const [id, k] of [['f-name', 'name'], ['f-phone', 'phone'], ['f-address', 'address']]) $('#' + id).addEventListener('input', e => { info[k] = e.target.value; store.set('info', info); upd(); if (k === 'address') { const sb = $('#sumbox'); if (sb) sb.innerHTML = sumHtml(); const ah = $('#areahint'); if (ah) ah.innerHTML = areaHint(); } });
     upd();
     const fsl = $('#f-slot'); if (fsl) fsl.addEventListener('change', e => { SLOT = e.target.value || ''; store.set('slot', SLOT); });
@@ -1541,6 +1683,8 @@ document.addEventListener('click', e => {
   const sm = e.target.closest('[data-shmsg]'); if (sm) { if (nativeShare(openShare._p, sm.dataset.shpkg || '')) { closeShare(); return; } openMessenger(sm.dataset.shmsg); return; }
   const wb = e.target.closest('[data-wheel]'); if (wb) { openWheel(); return; }
   const wc = e.target.closest('[data-wclose]'); if (wc) { const o = document.getElementById('wovl'); if (o) { o.classList.remove('on'); setTimeout(() => o.remove(), 250); } return; }
+  const shc = e.target.closest('#sharecart');
+  if (shc) { shareCartImage(); return; }
   const pl = e.target.closest('#place');
   if (pl) { placeOrder(pl); return; }
   const wa = e.target.closest('a.wa');
