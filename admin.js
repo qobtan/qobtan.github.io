@@ -363,7 +363,7 @@ async function loadProfit() {
   if (!o || !o.ok || !Array.isArray(o.data) || !c || !c.ok || !c.data) { box.innerHTML = '<div class="msg err">مشكلة في تحميل الحسابات — جرّب تاني</div>'; return; }
   PF.orders = o.data; PF.costs = c.data.costs || {}; PF.dcost = +c.data.delivery_cost || 0;
   if (!(rows && rows.length)) { try { const pr = await api('/rest/v1/products?select=id,name,price&order=sort.asc'); rows = await pr.json(); } catch (e) {} }
-  box.dataset.ready = '1'; renderProfit();
+  box.dataset.ready = '1'; await loadGoal(); renderProfit();
 }
 function monthCmpHtml() {
   const t = cairoDay(new Date());
@@ -388,6 +388,69 @@ function monthCmpHtml() {
     + '<div style="font-size:12px;color:#6b7787;margin-top:4px">مقارنة أول ' + dayN + ' يوم من الشهر بأول ' + dayN + ' يوم من الشهر اللي فات</div>'
     + '<button class="abtn sec" type="button" id="mcmpgo" style="margin-top:10px">شوف التفاصيل</button></div>';
 }
+let GOAL = null, GOALT = 'sales', GOALEDIT = false;
+async function loadGoal() {
+  try {
+    const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=value&key=eq.month_goal', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } });
+    const d = await r.json();
+    GOAL = (d && d[0] && d[0].value) ? JSON.parse(d[0].value) : null;
+  } catch (e) { GOAL = null; }
+  if (GOAL && GOAL.type) GOALT = GOAL.type;
+}
+function goalMonth() { return cairoDay(new Date()).slice(0, 7); }
+function goalCard() {
+  const t = cairoDay(new Date()); const mk = goalMonth();
+  const mStart = t.slice(0, 8) + '01';
+  const dayN = Math.round((new Date(t + 'T12:00:00Z') - new Date(mStart + 'T12:00:00Z')) / 864e5) + 1;
+  const daysInMonth = new Date(+mk.slice(0, 4), +mk.slice(5, 7), 0).getDate();
+  const left = Math.max(0, daysInMonth - dayN);
+  const done = sumRange(mStart, t, ['delivered']);
+  const cur = (GOAL && GOAL.type === 'profit') ? (done.profit - expSum(mStart, t)) : done.sales;
+  const isNew = !GOAL || GOAL.month !== mk;
+  const showForm = isNew || GOALEDIT;
+  const unit = (GOALT === 'profit') ? 'مكسب' : 'مبيعات';
+  let h = '<div class="pcard" id="goalcard" style="border:1.5px solid #e3c877">';
+  h += '<b style="font-size:15px;color:#0b2a4a">🎯 هدف الشهر</b>';
+  if (showForm) {
+    h += '<div class="hint2" style="margin:6px 0 8px">' + (isNew ? 'الشهر بدأ — حدّد هدفك الشهر ده.' : 'عدّل هدف الشهر.') + '</div>';
+    h += '<div style="display:flex;gap:8px;margin-bottom:8px">'
+      + '<button type="button" class="ochip ' + (GOALT === 'sales' ? 'on' : '') + '" data-goalt="sales">مبيعات</button>'
+      + '<button type="button" class="ochip ' + (GOALT === 'profit' ? 'on' : '') + '" data-goalt="profit">مكسب</button></div>';
+    h += '<input id="goalval" type="number" inputmode="numeric" placeholder="مثلاً 5000" value="' + (GOAL && GOAL.amount ? GOAL.amount : '') + '" style="width:100%;padding:12px;border-radius:12px;border:1px solid #d8d2c4;font-family:inherit;font-size:16px;margin-bottom:8px">';
+    h += '<button class="abtn" type="button" id="goalsave">حفظ الهدف</button>';
+    if (GOALEDIT) h += '<button class="abtn sec" type="button" id="goalcancel" style="margin-top:8px">إلغاء</button>';
+  } else {
+    const target = +GOAL.amount || 0;
+    const pct = target > 0 ? Math.round(cur / target * 100) : 0;
+    const rem = Math.max(0, target - cur);
+    const w = Math.min(100, Math.max(0, pct));
+    h += '<div style="font-size:13px;color:#5b6b80;margin:4px 0 8px">الهدف: ' + egp(target) + ' ' + unit + '</div>';
+    h += '<div style="height:14px;border-radius:999px;background:#efe7d2;overflow:hidden"><div style="height:100%;width:' + w + '%;background:linear-gradient(90deg,#f5c945,#d8a219)"></div></div>';
+    h += '<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:13.5px;font-weight:800;color:#0b2a4a"><span>' + pct + '٪</span><span>' + egp(Math.round(cur)) + ' من ' + egp(target) + '</span></div>';
+    h += '<div style="font-size:13px;color:#5b6b80;margin-top:6px">' + (rem > 0 ? ('فاضل ' + egp(rem) + ' و' + left + ' يوم') : '🎉 وصلت الهدف!') + '</div>';
+    h += '<button class="abtn sec" type="button" id="goaledit" style="margin-top:10px">تعديل الهدف</button>';
+  }
+  h += '</div>';
+  return h;
+}
+function rerenderGoal() { const c = document.getElementById('goalcard'); if (c) c.outerHTML = goalCard(); }
+document.addEventListener('click', async e => {
+  const t = e.target.closest && e.target.closest('[data-goalt],#goalsave,#goaledit,#goalcancel');
+  if (!t) return;
+  if (t.dataset && t.dataset.goalt) { GOALT = t.dataset.goalt; rerenderGoal(); return; }
+  if (t.id === 'goaledit') { GOALEDIT = true; rerenderGoal(); return; }
+  if (t.id === 'goalcancel') { GOALEDIT = false; rerenderGoal(); return; }
+  if (t.id === 'goalsave') {
+    const el = document.getElementById('goalval');
+    const v = +(el && el.value) || 0;
+    if (!(v > 0)) { toast('اكتب رقم الهدف', true); return; }
+    GOAL = { month: goalMonth(), type: GOALT, amount: v };
+    GOALEDIT = false;
+    const r = await rpc('admin_set_setting', { p_pin: PIN, p_key: 'month_goal', p_value: JSON.stringify(GOAL) }).catch(() => null);
+    toast(r && r.ok ? 'اتحفظ الهدف ✅' : 'مش عارف أحفظ — جرّب تاني', !(r && r.ok));
+    rerenderGoal();
+  }
+});
 function renderProfit() {
   const box = $('#profit'); const per = PF.per;
   if (per === 'mreport') { renderMonthReport(); return; }
@@ -415,7 +478,7 @@ function renderProfit() {
   const matSpent = (PF.mats || []).filter(m => m.kind === 'buy' && String(m.day) >= from && String(m.day) <= to).reduce((s, m) => s + +m.price, 0);
   const top = Object.entries(done.prod).sort((x, y) => y[1] - x[1]).slice(0, 3);
   const chips = [['today', 'النهاردة'], ['yday', 'إمبارح'], ['week', 'آخر ٧ أيام'], ['month', 'الشهر ده'], ['mreport', '📊 تقرير الشهر']].map(f => `<button type="button" class="ochip ${per === f[0] ? 'on' : ''}" data-pf="${f[0]}">${f[1]}</button>`).join('');
-  box.innerHTML = `<div class="pchips">${chips}</div>${monthCmpHtml()}
+  box.innerHTML = `<div class="pchips">${chips}</div>${monthCmpHtml()}${goalCard()}
   <button class="abtn sec" type="button" data-go="forecast" style="margin:0 0 12px">🔮 توقع الأسبوع الجاي</button>
   <div class="pv ${cls}"><div class="vt">${vt}</div><div class="vp">${egp(net)}</div><div class="vs">${vs}</div>${cmp ? `<div class="vs" style="margin-top:6px">${cmp}</div>` : ''}</div>
   ${missingProducts.length ? `<div class="pwarn">⚠️ ناقص تكلفة ${missingProducts.length} منتج، فالمكسب مش دقيق. اكتب سعر الشراء لكل منتج من القسم اللي تحت.</div>` : ''}
