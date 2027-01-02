@@ -678,8 +678,36 @@ function toggleFav(id) {
   const i = FAV.indexOf(id);
   if (i > -1) FAV.splice(i, 1); else FAV.push(id);
   store.set('fav', FAV);
+  favPush(id, i < 0);
   favPaint();
   if (tab === 'fav') render(true);
+}
+let FAVPH = '';
+function favPhone() {
+  const p = String(((store.get('reg', {}) || {}).phone) || ((store.get('info', {}) || {}).phone) || '').replace(/\D/g, '');
+  return p.length >= 10 ? p : '';
+}
+function favPush(id, on) {
+  const ph = favPhone(); if (!ph) return;
+  try {
+    fetch(SUPA_URL + '/rest/v1/rpc/fav_set', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_phone: ph, p_pid: +id, p_on: !!on }) }).catch(() => {});
+  } catch (e) {}
+}
+async function loadFavs() {
+  const ph = favPhone(); if (!ph || ph === FAVPH) return;
+  FAVPH = ph;
+  try {
+    const r = await fetch(SUPA_URL + '/rest/v1/rpc/fav_list', { method: 'POST', headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_phone: ph }) });
+    const d = await r.json();
+    if (!Array.isArray(d)) return;
+    const db = d.map(Number).filter(n => n > 0);
+    if (db.length) {
+      const same = db.length === FAV.length && db.every(x => FAV.indexOf(x) > -1);
+      if (!same) { FAV = db; store.set('fav', FAV); favPaint(); if (tab === 'fav') render(true); }
+    } else if (FAV.length) {
+      FAV.forEach(x => favPush(x, true));
+    }
+  } catch (e) {}
 }
 function favCheck() {
   try {
@@ -713,7 +741,7 @@ function favBanner() {
 function favView() {
   const list = PRODUCTS.filter(p => isFav(p.id));
   let h = '<div class="sec"><span>❤️ المفضلة</span><em>' + (list.length ? list.length + ' منتج' : '') + '</em></div>';
-  if (!list.length) h += '<div class="empty">لسه مفيش حاجة في المفضلة.<br>دوس على القلب ♡ في أي منتج وهتلاقيه هنا.<br><button class="go" data-tab="shop">اتفرج على المنتجات</button></div>';
+  if (!list.length) h += '<div class="empty">لسه مضفتش حاجة — دوس على القلب ♡ في أي منتج وهتلاقيه هنا.<br><button class="go" data-tab="shop">اتفرج على المنتجات</button></div>';
   else h += '<div class="grid" id="grid">' + list.map(cardHtml).join('') + '</div>';
   view.innerHTML = h;
   favPaint();
@@ -1648,7 +1676,7 @@ function askSubmit(q) {
     show(ans);
   });
 }
-function render(keepScroll) { badge(); syncRevTab(); document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); const y = scrollY; if (det !== null && tab === 'shop') detailView(PRODUCTS.find(p => p.id === det)); else tab === 'shop' ? shop() : tab === 'ask' ? askView() : tab === 'reviews' ? reviewsView() : tab === 'orders' ? ordersView() : tab === 'invite' ? inviteView() : tab === 'fav' ? favView() : (cartView(), loadCredit()); if (keepScroll) scrollTo(0, y); try { vidObserve(); } catch (e) {} }
+function render(keepScroll) { try { loadFavs(); } catch (e) {} badge(); syncRevTab(); document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); const y = scrollY; if (det !== null && tab === 'shop') detailView(PRODUCTS.find(p => p.id === det)); else tab === 'shop' ? shop() : tab === 'ask' ? askView() : tab === 'reviews' ? reviewsView() : tab === 'orders' ? ordersView() : tab === 'invite' ? inviteView() : tab === 'fav' ? favView() : (cartView(), loadCredit()); if (keepScroll) scrollTo(0, y); try { vidObserve(); } catch (e) {} }
 async function placeOrder(btn) {
   if (!ready()) return;
   const L = lines();
