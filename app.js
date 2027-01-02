@@ -2250,12 +2250,14 @@ document.addEventListener('click', e => { const a = e.target && e.target.closest
   }, true);
 })();
 
-function stampGainShow(left) {
+function stampGainShow(left, gained) {
   if (document.getElementById('sgo')) return;
+  if (!LOY || !LOY.on) return;
+  left = Math.max(0, +left || 0);
   const d = document.createElement('div');
   d.id = 'sgo'; d.className = 'sgo';
   d.innerHTML = '<div class="sgoin"><div class="sgoSlot">' + loyStamp().replace('class="lst"', 'class="lst drop"') + '</div>'
-    + '<div class="sgoTx">اتسجل ختم جديد 🎉<small>فاضلك ' + left + ' ختم على الهدية</small></div>'
+    + '<div class="sgoTx">اتسجل ختم جديد 🎉<small>' + (left > 0 ? ('فاضلك ' + left + ' ختم على الهدية') : 'كارتك كامل — الهدية مع طلبك الجاي') + '</small></div>'
     + '<button type="button" class="go" style="width:100%;margin-top:14px;border:0">تمام</button></div>';
   document.body.appendChild(d);
   d.addEventListener('click', e => { if (e.target === d || (e.target.closest && e.target.closest('button'))) d.remove(); });
@@ -2272,7 +2274,7 @@ async function confirmReceived(id, btn) {
     let d = null; try { d = await r.json(); } catch (e) {}
     if (!r.ok || !d || !d.ok) throw new Error((d && d.err) || 'x');
     MYDATA = null; render(true); loadMyOrders();
-    try { await loadLoyalty(); if (LOY && LOY.on && LOY_GAINED) stampGainShow(Math.max(0, 10 - (+LOY.filled || 0))); } catch (e) {}
+    try { await loadLoyalty(); if (LOY && LOY.on && LOY_GAINED) { const g = +LOY_GAINED || 0; LOY_GAINED = 0; stampGainShow(Math.max(0, 10 - (+LOY.filled || 0)), g); } } catch (e) {}
   } catch (e) {
     btn.disabled = false; btn.textContent = old;
     alert('مش قادرين نأكد الاستلام دلوقتي. لو الاستلام حصل كلمنا على واتساب.');
