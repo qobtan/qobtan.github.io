@@ -25,6 +25,7 @@ if (PEND) { try { history.replaceState({ root: 1 }, '', location.pathname); } ca
 function applyPend() { if (!PEND) return false; if (!PRODUCTS.some(p => p.id === PEND)) return false; det = PEND; PEND = 0; return true; }
 const money = n => n + ' ج.م';
 let FEE = store.get('fee', 25);
+let CALLP = String(store.get('callp', '') || ''), CALLH = String(store.get('callh', '') || '');
 let AREAS = (() => { const a = store.get('areas', []); return Array.isArray(a) ? a : []; })(), AREAFEE = store.get('areafee', 15);
 let CREDIT = 0, CREDPH = '', REVS = store.get('revs', null), IMGS = store.get('rimgs', []), IMGD = {};
 let WHEEL = null, WROT = 0, WSPIN = false, WHEELLOADED = false, WAUTO = false;
@@ -600,7 +601,7 @@ let VF = store.get('vf', '01028540358');
 const vfLine = () => `للدفع عبر فودافون كاش، حوّل إجمالي طلبك على الرقم التالي، ونتشرف بخدمتك 🌹<div style="margin-top:6px"><b dir="ltr">${esc(VF)}</b> <button type="button" class="vfcopy" data-copy="${esc(VF)}">نسخ</button></div>`;
 const payLabel = p => p === 'vodafone' ? 'فودافون كاش' : 'كاش عند الاستلام';
 const THX = 'سعداء بخدمة حضرتك 🌹';
-async function loadFee() { try { const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=key,value&key=in.(delivery_fee,vodafone_number,delivery_areas,delivery_fee_area)', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } }); const d = await r.json(); if (!Array.isArray(d)) return; d.forEach(x => { if (x.key === 'delivery_fee') { const v = parseFloat(x.value); if (!isNaN(v)) { FEE = v; store.set('fee', v); } } if (x.key === 'vodafone_number') { VF = (x.value || '').trim(); store.set('vf', VF); } if (x.key === 'delivery_areas') { AREAS = String(x.value || '').split(/[\n,\u060C;\u061B]+/).map(s => s.trim()).filter(Boolean); store.set('areas', AREAS); } if (x.key === 'delivery_fee_area') { const v = parseFloat(x.value); if (!isNaN(v)) { AREAFEE = v; store.set('areafee', v); } } }); render(true); } catch (e) {} }
+async function loadFee() { try { const r = await fetch(SUPA_URL + '/rest/v1/app_settings?select=key,value&key=in.(delivery_fee,vodafone_number,delivery_areas,delivery_fee_area,call_phone,call_hours)', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + SUPA_ANON } }); const d = await r.json(); if (!Array.isArray(d)) return; d.forEach(x => { if (x.key === 'delivery_fee') { const v = parseFloat(x.value); if (!isNaN(v)) { FEE = v; store.set('fee', v); } } if (x.key === 'vodafone_number') { VF = (x.value || '').trim(); store.set('vf', VF); } if (x.key === 'delivery_areas') { AREAS = String(x.value || '').split(/[\n,\u060C;\u061B]+/).map(s => s.trim()).filter(Boolean); store.set('areas', AREAS); } if (x.key === 'delivery_fee_area') { const v = parseFloat(x.value); if (!isNaN(v)) { AREAFEE = v; store.set('areafee', v); } } if (x.key === 'call_phone') { CALLP = String(x.value || '').trim(); store.set('callp', CALLP); } if (x.key === 'call_hours') { CALLH = String(x.value || '').trim(); store.set('callh', CALLH); } }); render(true); } catch (e) {} }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ck = (p, c) => c ? p.id + '~' + c : '' + p.id;
 const sellable = p => !!(p && ((p.sizes && p.sizes.length) ? p.sizes.some(z => +z.price > 0) : +p.price > 0));
@@ -2088,6 +2089,7 @@ const VREC = {
     box = document.createElement('div'); box.id = 'chat';
     box.innerHTML = '<div class="ch-h"><button type="button" id="ch-x">›</button><b>🎧 خدمة العملاء</b></div><div id="ch-list"></div><div class="ch-f"><div class="ch-in"><button type="button" id="ch-cam" aria-label="الكاميرا"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8.6A2.6 2.6 0 0 1 5.6 6h1.5l1.1-1.5a2 2 0 0 1 1.6-.8h4.4a2 2 0 0 1 1.6.8L16.9 6h1.5A2.6 2.6 0 0 1 21 8.6v7.8A2.6 2.6 0 0 1 18.4 19H5.6A2.6 2.6 0 0 1 3 16.4z"/><circle cx="12" cy="12.4" r="3.3"/></svg></button><button type="button" id="ch-img" aria-label="المعرض"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20.5 11.6 12.3 19.8a5.4 5.4 0 0 1-7.6-7.6l8.6-8.6a3.6 3.6 0 0 1 5.1 5.1l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></button><textarea id="ch-t" rows="1" placeholder="مراسلة" maxlength="1000"></textarea></div><button type="button" id="ch-m" aria-label="رسالة صوتية" data-mode="m"><svg class="ic-mic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3.2a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3z"/><path d="M5.2 11.2a6.8 6.8 0 0 0 13.6 0"/><path d="M12 18v3"/><path d="M8.6 21h6.8"/></svg><svg class="ic-send" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3.4 20.4 20.9 12a.65.65 0 0 0 0-1.1L3.4 2.6a.6.6 0 0 0-.83.72L5.1 9.5 14.6 12 5.1 14.5l-2.53 6.18a.6.6 0 0 0 .83.72z"/></svg></button><button type="button" id="ch-s" aria-label="إرسال" style="display:none"><svg class="ic-send" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3.4 20.4 20.9 12a.65.65 0 0 0 0-1.1L3.4 2.6a.6.6 0 0 0-.83.72L5.1 9.5 14.6 12 5.1 14.5l-2.53 6.18a.6.6 0 0 0 .83.72z"/></svg></button></div><div class="ch-r" hidden><button type="button" id="ch-rc">🗑</button><span id="ch-rt">0:00</span><em>● بيسجّل...</em><button type="button" id="ch-rs">إرسال ➤</button></div>';
     document.body.appendChild(box); document.body.style.overflow = 'hidden';
+    try { chCallUI(box); } catch (e) {}
     const close = () => { clearInterval(timer); if (typeof rc !== 'undefined' && rc) rc.cancel(); box.querySelectorAll('.vp').forEach(b => { if (b._a) b._a.pause(); }); box.remove(); document.body.style.overflow = ''; box = null; };
     box.querySelector('#ch-x').onclick = close;
     const send = async () => { const t = box.querySelector('#ch-t'), v = t.value.trim(); if (!v) return; const b = box.querySelector('#ch-s'); b.disabled = true; try { await rpcC('chat_send', { p_body: v }); t.value = ''; await pull(); pingSoon(); } catch (e) { alert(/too many/.test(e.message) ? 'رسايل كتير. استنى شوية.' : /not allowed/.test(e.message) ? 'مش قادر أبعت من الجهاز ده.' : 'مفيش اتصال، جرّب تاني'); } b.disabled = false; };
@@ -2455,3 +2457,47 @@ document.addEventListener('click', e => {
   try { new MutationObserver(sync).observe(document.body, { childList: true }); } catch (e) {}
   sync();
 })();
+
+
+/* ===== زرار «اتصل» في شات خدمة العملاء ===== */
+function callNums() {
+  var t = String(CALLH || '').replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
+  var m = t.match(/\d+/g);
+  if (!m || m.length < 2) return null;
+  var a = +m[0], b = +m[1];
+  if (b <= a) b += 12;
+  return [a, b];
+}
+function callOpenNow() {
+  var w = callNums();
+  if (!w) return true;
+  var d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+  return h >= w[0] && h < w[1];
+}
+function chCallUI(box) {
+  if (!CALLP) return;
+  var hd = box.querySelector('.ch-h'); if (!hd) return;
+  if (!document.getElementById('chcallcss')) {
+    var st = document.createElement('style'); st.id = 'chcallcss';
+    st.textContent = '.ch-call{margin-inline-start:auto;background:linear-gradient(135deg,#f6d77b,#d9a93a);color:#0b2a4a;'
+      + 'font-weight:900;font-size:13px;padding:8px 15px;border-radius:999px;text-decoration:none;white-space:nowrap;'
+      + 'display:flex;align-items:center;gap:5px;box-shadow:0 3px 10px rgba(217,169,58,.35)}'
+      + '.ch-hours{display:flex;flex-direction:column;gap:2px;padding:7px 14px;background:#0b2a4a;color:#cfe0f0;'
+      + 'font-size:11.5px;font-weight:700;border-bottom:1px solid rgba(217,169,58,.35)}'
+      + '.ch-hours .closed{color:#f7d05a;font-weight:800}';
+    document.head.appendChild(st);
+  }
+  var a = document.createElement('a');
+  a.className = 'ch-call';
+  a.href = 'tel:' + String(CALLP).replace(/[^\d+]/g, '');
+  a.setAttribute('aria-label', 'اتصل بخدمة العملاء');
+  a.textContent = '📞 اتصل';
+  hd.appendChild(a);
+  if (CALLH || !callOpenNow()) {
+    var line = document.createElement('div');
+    line.className = 'ch-hours';
+    if (CALLH) { var s1 = document.createElement('span'); s1.textContent = '🕐 ' + CALLH; line.appendChild(s1); }
+    if (!callOpenNow()) { var s2 = document.createElement('span'); s2.className = 'closed'; s2.textContent = 'القبطان مشغول دلوقتي، ابعت رسالتك وهنرد أول ما نفتح'; line.appendChild(s2); }
+    hd.insertAdjacentElement('afterend', line);
+  }
+}

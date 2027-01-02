@@ -657,6 +657,14 @@ button.tdcard{cursor:pointer;margin-bottom:0}
       <div class="msg" id="feemsg"></div>
     </div>
     <div class="pcard">
+      <b style="font-size:14px;color:inherit">📞 رقم الاتصال وساعات الرد</b>
+      <div class="hint2">الرقم اللي زرار «اتصل» في شات العملاء هيفتحه. لو الرقم فاضي، الزرار مش هيظهر خالص.</div>
+      <input type="tel" id="callphone" inputmode="tel" style="width:100%;margin:8px 0;font-size:16px" placeholder="01028540358">
+      <input type="text" id="callhours" style="width:100%;margin:0 0 8px;font-size:16px" placeholder="من ١٢ الظهر لـ٩ بالليل">
+      <button class="abtn" id="savecall" type="button">حفظ رقم الاتصال وساعات الرد</button>
+      <div class="msg" id="callmsg"></div>
+    </div>
+    <div class="pcard">
       <b style="font-size:14px;color:inherit">🚚 توصيل مخفّض لمناطق معينة</b>
       <div class="hint2">اكتب أسماء المناطق اللي التوصيل فيها أرخص — كل منطقة في سطر. الكلمة بتتطابق لو جت في عنوان العميل (مهما كانت الهمزات أو المسافات).</div>
       <textarea id="areasval" rows="4" style="width:100%;margin:8px 0;font-size:15px" placeholder="السلخانة&#10;الحواتم&#10;الشيخ حسن"></textarea>
@@ -774,6 +782,6 @@ button.tdcard{cursor:pointer;margin-bottom:0}
 #occedit[hidden]{display:none}
 #promedit textarea{width:100%;box-sizing:border-box;border:1px solid #d8dee7;border-radius:10px;padding:10px;font-size:15px;font-family:inherit;margin-top:4px}
 </style>
-<script src="admin.js?v=288"></script>
+<script src="admin.js?v=289"></script>
 </body>
 </html>
