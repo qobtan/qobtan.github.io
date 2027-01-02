@@ -124,6 +124,7 @@ function showSec(s) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { showSec(b.dataset.sec); if (b.dataset.sec === 'today') loadToday(); if (b.dataset.sec === 'orders') loadOrders(); if (b.dataset.sec === 'profit') loadProfit(); if (b.dataset.sec === 'materials') setMS(($('#recbox') && !$('#recbox').hidden) ? 'rec' : 'mat'); if (b.dataset.sec === 'products') loadStock(); }));
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('#mcmpgo'); if (g) { const pv = document.querySelector('#profit .pv'); if (pv) { try { pv.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (er) { pv.scrollIntoView(); } } } });
 document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'profit') loadProfit(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'pack') { loadPack(true).then(renderPack); } if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); loadCallAdmin(); } if (g.dataset.go === 'promises') { promLoad(true); } if (g.dataset.go === 'occ') { occPaint(); } if (g.dataset.go === 'cash') { loadCash(); } if (g.dataset.go === 'ads') { loadAdsAdmin(); } if (g.dataset.go === 'debts') { loadDebts(); } } });
 function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'forecast') loadForecast(); if (s0 === 'pack') loadPack(true).then(renderPack); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } loadStock(); try { loadHeadProfit(); setInterval(() => { try { if (!$('#hdprof').hidden) loadHeadProfit(); } catch (e) {} }, 60000); } catch (e) {}
   setTimeout(() => { try { promLoad(true).then(promRemind); } catch (e) {} }, 1200); }
@@ -364,6 +365,29 @@ async function loadProfit() {
   if (!(rows && rows.length)) { try { const pr = await api('/rest/v1/products?select=id,name,price&order=sort.asc'); rows = await pr.json(); } catch (e) {} }
   box.dataset.ready = '1'; renderProfit();
 }
+function monthCmpHtml() {
+  const t = cairoDay(new Date());
+  const mStart = t.slice(0, 8) + '01';
+  const dayN = Math.round((new Date(t + 'T12:00:00Z') - new Date(mStart + 'T12:00:00Z')) / 864e5) + 1;
+  const pmEnd = addDays(mStart, -1);
+  const pmStart = pmEnd.slice(0, 8) + '01';
+  const pmSame = addDays(pmStart, dayN - 1);
+  const curD = sumRange(mStart, t, ['delivered']);
+  const prevD = sumRange(pmStart, pmSame, ['delivered']);
+  const curNet = curD.profit - expSum(mStart, t);
+  const prevNet = prevD.profit - expSum(pmStart, pmSame);
+  if (!prevD.n && !curD.n) return '<div class="pcard" style="background:#f6f7f9;border-color:#dfe3e8"><b style="font-size:14px;color:#5b6b80">📊 مقارنة بالشهر اللي فات: مفيش مقارنة لسه</b><div style="font-size:12.5px;color:#5b6b80;margin-top:4px">لسه مفيش أوردرات مسلّمة في الفترة دي ولا في نفس الفترة من الشهر اللي فات.</div></div>';
+  if (!prevD.n) return '<div class="pcard" style="background:#f6f7f9;border-color:#dfe3e8"><b style="font-size:14px;color:#5b6b80">📊 مقارنة بالشهر اللي فات: مفيش مقارنة لسه</b><div style="font-size:12.5px;color:#5b6b80;margin-top:4px">الشهر ده: ' + egp(curNet) + ' · مفيش أوردرات في نفس الفترة من الشهر اللي فات.</div></div>';
+  const diff = curNet - prevNet;
+  const up = diff >= 0;
+  const bg = up ? '#e8f5ec' : '#fdecea', bd = up ? '#9fd3b0' : '#f3b8b1', fg = up ? '#1a7f43' : '#b3261e';
+  const head = up ? ('مكسبك أعلى من الشهر اللي فات بـ ' + egp(Math.abs(diff))) : ('المكسب أقل من الشهر اللي فات بـ ' + egp(Math.abs(diff)));
+  return '<div class="pcard" id="mcmp" style="background:' + bg + ';border:1.5px solid ' + bd + '">'
+    + '<b style="font-size:15px;color:' + fg + '">' + (up ? '▲ ' : '▼ ') + head + '</b>'
+    + '<div style="font-size:13px;color:#3c4a5a;margin-top:6px">الشهر ده: ' + egp(curNet) + ' · نفس الفترة الشهر اللي فات: ' + egp(prevNet) + '</div>'
+    + '<div style="font-size:12px;color:#6b7787;margin-top:4px">مقارنة أول ' + dayN + ' يوم من الشهر بأول ' + dayN + ' يوم من الشهر اللي فات</div>'
+    + '<button class="abtn sec" type="button" id="mcmpgo" style="margin-top:10px">شوف التفاصيل</button></div>';
+}
 function renderProfit() {
   const box = $('#profit'); const per = PF.per;
   if (per === 'mreport') { renderMonthReport(); return; }
@@ -391,7 +415,7 @@ function renderProfit() {
   const matSpent = (PF.mats || []).filter(m => m.kind === 'buy' && String(m.day) >= from && String(m.day) <= to).reduce((s, m) => s + +m.price, 0);
   const top = Object.entries(done.prod).sort((x, y) => y[1] - x[1]).slice(0, 3);
   const chips = [['today', 'النهاردة'], ['yday', 'إمبارح'], ['week', 'آخر ٧ أيام'], ['month', 'الشهر ده'], ['mreport', '📊 تقرير الشهر']].map(f => `<button type="button" class="ochip ${per === f[0] ? 'on' : ''}" data-pf="${f[0]}">${f[1]}</button>`).join('');
-  box.innerHTML = `<div class="pchips">${chips}</div>
+  box.innerHTML = `<div class="pchips">${chips}</div>${monthCmpHtml()}
   <button class="abtn sec" type="button" data-go="forecast" style="margin:0 0 12px">🔮 توقع الأسبوع الجاي</button>
   <div class="pv ${cls}"><div class="vt">${vt}</div><div class="vp">${egp(net)}</div><div class="vs">${vs}</div>${cmp ? `<div class="vs" style="margin-top:6px">${cmp}</div>` : ''}</div>
   ${missingProducts.length ? `<div class="pwarn">⚠️ ناقص تكلفة ${missingProducts.length} منتج، فالمكسب مش دقيق. اكتب سعر الشراء لكل منتج من القسم اللي تحت.</div>` : ''}
