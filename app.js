@@ -2341,3 +2341,110 @@ document.addEventListener('click', e => {
   const b = e.target && e.target.closest && e.target.closest('#loyshare');
   if (b) { e.preventDefault(); shareLoyCard(); }
 }, true);
+
+/* ===== زرار خدمة العملاء العايم: نصه على حرف الشاشة + يتسحب ويتحفظ مكانه ===== */
+(function () {
+  if (document.getElementById('sfab')) return;
+  var msg = 'السلام عليكم، عايز أسأل عن...';
+  var SIZE = 56, HALF = 28;
+  var st = document.createElement('style');
+  st.id = 'sfab-css';
+  st.textContent = '#sfab{position:fixed;left:-28px;top:56%;width:56px;height:56px;border-radius:50%;'
+    + 'background:linear-gradient(135deg,#123c6f,#0b2a4a);border:2px solid #d9a93a;'
+    + 'box-shadow:0 8px 20px rgba(11,42,74,.35),inset 0 1px 0 rgba(255,255,255,.14);'
+    + 'z-index:99998;display:flex;align-items:center;justify-content:center;opacity:.88;'
+    + 'touch-action:none;-webkit-tap-highlight-color:transparent;text-decoration:none;'
+    + 'user-select:none;-webkit-user-drag:none;cursor:pointer;'
+    + 'transition:opacity .18s ease,left .22s cubic-bezier(.22,.9,.3,1),right .22s cubic-bezier(.22,.9,.3,1),top .22s cubic-bezier(.22,.9,.3,1)}'
+    + '#sfab svg{width:25px;height:25px;display:block;color:#f6d77b;transition:transform .18s ease}'
+    + '#sfab.outl svg{transform:translateX(14px)}'
+    + '#sfab.outr svg{transform:translateX(-14px)}'
+    + '#sfab.drag{transition:opacity .18s ease;opacity:.98;transform:scale(1.04)}'
+    + '#sfab:active{opacity:1}'
+    + '@media(hover:hover){#sfab:hover{opacity:1}}'
+    + '@media(max-width:360px){#sfab{width:52px;height:52px}#sfab svg{width:23px;height:23px}}';
+  document.head.appendChild(st);
+
+  var a = document.createElement('a');
+  a.id = 'sfab';
+  a.href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.draggable = false;
+  a.setAttribute('aria-label', 'كلم خدمة العملاء على واتساب');
+  a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M4.2 13.2v-1.1a7.8 7.8 0 0 1 15.6 0v1.1"/>'
+    + '<rect x="2.4" y="12.6" width="4.3" height="6.8" rx="2.15"/>'
+    + '<rect x="17.3" y="12.6" width="4.3" height="6.8" rx="2.15"/>'
+    + '<path d="M19.4 19.4v.5a2.2 2.2 0 0 1-2.2 2.2h-3.9"/></svg>';
+  document.body.appendChild(a);
+
+  var vw = function () { return window.innerWidth || document.documentElement.clientWidth || 360; };
+  var vh = function () { return window.innerHeight || document.documentElement.clientHeight || 640; };
+  var sz = function () { return a.offsetWidth || SIZE; };
+
+  var pos = null;
+  try { pos = JSON.parse(localStorage.getItem('sfabpos') || 'null'); } catch (e) {}
+  if (!pos || (pos.s !== 'l' && pos.s !== 'r') || typeof pos.y !== 'number' || !isFinite(pos.y)) pos = { s: 'l', y: .56 };
+
+  function apply(p) {
+    var s = sz(), half = s / 2;
+    var y = Math.max(8, Math.min(vh() - s - 8, Math.round(p.y * vh())));
+    a.style.top = y + 'px';
+    if (p.s === 'l') { a.style.left = (-half) + 'px'; a.style.right = 'auto'; }
+    else { a.style.left = 'auto'; a.style.right = (-half) + 'px'; }
+    a.classList.toggle('outl', p.s === 'l');
+    a.classList.toggle('outr', p.s === 'r');
+  }
+  apply(pos);
+
+  var down = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0, pid = null;
+
+  a.addEventListener('pointerdown', function (e) {
+    if (e.button && e.button !== 0) return;
+    down = true; moved = false; pid = e.pointerId;
+    var r = a.getBoundingClientRect();
+    sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
+    a.classList.remove('outl', 'outr');
+    a.classList.add('drag');
+    a.style.transition = 'none';
+    try { a.setPointerCapture(pid); } catch (err) {}
+  });
+
+  a.addEventListener('pointermove', function (e) {
+    if (!down || e.pointerId !== pid) return;
+    var dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!moved && Math.sqrt(dx * dx + dy * dy) < 10) return;
+    moved = true;
+    e.preventDefault();
+    var s = sz();
+    var nx = Math.max(0, Math.min(vw() - s, ox + dx));
+    var ny = Math.max(0, Math.min(vh() - s, oy + dy));
+    a.style.left = nx + 'px'; a.style.right = 'auto'; a.style.top = ny + 'px';
+  });
+
+  function endDrag(e) {
+    if (!down) return;
+    down = false;
+    a.classList.remove('drag');
+    a.style.transition = '';
+    try { a.releasePointerCapture(pid); } catch (err) {}
+    if (!moved) { apply(pos); return; }
+    var r = a.getBoundingClientRect(), s = sz();
+    var cx = r.left + s / 2;
+    pos = { s: cx < vw() / 2 ? 'l' : 'r', y: Math.max(8, Math.min(vh() - s - 8, r.top)) / vh() };
+    try { localStorage.setItem('sfabpos', JSON.stringify(pos)); } catch (err) {}
+    a.style.left = ''; a.style.right = '';
+    apply(pos);
+  }
+  a.addEventListener('pointerup', endDrag);
+  a.addEventListener('pointercancel', function () { if (down) { down = false; moved = false; a.classList.remove('drag'); a.style.transition = ''; apply(pos); } });
+  a.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } });
+
+  addEventListener('resize', function () { if (!down) apply(pos); }, { passive: true });
+  addEventListener('orientationchange', function () { setTimeout(function () { apply(pos); }, 250); }, { passive: true });
+
+  var sync = function () { a.style.display = document.getElementById('chat') ? 'none' : 'flex'; };
+  try { new MutationObserver(sync).observe(document.body, { childList: true }); } catch (e) {}
+  sync();
+})();
