@@ -613,3 +613,6 @@ img.cimg{cursor:zoom-in}
 .cartbtns .wa{margin:0;flex:1 1 auto;border:0;cursor:pointer;font-family:inherit;border-radius:999px;padding:16px 10px;font-size:16px}
 .wa2{display:block;width:100%;margin-top:14px;padding:15px;border-radius:999px;border:1.5px solid #c9a227;background:#fffaf0;color:#0b2a4a;font-weight:800;font-family:inherit;font-size:16px;cursor:pointer}
 .cartbtns .wa2{margin:0;flex:0 0 auto;width:auto;padding:0 18px;border-radius:999px}
+.cartbtns .wa2{background:#0b2a4a;color:#f5c945;border:1.2px solid #c9a227;font-size:14px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800}
+.cartbtns .wa2 .wasvg,.wa2 .wasvg{display:inline-flex;flex:none}
+.wa2.wide{display:flex;align-items:center;justify-content:center;gap:6px;background:#0b2a4a;color:#f5c945}
