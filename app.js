@@ -2345,11 +2345,10 @@ document.addEventListener('click', e => {
 /* ===== زرار خدمة العملاء العايم: نصه على حرف الشاشة + يتسحب ويتحفظ مكانه ===== */
 (function () {
   if (document.getElementById('sfab')) return;
-  var msg = 'السلام عليكم، عايز أسأل عن...';
   var SIZE = 56, HALF = 28;
   var st = document.createElement('style');
   st.id = 'sfab-css';
-  st.textContent = '#sfab{position:fixed;left:-28px;top:56%;width:56px;height:56px;border-radius:50%;'
+  st.textContent = '#sfab{position:fixed;left:-28px;top:56%;width:56px;height:56px;border-radius:50%;padding:0;font:inherit;'
     + 'background:linear-gradient(135deg,#123c6f,#0b2a4a);border:2px solid #d9a93a;'
     + 'box-shadow:0 8px 20px rgba(11,42,74,.35),inset 0 1px 0 rgba(255,255,255,.14);'
     + 'z-index:99998;display:flex;align-items:center;justify-content:center;opacity:.88;'
@@ -2365,13 +2364,10 @@ document.addEventListener('click', e => {
     + '@media(max-width:360px){#sfab{width:52px;height:52px}#sfab svg{width:23px;height:23px}}';
   document.head.appendChild(st);
 
-  var a = document.createElement('a');
+  var a = document.createElement('button');
+  a.type = 'button';
   a.id = 'sfab';
-  a.href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
-  a.target = '_blank';
-  a.rel = 'noopener';
-  a.draggable = false;
-  a.setAttribute('aria-label', 'كلم خدمة العملاء على واتساب');
+  a.setAttribute('aria-label', 'كلم خدمة العملاء');
   a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
     + '<path d="M4.2 13.2v-1.1a7.8 7.8 0 0 1 15.6 0v1.1"/>'
     + '<rect x="2.4" y="12.6" width="4.3" height="6.8" rx="2.15"/>'
@@ -2439,12 +2435,23 @@ document.addEventListener('click', e => {
   }
   a.addEventListener('pointerup', endDrag);
   a.addEventListener('pointercancel', function () { if (down) { down = false; moved = false; a.classList.remove('drag'); a.style.transition = ''; apply(pos); } });
-  a.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } });
+  a.addEventListener('click', function (e) {
+    e.preventDefault();
+    if (moved) { moved = false; return; }
+    try {
+      if (!store.get('reg', null)) {
+        var g = document.getElementById('reg');
+        if (g) { var f = g.querySelector('#r-name'); if (f) try { f.focus(); } catch (err2) {} }
+        return;
+      }
+      if (window.openChat) window.openChat();
+    } catch (err) {}
+  });
 
   addEventListener('resize', function () { if (!down) apply(pos); }, { passive: true });
   addEventListener('orientationchange', function () { setTimeout(function () { apply(pos); }, 250); }, { passive: true });
 
-  var sync = function () { a.style.display = document.getElementById('chat') ? 'none' : 'flex'; };
+  var sync = function () { a.style.display = (document.getElementById('chat') || document.getElementById('reg')) ? 'none' : 'flex'; };
   try { new MutationObserver(sync).observe(document.body, { childList: true }); } catch (e) {}
   sync();
 })();
