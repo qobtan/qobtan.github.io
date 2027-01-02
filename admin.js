@@ -116,15 +116,15 @@ async function checkPin(p) {
 
 
 function showSec(s) {
-  if (!['today', 'orders', 'products', 'profit', 'forecast', 'pack', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'wheel', 'promises', 'occ', 'cash', 'ads'].includes(s)) s = 'today';
+  if (!['today', 'orders', 'products', 'profit', 'forecast', 'pack', 'materials', 'more', 'customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'wheel', 'promises', 'occ', 'cash', 'ads', 'debts'].includes(s)) s = 'today';
   document.querySelectorAll('.tabsec').forEach(e => e.classList.toggle('on', e.id === 'sec-' + s));
-  document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.sec === (['customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'forecast', 'pack'].includes(s) ? 'more' : s)));
+  document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.sec === (['customers', 'expenses', 'referrals', 'reviews', 'settings', 'users', 'chats', 'visits', 'forecast', 'pack', 'debts', 'promises', 'occ', 'cash', 'ads', 'wheel'].includes(s) ? 'more' : s)));
   try { localStorage.setItem('admsec', s); } catch (e) {}
   if (s === 'products') { try { fillThumbs(); } catch (e) {} }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { showSec(b.dataset.sec); if (b.dataset.sec === 'today') loadToday(); if (b.dataset.sec === 'orders') loadOrders(); if (b.dataset.sec === 'profit') loadProfit(); if (b.dataset.sec === 'materials') setMS(($('#recbox') && !$('#recbox').hidden) ? 'rec' : 'mat'); if (b.dataset.sec === 'products') loadStock(); }));
-document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'profit') loadProfit(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'pack') { loadPack(true).then(renderPack); } if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } if (g.dataset.go === 'promises') { promLoad(true); } if (g.dataset.go === 'occ') { occPaint(); } if (g.dataset.go === 'cash') { loadCash(); } if (g.dataset.go === 'ads') { loadAdsAdmin(); } } });
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g) { showSec(g.dataset.go); if (g.dataset.go === 'customers') loadCustomers(); if (g.dataset.go === 'users') loadUsers(); if (g.dataset.go === 'chats') { CHP = null; loadChats(); } if (g.dataset.go === 'expenses') loadExp(); if (g.dataset.go === 'referrals') loadRef(); if (g.dataset.go === 'reviews') loadRev(); if (g.dataset.go === 'visits') loadVisits(); if (g.dataset.go === 'profit') loadProfit(); if (g.dataset.go === 'forecast') loadForecast(); if (g.dataset.go === 'pack') { loadPack(true).then(renderPack); } if (g.dataset.go === 'wheel') loadWheel(); if (g.dataset.go === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } if (g.dataset.go === 'promises') { promLoad(true); } if (g.dataset.go === 'occ') { occPaint(); } if (g.dataset.go === 'cash') { loadCash(); } if (g.dataset.go === 'ads') { loadAdsAdmin(); } if (g.dataset.go === 'debts') { loadDebts(); } } });
 function enterPanel() { $('#bnav').hidden = false; const s0 = (new URLSearchParams(location.search).get('tab')) || 'today'; showSec(s0); if (s0 === 'today') loadToday(); if (s0 === 'profit') loadProfit(); if (s0 === 'forecast') loadForecast(); if (s0 === 'pack') loadPack(true).then(renderPack); if (s0 === 'materials') loadMats(); if (s0 === 'settings') { loadFeeAdmin(); loadVfAdmin(); loadAreasAdmin(); } loadStock(); try { loadHeadProfit(); setInterval(() => { try { if (!$('#hdprof').hidden) loadHeadProfit(); } catch (e) {} }, 60000); } catch (e) {}
   setTimeout(() => { try { promLoad(true).then(promRemind); } catch (e) {} }, 1200); }
 
@@ -3838,3 +3838,119 @@ document.addEventListener('click', async e => {
     return;
   }
 });
+
+/* ===== ديون القبطان ===== */
+let DEBTS = [], DEBTDIR = 'out', DEBTSHOWN = {};
+const DIRTXT = { out: 'عليّا', in: 'ليّ' };
+const dnum = n => Math.round((+n || 0) * 100) / 100;
+const dfmt = n => dnum(n).toLocaleString('en-US');
+const dtxt = s => { try { const d = new Date(String(s) + 'T00:00:00'); return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }); } catch (e) { return String(s || ''); } };
+const dage = s => { try { return Math.floor((Date.now() - new Date(String(s) + 'T00:00:00').getTime()) / 86400000); } catch (e) { return 0; } };
+
+async function loadDebts() {
+  const box = document.getElementById('debtbox'); if (!box) return;
+  if (!DEBTS.length) box.innerHTML = '<div class="hint2">بيحمّل...</div>';
+  const r = await rpc('admin_debts_list', { p_pin: PIN }).catch(() => null);
+  if (!r || !r.ok || !Array.isArray(r.data)) { box.innerHTML = '<div class="hint2" style="color:#8a1c14">مش قادر أجيب الديون دلوقتي — جرّب تاني</div>'; return; }
+  DEBTS = r.data.map(d => Object.assign({}, d, { amt: dnum(d.amount), paid: dnum(d.paid), rem: dnum(d.remaining) }));
+  renderDebts();
+}
+
+function debtDue(d) { if (d.rem <= 0) return false; const last = d.last_pay || d.day; return dage(last) >= 30; }
+
+function renderDebts() {
+  const box = document.getElementById('debtbox'); if (!box) return;
+  const open = DEBTS.filter(d => d.rem > 0);
+  const outTot = open.filter(d => d.direction === 'out').reduce((s, d) => s + d.rem, 0);
+  const inTot = open.filter(d => d.direction === 'in').reduce((s, d) => s + d.rem, 0);
+  const net = inTot - outTot;
+  const late = open.filter(debtDue).length;
+  let h = '<div class="pgrid">'
+    + '<div class="pst"><span>عليّا</span><b style="color:#b3261e">' + dfmt(outTot) + '</b></div>'
+    + '<div class="pst"><span>ليّ</span><b style="color:#137a3f">' + dfmt(inTot) + '</b></div>'
+    + '<div class="pst"><span>الصافي</span><b>' + (net >= 0 ? '+' : '−') + dfmt(Math.abs(net)) + '</b></div>'
+    + '</div>'
+    + (late ? '<div class="deadline" style="margin:0 0 10px">⏰ فيه ' + late + ' دين عدّى شهر من غير دفعة</div>' : '')
+    + '<div class="pcard"><b style="font-size:14px">+ دين جديد</b>'
+    + '<div class="ochips" style="margin-top:8px">'
+    + '<button type="button" class="ochip ' + (DEBTDIR === 'out' ? 'on' : '') + '" data-dd="out">عليّا 💸</button>'
+    + '<button type="button" class="ochip ' + (DEBTDIR === 'in' ? 'on' : '') + '" data-dd="in">ليّ 💰</button></div>'
+    + '<input type="text" id="d-person" placeholder="اسم الشخص" autocomplete="off">'
+    + '<input type="number" inputmode="decimal" min="0" id="d-amt" placeholder="المبلغ (ج.م)">'
+    + '<details style="margin-top:6px"><summary class="hint2" style="cursor:pointer">تفاصيل اختيارية (تاريخ / ملاحظة)</summary>'
+    + '<input type="date" id="d-day" value="' + todayK() + '"><input type="text" id="d-note" placeholder="ملاحظة"></details>'
+    + '<button class="abtn" type="button" id="d-save">حفظ الدين</button><div class="msg" id="d-msg"></div></div>'
+    + '<div class="pcard"><div class="ohd"><b style="font-size:14px">الديون</b><button class="filebtn" type="button" id="d-share">📤 مشاركة على واتساب</button></div>';
+  if (!DEBTS.length) h += '<div class="pempty">لسه مفيش ديون مسجلة.</div>';
+  else h += DEBTS.map(d => {
+    const done = d.rem <= 0;
+    const pays = Array.isArray(d.payments) ? d.payments : [];
+    return '<div class="ord ' + (done ? '' : (debtDue(d) ? 'new' : '')) + '" data-did="' + d.id + '">'
+      + '<div class="ohd"><b>' + esc(d.person) + '</b><span class="bd ' + (done ? 's-delivered' : 's-new') + '">' + (done ? 'متسدد ✅' : DIRTXT[d.direction] || 'عليّا') + '</span></div>'
+      + '<div class="ocu"><b style="font-size:17px">' + dfmt(d.rem) + '</b> متبقي من ' + dfmt(d.amt) + (d.paid > 0 ? ' · اتدفع ' + dfmt(d.paid) : '')
+      + (d.note ? '<br><span class="hint2">' + esc(d.note) + '</span>' : '')
+      + '<br><span class="hint2">' + dtxt(d.day) + (d.last_pay ? ' · آخر دفعة ' + dtxt(d.last_pay) : '') + (debtDue(d) ? ' · ⏰ عدّى شهر' : '') + '</span></div>'
+      + (done ? '' : '<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="number" inputmode="decimal" min="0" data-dpayfor="' + d.id + '" placeholder="دفعت كام؟" style="flex:1;margin:0;min-width:0"><button class="abtn" type="button" data-dpay="' + d.id + '" style="margin:0;width:auto;padding:10px 16px">سددت</button></div>')
+      + (pays.length ? '<details' + (DEBTSHOWN[d.id] ? ' open' : '') + ' data-ddet="' + d.id + '"><summary class="hint2" style="cursor:pointer">الدفعات (' + pays.length + ')</summary>'
+        + pays.map(p => '<div class="hint2" style="display:flex;justify-content:space-between;padding:4px 0"><span>' + dfmt(p.amount) + ' ج.م</span><span>' + dtxt(p.day) + '</span></div>').join('') + '</details>' : '')
+      + '<div class="oact"><button class="ob" type="button" data-ddel="' + d.id + '" style="background:#fbe3e3;color:#b3261e">حذف الدين</button></div>'
+      + '</div>';
+  }).join('');
+  h += '</div>';
+  box.innerHTML = h;
+}
+
+function debtShare() {
+  const open = DEBTS.filter(d => d.rem > 0);
+  if (!open.length) { alert('مفيش ديون مفتوحة.'); return; }
+  const out = open.filter(d => d.direction === 'out'), inn = open.filter(d => d.direction === 'in');
+  let t = '🧾 ديون القبطان\n';
+  if (out.length) { t += '\nعليّا:\n' + out.map(d => '• ' + d.person + ' — ' + dfmt(d.rem) + ' ج.م').join('\n') + '\n'; }
+  if (inn.length) { t += '\nليّ:\n' + inn.map(d => '• ' + d.person + ' — ' + dfmt(d.rem) + ' ج.م').join('\n') + '\n'; }
+  const o = out.reduce((s, d) => s + d.rem, 0), i = inn.reduce((s, d) => s + d.rem, 0);
+  t += '\nعليّا: ' + dfmt(o) + ' · ليّ: ' + dfmt(i) + ' · الصافي: ' + (i - o >= 0 ? '+' : '−') + dfmt(Math.abs(i - o));
+  window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank');
+}
+
+document.addEventListener('click', async e => {
+  const t = e.target; if (!t.closest) return;
+  const dd = t.closest('[data-dd]');
+  if (dd) { DEBTDIR = dd.dataset.dd; document.querySelectorAll('[data-dd]').forEach(b => b.classList.toggle('on', b.dataset.dd === DEBTDIR)); return; }
+  if (t.id === 'd-share') { debtShare(); return; }
+  if (t.id === 'd-save') {
+    const m = document.getElementById('d-msg');
+    const nm = (document.getElementById('d-person').value || '').trim();
+    const am = +document.getElementById('d-amt').value;
+    if (nm.length < 2) { m.className = 'msg err'; m.textContent = 'اكتب اسم الشخص'; return; }
+    if (!(am > 0)) { m.className = 'msg err'; m.textContent = 'اكتب المبلغ'; return; }
+    m.className = 'msg'; m.textContent = '...';
+    const r = await rpc('admin_debt_add', { p_pin: PIN, p_person: nm, p_amount: am, p_direction: DEBTDIR, p_note: (document.getElementById('d-note').value || '').trim(), p_day: document.getElementById('d-day').value || todayK() }).catch(() => null);
+    if (r && r.ok) { document.getElementById('d-person').value = ''; document.getElementById('d-amt').value = ''; document.getElementById('d-note').value = ''; await loadDebts(); }
+    else { m.className = 'msg err'; m.textContent = 'فشل الحفظ — جرّب تاني'; }
+    return;
+  }
+  const pay = t.closest('[data-dpay]');
+  if (pay) {
+    const id = +pay.dataset.dpay;
+    const inp = document.querySelector('[data-dpayfor="' + id + '"]');
+    const v = +((inp || {}).value || 0);
+    const d = DEBTS.find(x => +x.id === id);
+    if (!(v > 0)) { alert('اكتب المبلغ اللي دفعته'); return; }
+    if (d && v > d.rem) { if (!confirm('المبلغ أكبر من المتبقي (' + dfmt(d.rem) + '). أسجله زي ما هو؟')) return; }
+    pay.disabled = true;
+    const r = await rpc('admin_debt_pay', { p_pin: PIN, p_id: id, p_amount: v, p_day: todayK() }).catch(() => null);
+    pay.disabled = false;
+    if (r && r.ok) await loadDebts(); else alert('فشل تسجيل الدفعة — جرّب تاني');
+    return;
+  }
+  const del = t.closest('[data-ddel]');
+  if (del) {
+    if (!confirm('تمسح الدين ده وكل دفعاته؟')) return;
+    const r = await rpc('admin_debt_del', { p_pin: PIN, p_id: +del.dataset.ddel }).catch(() => null);
+    if (r && r.ok) loadDebts(); else alert('مش قادر أمسح — جرّب تاني');
+  }
+});
+document.addEventListener('toggle', e => {
+  const t = e.target;
+  if (t && t.dataset && t.dataset.ddet) DEBTSHOWN[t.dataset.ddet] = t.open;
+}, true);
